@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1795695762; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796052347; window.WEB_VERSION = '4.22.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1653,7 +1653,7 @@ async function abgleich() {
       catch (e) { if (e instanceof TypeError || /PIN|GESPERRT/.test(String(e.message))) throw e; anlageFehler = `Anlage „${a.anzeigename || a.id}“ nicht hochgeladen: ${e.message || e}`; }
     }
     SYNC.fehler = anlageFehler; SYNC.zuletzt = Date.now();
-    if (neuesVomServer) zeichne();
+    if (neuesVomServer) zeichneImHintergrund();
   } catch (e) {
     const m = String(e.message || e);
     if (m.includes('GESPERRT')) SYNC.fehler = m.replace(/^.*GESPERRT: /, '');
@@ -2654,6 +2654,23 @@ function zeichne() {
   $('#loskoppeln').hidden = ALLEIN || !r.art || !kannFenster();
   $('#zurueck').hidden = !r.art;
   zeichneNavi(); zeichneListe(r); zeichneDetail(r); zeichneSync(); kopfTitel(r);
+}
+/** Neu zeichnen nach einem Abgleich im Hintergrund: nie mitten ins Tippen (Fokus und Eingabe gingen verloren),
+ *  und Scrollstand von Seite und inneren Listen behalten (Safari springt sonst). */
+function zeichneImHintergrund() {
+  clearTimeout(zeichneImHintergrund.spaeter);
+  const a = document.activeElement;
+  if (a && !a.closest('dialog') && a.matches('input:not([type=button],[type=submit],[type=checkbox],[type=radio]),textarea,select,[contenteditable=""],[contenteditable=true]')) {
+    zeichneImHintergrund.spaeter = setTimeout(zeichneImHintergrund, 1500); return;
+  }
+  const schluessel = el => el.id ? '#' + CSS.escape(el.id) : typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/s+/).map(c => CSS.escape(c)).join('.') : '';
+  const innen = [...document.querySelectorAll('#liste, #detail, #liste *, #detail *')].filter(el => el.scrollTop || el.scrollLeft).map(el => [schluessel(el), el.scrollTop, el.scrollLeft]).filter(([k]) => k);
+  const x = scrollX, y = scrollY, b = document.body;
+  b.style.minHeight = document.documentElement.scrollHeight + 'px'; // Bilder laden nach: Seite nicht kurz schrumpfen lassen
+  zeichne();
+  for (const [k, t, l] of innen) { const el = document.querySelector(k); if (el) { el.scrollTop = t; el.scrollLeft = l; } }
+  if (scrollX !== x || scrollY !== y) window.scrollTo(x, y);
+  clearTimeout(zeichneImHintergrund.hoehe); zeichneImHintergrund.hoehe = setTimeout(() => { b.style.minHeight = ''; }, 1500);
 }
 
 /** Zeichnet die linke Spalte (Liste) des aktuellen Bereichs. */

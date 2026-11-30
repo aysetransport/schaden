@@ -1,19 +1,19 @@
 {
- "stand": 1795695762,
+ "stand": 1796052347,
  "version": "4.22.0",
  "minNativ": 1,
  "dateien": {
   "index.html": {
-   "sha256": "a8e9eb516261da2998da4491f0bbe487b1cec08c4011d8cee7cb7882b1df99eb",
-   "groesse": 1189104
+   "sha256": "995495bc6fd358ac482960f2a7344c973fad4977cefacc2afa44c3b7bc3d1feb",
+   "groesse": 1202453
   },
   "sprachen.json": {
    "sha256": "abb949525725f0269a57f895e25dd083a96d02d29988ce1c1c0f926276586603",
    "groesse": 791985
   },
   "manifest.webmanifest": {
-   "sha256": "a0c1dd5757b43cebfeea39f64f1c02560a684ee59516bbf45e639146fb15af18",
-   "groesse": 580
+   "sha256": "4db341e4839906a43ae7f3baec2aa25557feb8905ed2c5df3a5194fc2aaf5afb",
+   "groesse": 596
   },
   "icon-192.png": {
    "sha256": "867bf928df98734b0bcbe51347178c90ffa3e05e99965f5fbfdaf46c623f8260",
@@ -28,12 +28,12 @@
    "groesse": 159975
   },
   "pdfjs/pdf.min.js": {
-   "sha256": "978fd1b2d134a98e98966186a97777bebf87d8e770dadab1ece3687e21a5aa6c",
-   "groesse": 377116
+   "sha256": "80729b656e8acbe9be080ab7283229f523f6d62e2159c81261f07b3d45bea790",
+   "groesse": 377137
   },
   "pdfjs/pdf.worker.min.js": {
-   "sha256": "38cde5311957b86bc3669f93e7d2566de333a90055ed6635bef60d9bf00e96f2",
-   "groesse": 1133660
+   "sha256": "13842558b8cb2539b011c4558ebf0671870c2ce527ecec524e98529e650c6f7a",
+   "groesse": 1133681
   }
  }
 }
