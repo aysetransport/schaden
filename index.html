@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796054703; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796056307; window.WEB_VERSION = '4.22.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -4470,13 +4470,16 @@ function zeichneBeleg(id) {
       <label class="feld">Interne Notiz<input name="notiz" value="${esc(b.notiz || '')}"></label>
       ${gesperrt ? '' : '<div class="zeile"><button class="knopf voll" id="beleg-speichern">Speichern</button></div>'}</form>`;
 }
+/** Einzelpreis einer Position, auch negativ (Rabatt, Abzug): „-50,00“, „− 50 €“. Unlesbar → 0. */
+function preisLesen(t) { const m = String(t).trim().match(/^[-−–]s*(.*)$/), c = geldLesen(m ? m[1] : t); return c == null ? 0 : m ? -c : c; }
+console.assert(preisLesen('-50,00') === -5000 && preisLesen('− 1.234,50 €') === -123450 && preisLesen('12') === 1200 && preisLesen('x') === 0, 'preisLesen');
 /** Liest das Formular in den Beleg zurück. */
 function belegAusFormular(b) {
   const form = $('#beleg-form'); if (!form) return b;
   const w = Object.fromEntries(new FormData(form));
   const pos = [...form.querySelectorAll('[data-pos]')].map(z => {
     const v = n => z.querySelector(`[name=${n}]`).value;
-    return { bez: v('bez').trim(), einheit: v('einheit').trim(), menge: Number(String(v('menge')).replace(',', '.')) || 0, einzelCent: geldLesen(v('einzel')) ?? 0 };
+    return { bez: v('bez').trim(), einheit: v('einheit').trim(), menge: Number(String(v('menge')).replace(',', '.')) || 0, einzelCent: preisLesen(v('einzel')) };
   });
   return { ...b, datum: w.datum || b.datum, faelligAm: w.faelligAm || b.faelligAm, mwstProzent: Number(w.mwstProzent) || 0, einleitung: w.einleitung ?? b.einleitung,
     schluss: w.schluss ?? b.schluss, notiz: w.notiz ?? b.notiz, bestellnummer: w.bestellnummer ?? b.bestellnummer ?? '', unterzeichner: 'unterzeichner' in w ? (w.unterzeichner === 'GF' ? 'GF' : '') : (b.unterzeichner || ''), positionen: JSON.stringify(pos) };
@@ -11580,8 +11583,8 @@ function eRechnungXml(b) {
     const summe = Math.round((Number(p.menge) || 0) * (Number(p.einzelCent) || 0));
     return `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
 <ram:SpecifiedTradeProduct><ram:Name>${x(p.bez || 'Leistung')}</ram:Name>${p.einheit ? `<ram:Description>${x(p.einheit)}</ram:Description>` : ''}</ram:SpecifiedTradeProduct>
-<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${erBetrag(p.einzelCent)}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
-<ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${erEinheit(p.einheit)}">${Number(p.menge) || 0}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${erBetrag(Math.abs(Number(p.einzelCent) || 0))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
+<ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="${erEinheit(p.einheit)}">${(Number(p.einzelCent) < 0 ? -1 : 1) * (Number(p.menge) || 0)}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
 <ram:SpecifiedLineTradeSettlement>${steuer(null, null)}<ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${erBetrag(summe)}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`;
   }).join('\n');
   const zr = leistungszeitraum(b), bezug = (b.art === 'GUTSCHRIFT' && b.bezug && S.belege[b.bezug]) || (b.korrekturVon && S.belege[b.korrekturVon]);
