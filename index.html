@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796053874; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796054703; window.WEB_VERSION = '4.22.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -2655,20 +2655,29 @@ function zeichne() {
   $('#zurueck').hidden = !r.art;
   zeichneNavi(); zeichneListe(r); zeichneDetail(r); zeichneSync(); kopfTitel(r);
 }
-/** Neu zeichnen nach einem Abgleich im Hintergrund: nie mitten ins Tippen (Fokus und Eingabe gingen verloren),
- *  und Scrollstand von Seite und inneren Listen behalten (Safari springt sonst). */
+/** Neu zeichnen nach einem Abgleich im Hintergrund: Feld, in dem getippt wird, behält Eingabe, Cursor und Markierung;
+ *  Scrollstand von Seite und inneren Listen bleibt (Safari springt sonst). Feld nicht wiederauffindbar → später zeichnen. */
 function zeichneImHintergrund() {
   clearTimeout(zeichneImHintergrund.spaeter);
   const a = document.activeElement;
-  if (a && !a.closest('dialog') && a.matches('input:not([type=button],[type=submit],[type=checkbox],[type=radio]),textarea,select,[contenteditable=""],[contenteditable=true]')) {
-    zeichneImHintergrund.spaeter = setTimeout(zeichneImHintergrund, 1500); return;
-  }
-  const schluessel = el => el.id ? '#' + CSS.escape(el.id) : typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/s+/).map(c => CSS.escape(c)).join('.') : '';
+  const tippt = a && !a.closest('dialog') && a.matches('input:not([type=button],[type=submit],[type=checkbox],[type=radio]),textarea,select,[contenteditable=""],[contenteditable=true]');
+  const feldSchluessel = tippt && (a.id ? '#' + CSS.escape(a.id) : a.name && a.form && a.form.id ? '#' + CSS.escape(a.form.id) + ' [name="' + CSS.escape(a.name) + '"]' : '');
+  if (tippt && (!feldSchluessel || a.isContentEditable)) { zeichneImHintergrund.spaeter = setTimeout(zeichneImHintergrund, 1500); return; }
+  const feld = tippt && { wert: a.value, von: a.selectionStart, bis: a.selectionEnd, richtung: a.selectionDirection };
+  const schluessel = el => el.id ? '#' + CSS.escape(el.id) : typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).map(c => CSS.escape(c)).join('.') : '';
   const innen = [...document.querySelectorAll('#liste, #detail, #liste *, #detail *')].filter(el => el.scrollTop || el.scrollLeft).map(el => [schluessel(el), el.scrollTop, el.scrollLeft]).filter(([k]) => k);
   const x = scrollX, y = scrollY, b = document.body;
   b.style.minHeight = document.documentElement.scrollHeight + 'px'; // Bilder laden nach: Seite nicht kurz schrumpfen lassen
   zeichne();
   for (const [k, t, l] of innen) { const el = document.querySelector(k); if (el) { el.scrollTop = t; el.scrollLeft = l; } }
+  if (feld) {
+    const n = document.querySelector(feldSchluessel);
+    if (n && n !== document.activeElement) {
+      if (n.value !== feld.wert) n.value = feld.wert;
+      n.focus({ preventScroll: true });
+      try { if (feld.von != null) n.setSelectionRange(feld.von, feld.bis, feld.richtung); } catch {} // z. B. type=date kennt keine Markierung
+    }
+  }
   if (scrollX !== x || scrollY !== y) window.scrollTo(x, y);
   clearTimeout(zeichneImHintergrund.hoehe); zeichneImHintergrund.hoehe = setTimeout(() => { b.style.minHeight = ''; }, 1500);
 }
