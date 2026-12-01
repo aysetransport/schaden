@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796130772; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796134366; window.WEB_VERSION = '4.22.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -4693,7 +4693,9 @@ const mitarbeiterListe = (nurAktive = false) => alle('mitarbeiter').filter(m => 
 /** Mitarbeiter zur Kennung (null, wenn gelöscht). */
 const maVon = id => (id && S.mitarbeiter[id] && !S.mitarbeiter[id].geloescht ? S.mitarbeiter[id] : null);
 /** Name eines Mitarbeiters. */
-const maName = id => (maVon(id) ? maVon(id).name : '');
+const maName = id => (maVon(id) ? maVon(id).name : freierName(id));
+/** Name, der in der Tourenplanung ohne Personal-Eintrag eingetragen wurde (Kennung „name:…“). */
+const freierName = id => (String(id || '').startsWith('name:') ? id.slice(5) : '');
 /** Namen vergleichen ohne Groß-/Kleinschreibung und Reihenfolge („Demir, Ali“ = „Ali Demir“). */
 const nameSchluessel = n => normal(n).replace(/[,.]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 /** Mitarbeiter zu einem Namen (auch abweichende Schreibweise/Alias). */
@@ -5533,6 +5535,7 @@ function tourHinweise(t, lage = tagesLage(t.datum)) {
   if (ziele.length && t.name && !zielPreis(ziele, t)) h.push(['gelb', 'Ziel nicht in den Stammdaten']);
   else if (ziele.length && !t.name && t.kennzeichen) h.push(['gelb', 'Ziel fehlt']);
   for (const id of teamVon(t)) {
+    if (freierName(id)) { h.push(['gelb', `„${freierName(id)}“ nicht im Personal`]); continue; }
     const m = maVon(id); if (!m) { h.push(['rot', 'Mitarbeiter gelöscht']); continue; }
     const vorn = m.name.split(' ')[0];
     if (lage.personen[id] > 1) h.push(['rot', `${vorn} doppelt eingeplant`]);
@@ -5696,13 +5699,12 @@ function aehnlicheMitarbeiter(name, max = 4) {
     return { m, p };
   }).filter(x => x.p > 0).sort((a, b) => b.p - a.p || a.m.name.localeCompare(b.m.name, 'de')).slice(0, max).map(x => x.m);
 }
-/** Unbekannter Name in der Tourenplanung: nichts anlegen – Hinweis mit „Meintest du …?“. */
+/** Unbekannter Name in der Tourenplanung: ist schon als freier Name eingetragen (niemand angelegt) – Hinweis, bei Ähnlichkeit „Meintest du …?“. */
 function unbekannterMitarbeiter(t, feld, index, name) {
   const v = aehnlicheMitarbeiter(name);
-  dialog(`<div><h2>„${esc(name)}“ gibt es nicht im Personal</h2>${v.length ? `<p>Meintest du:</p><div id="meintest">${v.map(m => `<button class="vorlage" data-meintest="${m.id}"><b>${esc(m.name)}</b> <span class="leise">${esc(ROLLE[m.rolle] || '')}${abwesendAm(m.id, t.datum) ? ' · ' + esc(abwesendAm(m.id, t.datum).grund || 'abwesend') : ''}</span></button>`).join('')}</div>`
-    : '<p class="leise">Kein ähnlicher Name gefunden. Neue Mitarbeiter bitte unter Personal anlegen.</p>'}
-    <div class="dialog-knoepfe"><button class="knopf text" data-zu>Abbrechen</button></div></div>`);
-  if (!v.length) return;
+  if (!v.length) { toast(`„${name}“ ist nicht im Personal – trotzdem eingetragen`, 5000); return; }
+  dialog(`<div><h2>„${esc(name)}“ gibt es nicht im Personal</h2><p class="leise">Der Name ist trotzdem eingetragen.</p><p>Meintest du:</p><div id="meintest">${v.map(m => `<button class="vorlage" data-meintest="${m.id}"><b>${esc(m.name)}</b> <span class="leise">${esc(ROLLE[m.rolle] || '')}${abwesendAm(m.id, t.datum) ? ' · ' + esc(abwesendAm(m.id, t.datum).grund || 'abwesend') : ''}</span></button>`).join('')}</div>
+    <div class="dialog-knoepfe"><button class="knopf text" data-zu>So lassen</button></div></div>`);
   $('#meintest').onclick = e => {
     const b = e.target.closest('[data-meintest]'); if (!b) return;
     const x = { ...S.touren[t.id] };
@@ -5718,7 +5720,7 @@ function tourEingabe(t, el) {
   const person = name => {
     if (!name) return '';
     const m = maZumNamen(name); if (m) return m.id;
-    unbekannt = name; return null;
+    unbekannt = name.replace(/,/g, ' ').replace(/\s+/g, ' ').trim(); return 'name:' + unbekannt; // Komma trennt die Beifahrer
   };
   if (feld === 'kennzeichen') { const z = fahrzeugZumKz(wert); neu.kennzeichen = z ? z.kennzeichen : wert.toUpperCase(); }
   else if (feld === 'auftraggeber') {
@@ -5736,18 +5738,14 @@ function tourEingabe(t, el) {
       neu.auftraggeberId = Aktionen.firmaSpeichern({ name: wert, status: 'AKTIV', notizen: 'Aus der Tourenplanung angelegt' }); neu.auftraggeber = wert;
       toast(`Firma „${wert}“ im CRM angelegt`, 4000);
     }
-  } else if (feld === 'fahrer') { const id = person(wert); if (id !== null) neu.fahrerId = id; }
+  } else if (feld === 'fahrer') neu.fahrerId = person(wert);
   else if (feld === 'beifahrer') {
     const bf = beifahrerVon(t), i = Number(el.dataset.index), id = person(wert);
-    if (id) bf[i] = id; else if (id === '') bf.splice(i, 1);
+    if (id) bf[i] = id; else bf.splice(i, 1);
     neu.beifahrerIds = bf.filter(Boolean).join(',');
   } else neu[feld] = wert;
-  if (unbekannt) {
-    el.value = feld === 'fahrer' ? maName(t.fahrerId) : maName(beifahrerVon(t)[Number(el.dataset.index)]) || '';
-    setTimeout(() => unbekannterMitarbeiter(t, feld, Number(el.dataset.index), unbekannt), 0);
-    return;
-  }
   if (JSON.stringify(neu) !== JSON.stringify(t)) TourAktionen.speichern(neu);
+  if (unbekannt) setTimeout(() => unbekannterMitarbeiter(t, feld, Number(el.dataset.index), unbekannt), 0);
 }
 
 // ---------- Endkunde: Lieferavis, Statuslink, Bewertung ----------
@@ -6049,7 +6047,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-rollkarte]
 /** Text einer Tour für WhatsApp/SMS. */
 function tourNachricht(t) {
   const ag = S.auftraggeber[t.auftraggeberId], adr = ag ? rechnungsAdresse(ag.id) : null;
-  const mitNr = id => { const m = maVon(id); return m ? m.name + (m.telefon ? ' – ' + m.telefon : '') : ''; };
+  const mitNr = id => { const m = maVon(id); return m ? m.name + (m.telefon ? ' – ' + m.telefon : '') : maName(id); };
   return [`Tour am ${datumMitTag(t.datum)}${t.tourNr ? ' – ' + t.tourNr : ''}`, tourAuftraggeberName(t) && 'Auftraggeber: ' + tourAuftraggeberName(t),
     adr && 'Adresse: ' + adresseText(adr), t.name && 'Tour: ' + t.name, t.kennzeichen && 'Fahrzeug: ' + t.kennzeichen, t.uhrzeit && 'Ladezeit: ' + t.uhrzeit,
     t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz,
