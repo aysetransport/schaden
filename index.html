@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796056307; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796130772; window.WEB_VERSION = '4.22.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1342,6 +1342,8 @@ function fallMerken(f) {
 }
 /** Nach jeder Änderung: speichern, neu zeichnen, Abgleich einplanen. */
 function nachAenderung() { speichere(); zeichne(); planeAbgleich(); }
+/** Wie nachAenderung, aber für Zeitgeber (Mail-Abruf, geplantes Senden): Eingabefeld behält den Fokus. */
+function nachAenderungImHintergrund() { speichere(); zeichneImHintergrund(); planeAbgleich(); }
 
 /**
  * Mail-Texte in Kontakthistorie und Fallverlauf werden gekürzt: Alles wandert bei jedem Abgleich durch
@@ -2663,7 +2665,7 @@ function zeichneImHintergrund() {
   const tippt = a && !a.closest('dialog') && a.matches('input:not([type=button],[type=submit],[type=checkbox],[type=radio]),textarea,select,[contenteditable=""],[contenteditable=true]');
   const feldSchluessel = tippt && (a.id ? '#' + CSS.escape(a.id) : a.name && a.form && a.form.id ? '#' + CSS.escape(a.form.id) + ' [name="' + CSS.escape(a.name) + '"]' : '');
   if (tippt && (!feldSchluessel || a.isContentEditable)) { zeichneImHintergrund.spaeter = setTimeout(zeichneImHintergrund, 1500); return; }
-  const feld = tippt && { wert: a.value, von: a.selectionStart, bis: a.selectionEnd, richtung: a.selectionDirection };
+  const feld = tippt && { wert: a.value, von: a.selectionStart, bis: a.selectionEnd, richtung: a.selectionDirection, nr: [...document.querySelectorAll(feldSchluessel)].indexOf(a) };
   const schluessel = el => el.id ? '#' + CSS.escape(el.id) : typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).map(c => CSS.escape(c)).join('.') : '';
   const innen = [...document.querySelectorAll('#liste, #detail, #liste *, #detail *')].filter(el => el.scrollTop || el.scrollLeft).map(el => [schluessel(el), el.scrollTop, el.scrollLeft]).filter(([k]) => k);
   const x = scrollX, y = scrollY, b = document.body;
@@ -2671,7 +2673,7 @@ function zeichneImHintergrund() {
   zeichne();
   for (const [k, t, l] of innen) { const el = document.querySelector(k); if (el) { el.scrollTop = t; el.scrollLeft = l; } }
   if (feld) {
-    const n = document.querySelector(feldSchluessel);
+    const n = a.isConnected ? null : document.querySelectorAll(feldSchluessel)[feld.nr]; // nicht ersetzt → Fokus ist noch da
     if (n && n !== document.activeElement) {
       if (n.value !== feld.wert) n.value = feld.wert;
       n.focus({ preventScroll: true });
@@ -2747,7 +2749,7 @@ function zeichneDetail(r = route()) {
   if (rolle() === 'GESPERRT') return;
   const el = $('#detail');
   if (r.art === 'neu' || r.art === 'bearbeiten') { if (!el.querySelector('#fall-form') || el.dataset.id !== r.art + r.id) zeichneFormular(r); return; }
-  el.dataset.id = '';
+  const vorher = el.dataset.id; el.dataset.id = '';
   if (r.art === 'einstellungen') { zeichneEinstellungen(); return; }
   if (r.art === 'firma') { zeichneFirma(r.id); return; }
   if (r.art === 'fahrzeug') { zeichneFahrzeug(r.id); return; }
@@ -2755,8 +2757,8 @@ function zeichneDetail(r = route()) {
   if (r.art === 'mail') { zeichneMail(decodeURIComponent(r.id)); return; }
   if (r.art === 'beleg') {
     // Nicht neu zeichnen, während im Formular getippt wird (z. B. bei einem Abgleich im Hintergrund).
-    const tippt = el.dataset.id === 'beleg' + r.id && document.activeElement && document.activeElement.closest('#beleg-form') && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (!tippt) zeichneBeleg(r.id);
+    const tippt = vorher === 'beleg' + r.id && document.activeElement && document.activeElement.closest('#beleg-form') && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (!tippt) zeichneBeleg(r.id); else el.dataset.id = vorher;
     return;
   }
   const f = r.art === 'fall' ? S.faelle[r.id] : null;
@@ -9100,10 +9102,10 @@ async function postfachAbrufen(sichtbar = false) {
     const nachRegeln = [];
     for (const n of neu) { const bleibt = await eingangVerarbeiten(n.id); if (bleibt) nachRegeln.push(n); }
     zurueckgestellteWecken();
-    nachAenderung();
+    nachAenderungImHintergrund();
     mailHinweis(nachRegeln, fehler, sichtbar);
     return neu;
-  } finally { MAIL.laeuft = false; if (route().art === 'einstellungen' || ANSICHT.bereich === 'postfach') zeichne(); }
+  } finally { MAIL.laeuft = false; if (route().art === 'einstellungen' || ANSICHT.bereich === 'postfach') zeichneImHintergrund(); }
 }
 /** Hinweis zu neuen Mails (Windows-Benachrichtigung, Taskleiste blinkt) und Meldung beim Abrufen von Hand. */
 function mailHinweis(neu, fehler, sichtbar) {
@@ -9238,7 +9240,7 @@ function zurueckgestellteWecken() {
     if (m.zurueckBis && m.zurueckBis <= jetztIso()) { delete m.zurueckBis; m.sortZeit = jetztIso(); if (m.gelesen) mailAktion([id], 'ungelesen', '', { still: true }); }
   }
 }
-setInterval(() => { if (Object.values(mails()).some(m => m.zurueckBis && m.zurueckBis <= jetztIso())) { zurueckgestellteWecken(); mailsGeaendert(); } }, 60000);
+setInterval(() => { if (Object.values(mails()).some(m => m.zurueckBis && m.zurueckBis <= jetztIso())) { zurueckgestellteWecken(); speichere(); zeichneImHintergrund(); } }, 60000);
 
 /** Ältere Windows-/Android-App (Schnittstelle 1): nur den Posteingang abrufen, im Postfach nichts ändern. */
 async function postfachAbrufenV1(sichtbar = false) {
@@ -9268,7 +9270,7 @@ async function postfachAbrufenV1(sichtbar = false) {
         setzeMailStand(art, { ...mailStand(art), fehler: e.message }); fehler.push(e.message);
       }
     }
-    if (neu.length) nachAenderung(); else { speichere(); zeichneSync(); }
+    if (neu.length) nachAenderungImHintergrund(); else { speichere(); zeichneSync(); }
     const wohin = n => (n.ziel.fallId ? 'Fall ' + (S.faelle[n.ziel.fallId] || {}).fallnummer : n.ziel.firmaId ? (S.auftraggeber[n.ziel.firmaId] || {}).name : 'Nicht zugeordnet');
     if (neu.length) {
       const titel = neu.length === 1 ? `Neue E-Mail · ${wohin(neu[0])}` : `${neu.length} neue E-Mails`;
@@ -9278,7 +9280,7 @@ async function postfachAbrufenV1(sichtbar = false) {
     const offen = neu.filter(n => !n.ziel.fallId && !n.ziel.firmaId).length;
     if (sichtbar) toast(fehler.length && !neu.length ? fehler[0] : !neu.length ? 'Keine neuen E-Mails'
       : offen ? `${neu.length} neue E-Mail(s), davon ${offen} im Postfach unter „Nicht zugeordnet“` : `${neu.length} neue E-Mail(s) zugeordnet`, 6000);
-    if (route().art === 'einstellungen') zeichne();
+    if (route().art === 'einstellungen') zeichneImHintergrund();
     return neu;
   } finally { MAIL.laeuft = false; }
 }
@@ -10197,7 +10199,7 @@ async function geplanteSenden() {
   for (const [id, x] of Object.entries(geplanteMails())) {
     if (x.sendeAm > jetztIso() || x.laeuft) continue;
     x.laeuft = true;
-    try { await mailSendenUndAblegen({ ...x, konto: kontoFuer(x.konto) }, await geplanteAnhaenge(x)); delete geplanteMails()[id]; (x.anhangSchluessel || []).forEach(a => Dateien.loesche(a.key)); nachAenderung(); toast(`${t('Geplante E-Mail gesendet')}: ${x.betreff}`); }
+    try { await mailSendenUndAblegen({ ...x, konto: kontoFuer(x.konto) }, await geplanteAnhaenge(x)); delete geplanteMails()[id]; (x.anhangSchluessel || []).forEach(a => Dateien.loesche(a.key)); nachAenderungImHintergrund(); toast(`${t('Geplante E-Mail gesendet')}: ${x.betreff}`); }
     catch (e) { x.laeuft = false; x.fehler = e.message; speichere(); }
   }
 }
@@ -11752,7 +11754,7 @@ async function appUpdatePruefen(manuell) {
 /** Prüft auf ein Update der Oberfläche (Apps) bzw. der App selbst. */
 async function updatePruefen(manuell = false) {
   const w = updateApi(); if (!w || UPD.laeuft) return;
-  appUpdatePruefen(manuell).finally(() => { if (route().art === 'einstellungen') zeichne(); });
+  appUpdatePruefen(manuell).finally(() => { if (route().art === 'einstellungen') zeichneImHintergrund(); });
   UPD.laeuft = true; UPD.fehler = '';
   if (manuell && route().art === 'einstellungen') zeichne();
   try {
@@ -11771,7 +11773,7 @@ async function updatePruefen(manuell = false) {
     if (!manuell && updateModus() === 'FRAGEN') { updateFragen(m); return; }
     await updateInstallieren();
   } catch (e) { UPD.fehler = e.message || String(e); if (manuell) toast(t('Update nicht möglich') + ': ' + UPD.fehler, 6000); }
-  finally { UPD.laeuft = false; if (route().art === 'einstellungen') zeichne(); }
+  finally { UPD.laeuft = false; if (route().art === 'einstellungen') zeichneImHintergrund(); }
 }
 /** Installiert das geladene Update der Oberfläche. */
 async function updateInstallieren() {
