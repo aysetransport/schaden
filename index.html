@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796199596; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796232728; window.WEB_VERSION = '4.22.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1035,7 +1035,8 @@ function geldLesen(eingabe) {
 /** Nächste freie Fallnummer im Jahr (JJJJ-NNN), aus der höchsten vorhandenen +1. */
 function naechsteFallnummer(faelle, jahr = new Date().getFullYear()) {
   const praefix = jahr + '-';
-  const hoechste = Math.max(0, ...faelle.filter(f => !f.geloescht && String(f.fallnummer).startsWith(praefix))
+  // auch gelöschte Fälle zählen: sonst bekommt ein neuer Fall die Nummer eines gelöschten, und späte Antworten „[Fall …]“ landen im falschen Fall
+  const hoechste = Math.max(0, ...faelle.filter(f => String(f.fallnummer).startsWith(praefix))
     .map(f => Number(f.fallnummer.slice(praefix.length))).filter(Number.isInteger));
   return praefix + String(hoechste + 1).padStart(3, '0');
 }
@@ -1419,7 +1420,7 @@ const Aktionen = {
   anlegen(entwurf) {
     const jetzt = jetztIso();
     firmaVerknuepfen(entwurf);
-    const f = fallMerken({ ...entwurf, id: uuid(), fallnummer: naechsteFallnummer(faelle()), erstelltAm: jetzt });
+    const f = fallMerken({ ...entwurf, id: uuid(), fallnummer: naechsteFallnummer(Object.values(S.faelle)), erstelltAm: jetzt });
     vermerke(f.id, 'ANGELEGT', `Fall ${f.fallnummer} angelegt`);
     nachAenderung(); return f.id;
   },
@@ -1559,7 +1560,8 @@ const alsBase64 = blob => new Promise((ok, fehler) => { const l = new FileReader
 // ============================== Cloud ==============================
 // Wie bei Tagesdispo: POST als Text (keine CORS-Vorabfrage), Antwort {ok} oder {error}.
 async function api(fn, ...args) {
-  const r = await fetch(apiUrl(), { method: 'POST', body: JSON.stringify({ fn, args }) });
+  // Die kurze Standabfrage bricht nach 20 s ab; sonst bliebe SYNC.laeuft bei einer hängenden Verbindung dauerhaft gesetzt
+  const r = await fetch(apiUrl(), { method: 'POST', body: JSON.stringify({ fn, args }), signal: fn === 'stand' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
   const j = await r.json();
   if (j.error) throw new Error(j.error);
   return j.ok;
@@ -1669,7 +1671,8 @@ async function abgleich() {
 /** Fragt gelegentlich nach, ob ein anderes Gerät etwas geändert hat. */
 async function pruefeStand() {
   if (!mitCloud() || !PIN || SYNC.laeuft || document.hidden) return;
-  try { const r = await api('stand', PIN); if (r.rev !== S.seit || r.kennung !== S.kennung) abgleich(); else if (SYNC.fehler === 'offline') { SYNC.fehler = ''; zeichneSync(); } }
+  // auch mit wartenden lokalen Änderungen abgleichen: nach einem Fehlschlag (Funkloch, Zeitüberschreitung) kommt sonst nichts mehr nach, bis jemand etwas ändert
+  try { const r = await api('stand', PIN); if (offeneAnzahl() || r.rev !== S.seit || r.kennung !== S.kennung) abgleich(); else if (SYNC.fehler === 'offline') { SYNC.fehler = ''; zeichneSync(); } }
   catch { if (offeneAnzahl()) { SYNC.fehler = 'offline'; zeichneSync(); } }
 }
 /** Zeigt den Abgleich-Zustand am Punkt oben rechts (aktuell, beschäftigt, Fehler, Anmeldung nötig, nur lokal). */
@@ -1994,9 +1997,9 @@ async function legeAnlage(fallId, datei, praefix = '') {
   const blob = await verkleinere(datei);
   if (blob.size > 25 * 1024 * 1024) { toast(`„${datei.name}“ ist größer als 25 MB und wurde nicht übernommen`); return null; }
   const name = praefix + (blob === datei ? datei.name : datei.name.replace(/\.[^.]+$/, '') + '.jpg');
-  const a = merke('anlagen', { id: uuid(), fallId, anzeigename: name, mimeType: blob.type || 'application/octet-stream', groesseBytes: blob.size, hinzugefuegtAm: jetztIso(), vorhanden: false });
-  await Dateien.lege(a.id, blob);
-  return a;
+  const id = uuid();
+  await Dateien.lege(id, blob); // erst die Datei, dann der Eintrag: scheitert das Speichern, bleibt kein Eintrag ohne Datei
+  return merke('anlagen', { id, fallId, anzeigename: name, mimeType: blob.type || 'application/octet-stream', groesseBytes: blob.size, hinzugefuegtAm: jetztIso(), vorhanden: false });
 }
 /** Öffnet eine Anlage: in den Apps mit dem passenden Programm, im Browser in einem neuen Tab. */
 async function oeffneAnlage(a) {
@@ -2004,7 +2007,14 @@ async function oeffneAnlage(a) {
     const u = await Dateien.adresse(a);
     if (!u) toast('Die Datei wurde noch nicht in die Cloud übertragen.');
     else if (window.desktop) await window.desktop.oeffneDatei(a.anzeigename, new Uint8Array(await (await Dateien.hole(a.id)).arrayBuffer()));
-    else window.open(u, '_blank');
+    else {
+      // Nur PDF und Bilder mit festem Typ im Tab öffnen; HTML/SVG aus Mails oder Uploads liefe sonst mit den Rechten der App
+      const blob = await Dateien.hole(a.id), typ = a.mimeType || '', sicher = typ === 'application/pdf' || /^image\/(png|jpe?g|gif|webp|bmp)$/.test(typ);
+      const url = URL.createObjectURL(sicher ? new Blob([blob], { type: typ }) : blob);
+      if (sicher) window.open(url, '_blank');
+      else { const l = document.createElement('a'); l.href = url; l.download = a.anzeigename || 'Anlage'; document.body.appendChild(l); l.click(); l.remove(); }
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+    }
   } catch { toast('Die Datei konnte nicht geladen werden.'); }
 }
 /** Ein Formularfeld aus [name, label, art]: art ist ein Objekt (Auswahl) oder Wörter wie 'pflicht date tel email geld zahl lang'. */
@@ -3589,15 +3599,17 @@ const rechnungsDaten = () => Object.assign({ name: '', strasse: '', plzOrt: '', 
 /** Positionen eines Belegs (aus JSON). */
 const positionen = b => { try { const p = JSON.parse(b.positionen || '[]'); return Array.isArray(p) ? p : []; } catch { return []; } };
 /** Summen eines Belegs: netto, MwSt, brutto aus den Positionen (in Cent, gerundet je Position). */
+/** Cent runden: halbe Cent immer weg von der Null (Math.round rundet −499,5 sonst auf −499, +499,5 auf +500). */
+const rundeCent = x => Math.sign(x) * Math.round(Math.abs(x));
 function belegSummen(b) {
-  const netto = positionen(b).reduce((n, p) => n + Math.round((Number(p.menge) || 0) * (Number(p.einzelCent) || 0)), 0);
-  const mwst = Math.round(netto * (Number(b.mwstProzent ?? 19) || 0) / 100);
+  const netto = positionen(b).reduce((n, p) => n + rundeCent((Number(p.menge) || 0) * (Number(p.einzelCent) || 0)), 0);
+  const mwst = rundeCent(netto * (Number(b.mwstProzent ?? 19) || 0) / 100);
   return { netto, mwst, brutto: netto + mwst };
 }
 /** Gutschriften zu einer Rechnung (festgeschrieben, nicht storniert) – mindern ihren offenen Betrag. */
 const gutschriftenZu = r => alle('belege').filter(g => g.art === 'GUTSCHRIFT' && g.bezug === r.id && !['ENTWURF', 'STORNIERT'].includes(g.status));
 /** Summe der Gutschriften zu einer Rechnung. */
-const gutgeschriebenCent = r => gutschriftenZu(r).reduce((n, g) => n + belegSummen(g).brutto, 0);
+const gutgeschriebenCent = r => gutschriftenZu(r).reduce((n, g) => n + Math.abs(belegSummen(g).brutto), 0); // Betrag: eine Gutschrift mit Minus-Positionen soll den offenen Betrag nicht erhöhen
 /** Offener Betrag einer Rechnung (abzüglich Zahlungen und Gutschriften). */
 const offenCent = b => (b.art === 'GUTSCHRIFT' ? 0 : Math.max(0, belegSummen(b).brutto - (b.bezahltCent || 0) - (b.art === 'RECHNUNG' ? gutgeschriebenCent(b) : 0)));
 /** Was der Kunde insgesamt zahlen muss: Rechnungsbetrag abzüglich Gutschriften. */
@@ -3613,9 +3625,10 @@ const abFinanz = zr => (finanzAb() && zr.von < finanzAb() ? { ...zr, von: finanz
 /** Hinweis, wenn der Zeitraum für Finanzzahlen gekürzt wurde. */
 const finanzHinweis = zr => (zr.gekuerzt ? `<p class="leise">ℹ Finanzzahlen ab ${datumText(finanzAb())} (⚙ → Kosten).</p>` : '');
 /** Umsatz netto: Rechnungen minus Gutschriften (ohne Entwürfe und Stornos). */
-const zaehltUmsatz = b => (b.art === 'RECHNUNG' || b.art === 'GUTSCHRIFT') && !['ENTWURF', 'STORNIERT'].includes(b.status) && (!finanzAb() || String(b.datum) >= finanzAb());
+const zaehltUmsatz = b => (b.art === 'RECHNUNG' || b.art === 'GUTSCHRIFT') && !['ENTWURF', 'STORNIERT'].includes(b.status) && (!finanzAb() || String(b.datum) >= finanzAb())
+  && !(b.art === 'GUTSCHRIFT' && S.belege[b.bezug] && S.belege[b.bezug].status === 'STORNIERT'); // Gutschrift zu einer stornierten Rechnung zählt nicht mehr
 /** Netto-Umsatz eines Belegs (Gutschrift negativ, Entwürfe/Angebote 0). */
-const umsatzNetto = b => (zaehltUmsatz(b) ? (b.art === 'GUTSCHRIFT' ? -1 : 1) * belegSummen(b).netto : 0);
+const umsatzNetto = b => (zaehltUmsatz(b) ? (b.art === 'GUTSCHRIFT' ? -Math.abs(belegSummen(b).netto) : belegSummen(b).netto) : 0);
 /** Ist die Rechnung überfällig? */
 const istUeberfaellig = b => istRechnungOffen(b) && b.faelligAm && b.faelligAm < heute();
 /** Status-Marke eines Belegs (Entwurf, Offen, Überfällig, Bezahlt, Gutgeschrieben …) mit Farbe. */
@@ -3748,7 +3761,7 @@ function belegHtml(b) {
   const k = kontakteVon(b.firmaId).find(x => /abrechn|buchhalt|rechnung/i.test(x.thema || ''));
   const ersetze = t => esc(String(t || '').replace('{FAELLIG}', datumText(b.faelligAm))).replace(/\n/g, '<br>');
   const zeilen = positionen(b).map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.bez)}${p.einheit ? `<br><small>${esc(p.einheit)}</small>` : ''}</td>
-    <td class="r">${String(p.menge).replace('.', ',')}</td><td class="r">${geld(Number(p.einzelCent) || 0)}</td><td class="r">${geld(Math.round((Number(p.menge) || 0) * (Number(p.einzelCent) || 0)))}</td></tr>`).join('');
+    <td class="r">${String(p.menge).replace('.', ',')}</td><td class="r">${geld(Number(p.einzelCent) || 0)}</td><td class="r">${geld(rundeCent((Number(p.menge) || 0) * (Number(p.einzelCent) || 0)))}</td></tr>`).join('');
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(BELEG_ART[b.art][0])} ${esc(b.nummer)}</title><style>
     @page{size:A4;margin:15mm 0 12mm}@page:first{margin-top:0}body{font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#111;margin:0}.seite{padding:20mm 20mm 30mm 25mm;position:relative;min-height:235mm}
     .absender{font-size:7.5pt;border-bottom:1px solid #999;display:inline-block;margin-top:27mm}.empf{margin-top:3mm;height:30mm}
@@ -4474,6 +4487,17 @@ function zeichneBeleg(id) {
 }
 /** Einzelpreis einer Position, auch negativ (Rabatt, Abzug): „-50,00“, „− 50 €“. Unlesbar → 0. */
 function preisLesen(t) { const m = String(t).trim().match(/^[-−–]s*(.*)$/), c = geldLesen(m ? m[1] : t); return c == null ? 0 : m ? -c : c; }
+/** Kilometerstand lesen: „152.340“ und „152340,5“ ergeben 152340 bzw. 152341; Unlesbares = 0. */
+const kmLesen = t => Math.round(mengeLesen(t)) || 0;
+console.assert(kmLesen('152.340') === 152340 && kmLesen('152340,5') === 152341 && kmLesen('abc') === 0, 'kmLesen');
+/** Menge lesen: „2,5“, „1.250“ (Tausenderpunkt), „1.250,5“, „2 Std.“; Unlesbares = 0. */
+function mengeLesen(t) {
+  const s = String(t).replace(/[^\d.,-]/g, ''); if (!s) return 0;
+  const n = Number(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : /^-?\d{1,3}(\.\d{3})+$/.test(s) ? s.replace(/\./g, '') : s);
+  return Number.isFinite(n) ? n : 0;
+}
+console.assert(mengeLesen('1.250') === 1250 && mengeLesen('1.250,5') === 1250.5 && mengeLesen('2,5') === 2.5 && mengeLesen('2 Std.') === 2 && mengeLesen('0.5') === 0.5 && mengeLesen('x') === 0, 'mengeLesen');
+console.assert(rundeCent(-499.5) === -500 && rundeCent(499.5) === 500 && rundeCent(2.4) === 2, 'rundeCent');
 console.assert(preisLesen('-50,00') === -5000 && preisLesen('− 1.234,50 €') === -123450 && preisLesen('12') === 1200 && preisLesen('x') === 0, 'preisLesen');
 /** Liest das Formular in den Beleg zurück. */
 function belegAusFormular(b) {
@@ -4481,9 +4505,9 @@ function belegAusFormular(b) {
   const w = Object.fromEntries(new FormData(form));
   const pos = [...form.querySelectorAll('[data-pos]')].map(z => {
     const v = n => z.querySelector(`[name=${n}]`).value;
-    return { bez: v('bez').trim(), einheit: v('einheit').trim(), menge: Number(String(v('menge')).replace(',', '.')) || 0, einzelCent: preisLesen(v('einzel')) };
+    return { bez: v('bez').trim(), einheit: v('einheit').trim(), menge: mengeLesen(v('menge')), einzelCent: preisLesen(v('einzel')) };
   });
-  return { ...b, datum: w.datum || b.datum, faelligAm: w.faelligAm || b.faelligAm, mwstProzent: Number(w.mwstProzent) || 0, einleitung: w.einleitung ?? b.einleitung,
+  return { ...b, datum: w.datum || b.datum, faelligAm: w.faelligAm || b.faelligAm, mwstProzent: Number(String(w.mwstProzent ?? '').replace(/[%\s]/g, '').replace(',', '.')) || 0, einleitung: w.einleitung ?? b.einleitung,
     schluss: w.schluss ?? b.schluss, notiz: w.notiz ?? b.notiz, bestellnummer: w.bestellnummer ?? b.bestellnummer ?? '', unterzeichner: 'unterzeichner' in w ? (w.unterzeichner === 'GF' ? 'GF' : '') : (b.unterzeichner || ''), positionen: JSON.stringify(pos) };
 }
 
@@ -4743,7 +4767,9 @@ function personalTermine() {
   const bis = plusTage(heute(), FRIST_VORLAUF), t = heute();
   const fristen = mitarbeiterListe(true).flatMap(m => personalFristen(m).filter(f => f.datum <= bis).map(f => ({ art: 'mitarbeiter', datum: f.datum, titel: `${f.label} · ${m.name}`, zusatz: ROLLE[m.rolle] || '', m })));
   const geburtstage = mitarbeiterListe(true).filter(m => m.geburtstag).map(m => {
-    let d = t.slice(0, 4) + m.geburtstag.slice(4); if (d < t) d = String(Number(t.slice(0, 4)) + 1) + m.geburtstag.slice(4);
+    // 29.02. gibt es nicht in jedem Jahr: dann gilt der 01.03.
+    const am = j => { const x = j + m.geburtstag.slice(4); return isoTag(alsTag(x)); };
+    let d = am(t.slice(0, 4)); if (d < t) d = am(String(Number(t.slice(0, 4)) + 1));
     return { art: 'mitarbeiter', datum: d, titel: `🎂 Geburtstag · ${m.name}`, zusatz: `${Number(d.slice(0, 4)) - Number(m.geburtstag.slice(0, 4))} Jahre`, m };
   }).filter(x => x.datum <= plusTage(t, 7));
   return [...fristen, ...geburtstage];
@@ -4808,6 +4834,7 @@ const PersonalAktionen = {
   /** @return Kennung */
   speichern(m) {
     const x = merke('mitarbeiter', { aktiv: true, rolle: 'FAHRER', ...m, id: m.id || uuid(), firmaId: '', name: String(m.name || '').trim(), geaendertAm: jetztIso() });
+    freieNamenAufloesen(x);
     nachAenderung(); return x.id;
   },
   /** Neuer Mitarbeiter nur mit Namen (z. B. beim Eintippen in der Tourenplanung). */
@@ -5271,6 +5298,15 @@ function maDoppelte() {
   }
   return paare;
 }
+/** Freie Namen („name:…“) in Touren, die nun einem Mitarbeiter entsprechen, durch dessen Kennung ersetzen (sonst fehlen Einsätze, Kosten und Doppelbelegung). */
+function freieNamenAufloesen(m) {
+  const schluessel = nameSchluessel(m.name); if (!schluessel) return;
+  const passt = id => freierName(id) && nameSchluessel(freierName(id)) === schluessel, ersetze = id => (passt(id) ? m.id : id);
+  for (const t of alle('touren').filter(t => teamVon(t).some(passt))) {
+    const fahrer = ersetze(t.fahrerId || ''), bf = [...new Set(beifahrerVon(t).map(ersetze))].filter(id => id !== fahrer);
+    merke('touren', { ...t, fahrerId: fahrer, beifahrerIds: bf.join(','), geaendertAm: jetztIso() });
+  }
+}
 /** Anzahl der Touren eines Mitarbeiters. */
 const maTourenAnzahl = id => alle('touren').filter(t => teamVon(t).includes(id)).length;
 /** Alles von `weg` auf `ziel` umhängen, `weg` danach löschen. */
@@ -5481,7 +5517,7 @@ const TourAktionen = {
   uebernehmen(von, nach, mitTeam) {
     this.merken(nach);
     for (const t of tourenAm(nach)) entferne('touren', t, { firmaId: '', geaendertAm: jetztIso() });
-    const frei = id => id && !abwesendAm(id, nach) && maAktiv(maVon(id));
+    const frei = id => id && (freierName(id) || (!abwesendAm(id, nach) && maAktiv(maVon(id))));
     tourenAm(von).forEach((t, i) => merke('touren', { id: uuid(), firmaId: '', datum: nach, reihenfolge: i + 1, kennzeichen: t.kennzeichen, tourNr: t.tourNr, auftraggeberId: t.auftraggeberId,
       auftraggeber: t.auftraggeber, name: t.name, uhrzeit: t.uhrzeit, einsatzart: t.einsatzart, notiz: t.notiz,
       fahrerId: mitTeam && frei(t.fahrerId) ? t.fahrerId : '', beifahrerIds: mitTeam ? beifahrerVon(t).filter(frei).join(',') : '', geaendertAm: jetztIso() }));
@@ -5535,7 +5571,11 @@ function tourHinweise(t, lage = tagesLage(t.datum)) {
   if (ziele.length && t.name && !zielPreis(ziele, t)) h.push(['gelb', 'Ziel nicht in den Stammdaten']);
   else if (ziele.length && !t.name && t.kennzeichen) h.push(['gelb', 'Ziel fehlt']);
   for (const id of teamVon(t)) {
-    if (freierName(id)) { h.push(['gelb', `„${freierName(id)}“ nicht im Personal`]); continue; }
+    if (freierName(id)) {
+      h.push(['gelb', `„${freierName(id)}“ nicht im Personal`]);
+      if (lage.personen[id] > 1) h.push(['rot', `${freierName(id)} doppelt eingeplant`]);
+      continue;
+    }
     const m = maVon(id); if (!m) { h.push(['rot', 'Mitarbeiter gelöscht']); continue; }
     const vorn = m.name.split(' ')[0];
     if (lage.personen[id] > 1) h.push(['rot', `${vorn} doppelt eingeplant`]);
@@ -5686,6 +5726,9 @@ function tourEingabeOffen() {
   const t = S.touren[z.dataset.tourZeile]; if (!t) return false;
   const f = el.dataset.feld;
   const gespeichert = f === 'fahrer' ? maName(t.fahrerId) : f === 'beifahrer' ? maName(beifahrerVon(t)[Number(el.dataset.index)]) : f === 'auftraggeber' ? tourAuftraggeberName(t) : t[f] || '';
+  // Beim Speichern wird die Eingabe umgeschrieben („kr-ab 1“ → „KR-AB 1“, „demir ali“ → „Ali Demir“): das ist kein offenes Tippen mehr
+  if (f === 'fahrer' || f === 'beifahrer' || f === 'auftraggeber') return nameSchluessel(el.value) !== nameSchluessel(gespeichert);
+  if (f === 'kennzeichen') return kzNormal(el.value) !== kzNormal(gespeichert);
   return el.value.trim() !== String(gespeichert || '').trim();
 }
 /** Ähnliche Mitarbeiter zu einem unbekannten Namen (Tippfehler, nur Vor- oder Nachname, Anfang des Namens). */
@@ -5709,7 +5752,7 @@ function unbekannterMitarbeiter(t, feld, index, name) {
     const b = e.target.closest('[data-meintest]'); if (!b) return;
     const x = { ...S.touren[t.id] };
     if (feld === 'fahrer') x.fahrerId = b.dataset.meintest;
-    else { const bf = beifahrerVon(x); bf[index] = b.dataset.meintest; x.beifahrerIds = [...new Set(bf.filter(Boolean))].join(','); }
+    else { const bf = beifahrerVon(x), i = bf.indexOf('name:' + name); bf[i >= 0 ? i : bf.length] = b.dataset.meintest; x.beifahrerIds = [...new Set(bf.filter(Boolean))].join(','); }
     $('#dialog').close(); TourAktionen.speichern(x);
   };
 }
@@ -6315,7 +6358,11 @@ function uebernehmenDialog(tag) {
     ev.preventDefault(); const w = new FormData(ev.target); $('#dialog').close();
     if (w.get('von') === tag) { toast('Das ist derselbe Tag'); return; }
     if (!tourenAm(w.get('von')).length) { toast(`Am ${datumText(w.get('von'))} gibt es keine Touren`); return; }
-    TourAktionen.uebernehmen(w.get('von'), tag, !!w.get('team')); toast('Übernommen – bitte prüfen');
+    const los = () => { TourAktionen.uebernehmen(w.get('von'), tag, !!w.get('team')); toast('Übernommen – bitte prüfen'); };
+    // Touren mit Rechnung, Stopps oder Schadensfall nicht ungefragt löschen
+    const belegt = tourenAm(tag).filter(t => t.belegId || stoppsVon(t.id).length || faelle().some(f => f.tourId === t.id)).length;
+    if (belegt) bestaetige('Plan ersetzen?', `Am ${datumText(tag)} haben ${belegt} Touren eine Rechnung, Stopps oder einen Schadensfall. Sie werden durch den Plan vom ${datumText(w.get('von'))} ersetzt.`, 'Ersetzen', los);
+    else los();
   };
 }
 /** Teams auffüllen: freie Leute nach Einsatzart und Regeln auf die Touren verteilen. */
@@ -6482,7 +6529,7 @@ function rechnungAusTouren(firmaId, von, bis) {
 }
 /** Vorschau „Rechnung aus Touren“: gefahrene, noch nicht abgerechnete Touren einer Firma im Zeitraum, gruppiert nach Aufteilung. */
 function rechnungAusTourenVorschau(firma, von, bis, aufteilung) {
-  const abgerechnet = t => t.belegId && S.belege[t.belegId] && !S.belege[t.belegId].geloescht;
+  const abgerechnet = t => t.belegId && S.belege[t.belegId] && !S.belege[t.belegId].geloescht && !(S.belege[t.belegId].status === 'STORNIERT' && !S.belege[t.belegId].ersetztDurch); // nach einem Storno ohne Korrektur wieder abrechenbar
   const alleT = tourenVonFirma(firma, von, bis).filter(tourGefahren), touren = alleT.filter(t => !abgerechnet(t));
   const preise = preiseZum(firma.id, bis);
   const gruppen = {};
@@ -7238,7 +7285,7 @@ function feiertage(jahr, land = S.einstellungen.bundesland || 'NW') {
   dazu(['TH'], f2(9, 20), 'Weltkindertag');
   dazu(['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'], f2(10, 31), 'Reformationstag');
   dazu(['BW', 'BY', 'NW', 'RP', 'SL'], f2(11, 1), 'Allerheiligen');
-  if (land === 'SN') { const x = new Date(jahr, 10, 23); while (x.getDay() !== 3) x.setDate(x.getDate() - 1); l2[isoTag(x)] = 'Buß- und Bettag'; }
+  if (land === 'SN') { const x = new Date(jahr, 10, 22); while (x.getDay() !== 3) x.setDate(x.getDate() - 1); l2[isoTag(x)] = 'Buß- und Bettag'; }
   return (c[k] = l2);
 }
 /** Feiertag an einem Datum (NRW) oder leer. */
@@ -8026,11 +8073,14 @@ function abliefernDialog(t) {
   $('#ablief-foto').onchange = e => { fotos = fotos.concat([...e.target.files]); $('#ablief-fotos').textContent = fotos.length + ' ' + T('Foto(s)'); };
   $('#abliefern-form').onsubmit = async ev => {
     ev.preventDefault();
+    const knopf = ev.submitter; if (knopf) { if (knopf.disabled) return; knopf.disabled = true; } // Doppeltippen würde Unterschrift und Fotos doppelt speichern
     const w = Object.fromEntries([...new FormData(ev.target)].map(([k, v]) => [k, String(v).trim()])), zeit = `${datumText(heute())} ${jetztZeit()}`;
-    if (!sig.leer()) await legeAnlage(t.id, new File([await sig.blob()], `${w.empfaenger || 'Empfänger'} ${heute()}.png`, { type: 'image/png' }), 'Unterschrift – ');
-    for (const f of fotos) await legeAnlage(t.id, f, 'Foto Ablieferung – ');
+    try {
+      if (!sig.leer()) await legeAnlage(t.id, new File([await sig.blob()], `${w.empfaenger || 'Empfänger'} ${heute()}.png`, { type: 'image/png' }), 'Unterschrift – ');
+      for (const f of fotos) await legeAnlage(t.id, f, 'Foto Ablieferung – ');
+    } catch (fehler) { if (knopf) knopf.disabled = false; toast(T('Nicht gespeichert') + ': ' + (fehler && fehler.message || fehler)); return; }
     $('#dialog').close();
-    tourStatusSetzen(S.touren[t.id], w.bemerkung ? 'PROBLEM' : 'ERLEDIGT', { empfaenger: w.empfaenger, abgeliefertAm: zeit, kmEnde: w.kmEnde ? Number(w.kmEnde.replace(/\D/g, '')) : t.kmEnde ?? null,
+    tourStatusSetzen(S.touren[t.id], w.bemerkung ? 'PROBLEM' : 'ERLEDIGT', { empfaenger: w.empfaenger, abgeliefertAm: zeit, kmEnde: w.kmEnde ? kmLesen(w.kmEnde) : t.kmEnde ?? null,
       notiz: w.bemerkung ? [t.notiz, `Bei Ablieferung (${zeit}): ${w.bemerkung}`].filter(Boolean).join('\n') : t.notiz });
     if (w.bemerkung) AufgabeAktionen.speichern({ titel: `Bemerkung bei Ablieferung prüfen: ${tourText(t)}`, text: w.bemerkung, faelligAm: heute(), prioritaet: 'HOCH', bezugArt: 'tour', bezugId: t.id });
     toast(w.bemerkung ? T('Abgeliefert mit Bemerkung – die Disposition wurde informiert') : T('Abgeliefert') + ' ✓');
@@ -8043,7 +8093,7 @@ $('#liste').addEventListener('click', async e => {
   if (e.target.closest('[data-fahrer-dispo]')) { oeffne('tel:' + rechnungsDaten().telefon.replace(/[^\d+]/g, '')); return; }
   if (e.target.closest('[data-fahrer-beleg]')) { belegEinreichenDialog(); return; }
   if (e.target.closest('[data-fahrer-urlaub]')) { abwesenheitDialog(maVon(ichId()), null, plusTage(heute(), 14)); setTimeout(() => { const g = $('#abwesenheit-form [name=grund]'); if (g) g.value = 'Urlaub (beantragt)'; }, 0); return; }
-  if (e.target.closest('[data-fahrer-krank]')) { PersonalAktionen.abwesenheit({ mitarbeiterId: ichId(), von: heute(), bis: heute(), grund: 'Krank', notiz: 'Im Fahrer-Modus gemeldet' }); AufgabeAktionen.speichern({ titel: `${maName(ichId())} hat sich krank gemeldet – Touren prüfen`, faelligAm: heute(), prioritaet: 'HOCH', bezugArt: 'mitarbeiter', bezugId: ichId() }); toast(T('Krankmeldung eingetragen – gute Besserung!')); return; }
+  if (e.target.closest('[data-fahrer-krank]')) { const schon = abwesendAm(ichId(), heute()); if (schon && grundArt(schon.grund) === 'Krank') { toast(T('Du bist heute schon krank gemeldet')); return; } if (!confirm(T('Heute krank melden?'))) return; PersonalAktionen.abwesenheit({ mitarbeiterId: ichId(), von: heute(), bis: heute(), grund: 'Krank', notiz: 'Im Fahrer-Modus gemeldet' }); AufgabeAktionen.speichern({ titel: `${maName(ichId())} hat sich krank gemeldet – Touren prüfen`, faelligAm: heute(), prioritaet: 'HOCH', bezugArt: 'mitarbeiter', bezugId: ichId() }); toast(T('Krankmeldung eingetragen – gute Besserung!')); return; }
   if (s) {
     const st = stempel(), id = ichId(), jetzt = jetztZeit();
     if (s.dataset.stempel === 'start') setzeStempel({ id, datum: heute(), beginn: jetzt, pause: 0 });
@@ -8059,7 +8109,7 @@ $('#liste').addEventListener('click', async e => {
   }
   if (!f) return;
   const t = S.touren[f.closest('[data-fahrer-tour]').dataset.fahrerTour]; if (!t) return;
-  ({ los: () => { const km = prompt(T('km-Stand bei Abfahrt (optional):'), t.kmStart ?? (fahrzeugZumKz(t.kennzeichen) || {}).kmStand ?? ''); tourStatusSetzen(t, 'UNTERWEGS', km ? { kmStart: Number(String(km).replace(/\D/g, '')) } : {}); },
+  ({ los: () => { const km = prompt(T('km-Stand bei Abfahrt (optional):'), t.kmStart ?? (fahrzeugZumKz(t.kennzeichen) || {}).kmStand ?? ''); if (km === null) return; /* Abbrechen startet die Tour nicht */ tourStatusSetzen(t, 'UNTERWEGS', km ? { kmStart: kmLesen(km) } : {}); },
     abliefern: () => abliefernDialog(t), navi: () => navigation(tourAdresse(t)), schaden: () => schadenAusTour(t),
     foto: () => { const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); i.setAttribute('capture', 'environment');
       i.onchange = async () => { for (const d of i.files) await legeAnlage(t.id, d, 'Foto – '); nachAenderung(); toast(T('Foto gespeichert')); }; i.click(); },
@@ -8112,7 +8162,7 @@ async function sicherungEinspielen(text) {
   const d = JSON.parse(text);
   if (!d || d.art !== 'ayse-crm-sicherung') throw new Error('Das ist keine Sicherung dieser App.');
   let n = 0;
-  for (const t of TABELLEN) for (const x of d[t] || []) { const alt = S[t][x.id]; if (!alt || String(x.geaendertAm || '') > String(alt.geaendertAm || '')) { merke(t, { ...x, geaendertAm: x.geaendertAm || jetztIso() }); n++; } }
+  for (const t of TABELLEN) for (const x of d[t] || []) { if (!x || !/^[0-9a-f-]{8,64}$/.test(String(x.id))) continue; /* Kennungen landen in Attributen: nur das übliche Format */ const alt = S[t][x.id]; if (!alt || String(x.geaendertAm || '') > String(alt.geaendertAm || '')) { merke(t, { ...x, geaendertAm: x.geaendertAm || jetztIso() }); n++; } }
   S.mails = { ...(d.mails || {}), ...(S.mails || {}) };
   nachAenderung(); return n;
 }
@@ -8147,10 +8197,13 @@ function firmenCsvImportieren(text) {
 function buchhaltungCsv(von, bis) {
   const e = S.einstellungen.buchhaltung || {}, erloes = e.erloeskonto || '8400', zahl = c => (c / 100).toFixed(2).replace('.', ',');
   return '﻿' + [['Belegdatum', 'Belegnummer', 'Kunde', 'Kundennummer', 'Buchungstext', 'Netto', 'USt-Satz', 'USt', 'Brutto', 'Soll/Haben', 'Erlöskonto', 'Debitor', 'Status', 'Bezahlt am', 'Bezahlt'],
-    ...alle('belege').filter(b => (b.art === 'RECHNUNG' || b.art === 'GUTSCHRIFT') && b.datum >= von && b.datum <= bis && b.status !== 'ENTWURF').sort((a, b) => a.datum.localeCompare(b.datum) || a.nummer.localeCompare(b.nummer)).map(b => {
-      const s = belegSummen(b), f = S.auftraggeber[b.firmaId] || {}, storno = (b.status === 'STORNIERT') !== (b.art === 'GUTSCHRIFT');
-      return [datumText(b.datum), b.nummer, f.name || '', f.kundennummer || '', `${BELEG_ART[b.art][0]} ${b.nummer} ${f.name || ''}`.trim(), zahl(storno ? -s.netto : s.netto), String(b.mwstProzent ?? 19), zahl(storno ? -s.mwst : s.mwst),
-        zahl(storno ? -s.brutto : s.brutto), 'S', erloes, f.kundennummer || e.debitor || '10000', belegMarke(b)[0], datumText(b.bezahltAm), zahl(b.bezahltCent || 0)];
+    ...alle('belege').filter(b => (b.art === 'RECHNUNG' || b.art === 'GUTSCHRIFT') && b.datum >= von && b.datum <= bis && b.status !== 'ENTWURF').sort((a, b) => a.datum.localeCompare(b.datum) || a.nummer.localeCompare(b.nummer)).flatMap(b => {
+      const s = belegSummen(b), f = S.auftraggeber[b.firmaId] || {}, vz = b.art === 'GUTSCHRIFT' ? -1 : 1;
+      const zeile = (v, text) => [datumText(b.datum), b.nummer, f.name || '', f.kundennummer || '', text, zahl(v * s.netto), String(b.mwstProzent ?? 19), zahl(v * s.mwst),
+        zahl(v * s.brutto), 'S', erloes, f.kundennummer || e.debitor || '10000', belegMarke(b)[0], datumText(b.bezahltAm), zahl(b.bezahltCent || 0)];
+      const text = `${BELEG_ART[b.art][0]} ${b.nummer} ${f.name || ''}`.trim();
+      // Stornierter Beleg: Original und Gegenbuchung, die Summe ist 0 (vorher nur die Gegenbuchung)
+      return b.status === 'STORNIERT' ? [zeile(vz, text), zeile(-vz, 'Storno ' + text)] : [zeile(vz, text)];
     })].map(z => z.map(csvZelle).join(';')).join('\r\n') + '\r\n';
 }
 
@@ -9689,7 +9742,7 @@ async function zeichneMail(id) {
     <div class="karte"><div class="pf-betreffzeile"><h2>${m.wichtig === 'HOCH' ? '<span style="color:#C42B1C" title="' + esc(t('Wichtigkeit: hoch')) + '">❗</span> ' : ''}<span translate="no">${esc(m.betreff || t('(ohne Betreff)'))}</span></h2></div>
       ${kats.length ? `<div class="chips" style="margin-bottom:8px">${kats.map(k => `<span class="marke" style="background:${esc(k.farbe)}22;color:inherit;border-left:4px solid ${esc(k.farbe)}">${esc(k.name)}</span>`).join('')}</div>` : ''}
       <div class="pf-absender">${avatar(m.eingehend ? m.vonName : '', m.eingehend ? m.von : (MAIL.konten[kontoVon(m)] || {}).adresse)}
-        <div style="min-width:0;flex:1 1 220px;overflow-wrap:break-word"><button class="pf-person" translate="no" data-pf-person=""${esc(m.eingehend ? m.von : mailAdresse(String(m.an).split(/[,;]/)[0]))}"><b>${esc(m.eingehend ? m.vonName || m.von : (MAIL.konten[kontoVon(m)] || {}).adresse || m.von || '')}</b>${m.eingehend && m.vonName ? ` <span class="leise">&lt;${esc(m.von)}&gt;</span>` : ''}</button>
+        <div style="min-width:0;flex:1 1 220px;overflow-wrap:break-word"><button class="pf-person" translate="no" data-pf-person="${esc(m.eingehend ? m.von : mailAdresse(String(m.an).split(/[,;]/)[0]))}"><b>${esc(m.eingehend ? m.vonName || m.von : (MAIL.konten[kontoVon(m)] || {}).adresse || m.von || '')}</b>${m.eingehend && m.vonName ? ` <span class="leise">&lt;${esc(m.von)}&gt;</span>` : ''}</button>
           <div class="leise" style="font-size:13px">${esc(t('An'))}: <span translate="no">${esc(m.an || '')}</span>${m.cc ? `<br>${esc(t('Cc'))}: <span translate="no">${esc(m.cc)}</span>` : ''}${m.antwortAn && mailAdresse(m.antwortAn) !== absender ? `<br>${esc(t('Antwort an'))}: <span translate="no">${esc(m.antwortAn)}</span>` : ''}</div></div>
         <div class="leise" style="font-size:12.5px;text-align:right;white-space:nowrap">${m.zeitpunkt ? esc(zeitText(m.zeitpunkt)) : ''}<br>${esc(MAIL_KONTEN[kontoVon(m)] || '')} · ${esc(t(mailOrdnerAnzeige(m)))}${m.beantwortet ? `<br>↩ ${esc(t('Beantwortet'))}` : ''}</div></div>
       ${infos.join('')}
@@ -10193,7 +10246,7 @@ async function mailSendenUndAblegen(w, anhaenge = []) {
 }
 /** Geplante Mails senden, sobald ihr Zeitpunkt erreicht ist (läuft jede Minute, solange die App offen ist). */
 async function geplanteSenden() {
-  if (!MAIL.konto) return;
+  if (NEBENFENSTER || !MAIL.konto) return; // nur das Hauptfenster sendet, sonst geht eine Mail aus zwei Fenstern doppelt raus
   for (const [id, x] of Object.entries(geplanteMails())) {
     if (x.sendeAm > jetztIso() || x.laeuft) continue;
     x.laeuft = true;
@@ -10903,8 +10956,10 @@ async function anhangVorschau(id, i) {
   const m = mails()[id], a = anhangListe(m).find(x => x.i === i); if (!a) return;
   let blob; try { blob = await anhangBlob(id, i); } catch (e) { toast(e.message, 6000); return; }
   if (!blob) { toast(t('Der Anhang liegt beim Fall bzw. nicht auf diesem Gerät.')); return; }
-  const typ = a.mimeType || blob.type || '', url = URL.createObjectURL(blob);
-  const bild = /^image\/(png|jpe?g|gif|webp|bmp)$/.test(typ), pdf = /pdf/.test(typ) && window.desktop && window.desktop.plattform !== 'android';
+  const typ = a.mimeType || blob.type || '';
+  const bild = /^image\/(png|jpe?g|gif|webp|bmp)$/.test(typ), pdf = typ === 'application/pdf' && window.desktop && window.desktop.plattform !== 'android';
+  // PDF mit festem Typ laden: ein vom Absender gesetzter Typ wie „application/pdf+xml“ würde sonst als Seite mit Skripten dargestellt
+  const url = URL.createObjectURL(pdf ? new Blob([blob], { type: 'application/pdf' }) : blob);
   dialog(`<div style="min-width:min(760px,calc(100vw - 64px))"><h2 style="overflow-wrap:anywhere">${anhangSymbol(a)} ${esc(a.name)}</h2><p class="leise">${esc(groesseText(blob.size))}</p>
     ${bild ? `<img class="pf-vorschau-bild" src="${url}" alt="${esc(a.name)}">` : pdf ? `<iframe class="pf-vorschau-pdf" src="${url}" title="${esc(a.name)}"></iframe>` : `<p>${esc(t('Für diese Datei gibt es keine Vorschau.'))}</p>`}
     <div class="dialog-knoepfe">${m.fallId ? '' : `<button class="knopf" id="anh-fall">⚠ ${esc(t('Zu einem Fall nehmen'))}</button>`}<button class="knopf" id="anh-speichern">⤓ ${esc(t('Speichern unter …'))}</button>
@@ -11580,7 +11635,7 @@ function eRechnungXml(b) {
   const x = t => esc(String(t ?? '')), d = iso => `<udt:DateTimeString format="102">${erDatum(iso)}</udt:DateTimeString>`;
   const steuer = (betrag, basis) => `<ram:ApplicableTradeTax>${betrag != null ? `<ram:CalculatedAmount>${erBetrag(betrag)}</ram:CalculatedAmount>` : ''}<ram:TypeCode>VAT</ram:TypeCode>${kat === 'E' && betrag != null ? '<ram:ExemptionReason>Steuerfrei</ram:ExemptionReason>' : ''}${basis != null ? `<ram:BasisAmount>${erBetrag(basis)}</ram:BasisAmount>` : ''}<ram:CategoryCode>${kat}</ram:CategoryCode><ram:RateApplicablePercent>${satz}</ram:RateApplicablePercent></ram:ApplicableTradeTax>`;
   const zeilen = positionen(b).map((p, i) => {
-    const summe = Math.round((Number(p.menge) || 0) * (Number(p.einzelCent) || 0));
+    const summe = rundeCent((Number(p.menge) || 0) * (Number(p.einzelCent) || 0));
     return `<ram:IncludedSupplyChainTradeLineItem><ram:AssociatedDocumentLineDocument><ram:LineID>${i + 1}</ram:LineID></ram:AssociatedDocumentLineDocument>
 <ram:SpecifiedTradeProduct><ram:Name>${x(p.bez || 'Leistung')}</ram:Name>${p.einheit ? `<ram:Description>${x(p.einheit)}</ram:Description>` : ''}</ram:SpecifiedTradeProduct>
 <ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${erBetrag(Math.abs(Number(p.einzelCent) || 0))}</ram:ChargeAmount></ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>
