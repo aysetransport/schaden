@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796232728; window.WEB_VERSION = '4.22.0';
+window.WEB_STAND = 1796247280; window.WEB_VERSION = '4.22.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -7839,17 +7839,33 @@ const letzteAuslesung = m => (personalakteVon(m.id).filter(x => x.art === 'FAHRE
 
 /** Mitarbeiter zur Karte: Kartennummer, dann Name (auch „Nachname, Vorname“) und Aliase. */
 const maZurKarte = k => alle('mitarbeiter').find(m => m.fahrerkarteNr && m.fahrerkarteNr.replace(/\s/g, '') === k.kartenNr.replace(/\s/g, '')) || maZumNamen(`${k.vorname} ${k.nachname}`);
+/** Hilfsprogramm fahrerkarte.py --dienst auf dem PC mit dem USB-Kartenleser. */
+const KARTENLESER = 'http://127.0.0.1:47811';
 /** Fahrerkarten-Dateien (.ddd …) einlesen und Mitarbeitern zuordnen. */
 function tachoImportDialog() {
   dialog(`<form method="dialog" id="tacho-form"><h2>💳 Fahrerkarte einlesen</h2>
     <p class="leise">Dateien aus dem Kartenleser bzw. der Download-Software (.ddd, .c1b, .tgd, .esm). Es können mehrere Dateien gleichzeitig gewählt werden.</p>
-    <label class="knopf voll">Dateien wählen<input type="file" id="tacho-datei" multiple accept=".ddd,.DDD,.c1b,.C1B,.tgd,.esm,.v1b,application/octet-stream" hidden></label>
+    <div class="zeile"><label class="knopf voll">Dateien wählen<input type="file" id="tacho-datei" multiple accept=".ddd,.DDD,.c1b,.C1B,.tgd,.esm,.v1b,application/octet-stream" hidden></label>
+    <button type="button" class="knopf" id="tacho-leser">💳 Vom Kartenleser lesen</button></div>
     <div id="tacho-vorschau"></div>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button><button class="knopf voll" id="tacho-los" disabled>Übernehmen</button></div></form>`);
   let gelesen = [];
-  $('#tacho-datei').onchange = async ev => {
+  // Karte direkt aus dem USB-Kartenleser: über das Hilfsprogramm fahrerkarte.py --dienst auf diesem PC
+  $('#tacho-leser').onclick = async () => {
+    const k = $('#tacho-leser'); k.disabled = true; k.textContent = '💳 Karte wird gelesen …';
+    try {
+      const r = await fetch(`${KARTENLESER}/lesen`, { cache: 'no-store' });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Kartenleser antwortet nicht (' + r.status + ')');
+      if (r.headers.get('X-Warnung')) toast(r.headers.get('X-Warnung'), 8000);
+      await zeigeVorschau([new File([await r.arrayBuffer()], r.headers.get('X-Dateiname') || 'Fahrerkarte.ddd', { type: 'application/octet-stream' })]);
+    } catch (x) {
+      $('#tacho-vorschau').innerHTML = `<p class="fehlertext">${esc(x instanceof TypeError ? 'Kartenleser-Programm nicht erreichbar – auf dem PC „python fahrerkarte.py --dienst“ starten.' : x.message)}</p>`;
+    } finally { k.disabled = false; k.textContent = '💳 Vom Kartenleser lesen'; }
+  };
+  $('#tacho-datei').onchange = ev => zeigeVorschau(ev.target.files);
+  const zeigeVorschau = async dateien => {
     gelesen = [];
-    for (const datei of ev.target.files) {
+    for (const datei of dateien) {
       try { const daten = await datei.arrayBuffer(); gelesen.push({ datei, daten, ...tachoLesen(daten) }); }
       catch (x) { gelesen.push({ datei, fehler: x.message }); }
     }
