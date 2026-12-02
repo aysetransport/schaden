@@ -11,14 +11,17 @@ weitere Adressen mit --origin=https://… erlauben. Die .ddd wird zusätzlich im
 
 Ohne --dienst: wartet auf eine gesteckte Fahrerkarte, schreibt die gesetzliche Download-Datei (.ddd, mit Signaturen der Karte)
 in den Zielordner und gibt die Fahrerdaten (Name, Kartennummer, Ablaufdatum, letzter Download) als JSON-Zeile aus.
-Schreibt nichts auf die Karte.
+Nach dem sicheren Speichern wird auf der Karte das Datum „letzter Download“ (EF Card_Download) gesetzt – wie bei
+einem Download-Gerät; damit beginnt die 28-Tage-Frist neu. Sonst schreibt das Programm nichts auf die Karte.
 
 shortcut: liest nur den Teil der 1. Generation (den haben auch Karten der 2. Generation); den Gen-2-Teil
-(AID FF 53 4D 52 44 54) ergänzen, sobald eine Auswertesoftware ihn verlangt.
+(AID FF 53 4D 52 44 54) ergänzen, sobald eine Auswertesoftware ihn verlangt. Den Download-Vermerk setzt es auf
+Gen-2-Karten aber in beiden Teilen.
 """
 import datetime, json, os, sys
 
 AID_TACHO = bytes.fromhex('FF544143484F')  # „.TACHO“, Anhang 1B
+AID_TACHO_G2 = bytes.fromhex('FF534D524454')  # „.SMRDT“, Anhang 1C (Karten der 2. Generation)
 # (Datei-ID, signiert) in der Reihenfolge der Download-Datei (Anhang 1B, Anlage 7)
 MF_DATEIEN = [(0x0002, False), (0x0005, False)]
 TACHO_DATEIEN = [(0x0501, True), (0xC100, False), (0xC108, False), (0x0520, True), (0x050E, True), (0x0521, True),
@@ -139,12 +142,39 @@ def speichere(ziel, ddd, f):
     return pfad
 
 
+def vermerke_download(senden, zeit):
+    """Setzt „letzter Download“ (EF Card_Download, 050E) auf zeit – im Gen-1-Teil und, falls vorhanden, im Gen-2-Teil.
+    Gibt True zurück, wenn der Gen-1-Teil (den jede Karte hat) geschrieben wurde."""
+    wert = int(zeit.timestamp()).to_bytes(4, 'big')
+    ok = False
+    for aid in (AID_TACHO, AID_TACHO_G2):
+        if waehle(senden, aid=aid) and waehle(senden, fid=0x050E):
+            _, sw = apdu(senden, [0x00, 0xD6, 0x00, 0x00, 4, *wert])  # UPDATE BINARY
+            ok = ok or (aid == AID_TACHO and sw == 0x9000)
+    return ok
+
+
+def auslesen(senden, ziel, jetzt=None):
+    """Karte lesen → .ddd im Zielordner speichern → erst danach den Download auf der Karte vermerken.
+    Scheitert das Speichern, bleibt die Karte unverändert. Gibt (ddd, fahrerdaten) zurück."""
+    jetzt = jetzt or datetime.datetime.now(datetime.timezone.utc)
+    ddd, dateien, ohne_sig = download(senden)
+    f = fahrerdaten(dateien)
+    f['datei'] = speichere(ziel, ddd, f)
+    f['downloadVermerkt'] = vermerke_download(senden, jetzt)
+    warnungen = (['Ohne Signatur: ' + ', '.join(ohne_sig)] if ohne_sig else []) + \
+        ([] if f['downloadVermerkt'] else ['Datum „letzter Download“ konnte nicht auf die Karte geschrieben werden'])
+    if warnungen:
+        f['warnung'] = '; '.join(warnungen)
+    return ddd, f
+
+
 PORT = 47811
 CRM = ('https://aysetransport.github.io',)
 
 
 def handler(lese, ziel, erlaubt=CRM):
-    """HTTP-Handler für die CRM: GET /lesen liefert die .ddd der gesteckten Karte. lese() -> (ddd, dateien, ohne_sig)."""
+    """HTTP-Handler für die CRM: GET /lesen liefert die .ddd der gesteckten Karte. lese(ziel) -> (ddd, fahrerdaten)."""
     from http.server import BaseHTTPRequestHandler
 
     class H(BaseHTTPRequestHandler):
@@ -154,7 +184,7 @@ def handler(lese, ziel, erlaubt=CRM):
             # Nur die eigene CRM darf die Kartendaten lesen (Personendaten!) – andere Webseiten bekommen keine CORS-Freigabe
             if herkunft in erlaubt:
                 self.send_header('Access-Control-Allow-Origin', herkunft)
-                self.send_header('Access-Control-Expose-Headers', 'X-Dateiname, X-Warnung')
+                self.send_header('Access-Control-Expose-Headers', 'X-Dateiname, X-Warnung, X-Download-Vermerkt')
                 self.send_header('Access-Control-Allow-Private-Network', 'true')
                 self.send_header('Vary', 'Origin')
             self.send_header('Content-Type', typ)
@@ -174,13 +204,11 @@ def handler(lese, ziel, erlaubt=CRM):
             if self.headers.get('Origin') not in erlaubt:  # Karte nur für die CRM auslesen
                 self._kopf(403); self.wfile.write(b'{"fehler":"Nicht erlaubt"}'); return
             try:
-                ddd, dateien, ohne_sig = lese()
-                f = fahrerdaten(dateien)
-                pfad = speichere(ziel, ddd, f)
-                warnung = ('Ohne Signatur: ' + ', '.join(ohne_sig)) if ohne_sig else ''
-                self._kopf(200, 'application/octet-stream', [('X-Dateiname', os.path.basename(pfad)), ('X-Warnung', warnung)])
+                ddd, f = lese(ziel)
+                self._kopf(200, 'application/octet-stream', [('X-Dateiname', os.path.basename(f['datei'])),
+                           ('X-Warnung', f.get('warnung', '')), ('X-Download-Vermerkt', '1' if f['downloadVermerkt'] else '0')])
                 self.wfile.write(ddd)
-                print(f"✔ {f['vorname']} {f['nachname']} an die CRM übergeben, gespeichert: {pfad}", file=sys.stderr)
+                print(f"✔ {f['vorname']} {f['nachname']} an die CRM übergeben, gespeichert: {f['datei']}", file=sys.stderr)
             except Exception as e:
                 self._kopf(409); self.wfile.write(json.dumps({'fehler': str(e)}, ensure_ascii=False).encode())
 
@@ -189,7 +217,7 @@ def handler(lese, ziel, erlaubt=CRM):
     return H
 
 
-def lese_gesteckte_karte():
+def lese_gesteckte_karte(ziel):
     """Liest die Karte, die gerade in einem der angeschlossenen Leser steckt."""
     from smartcard.System import readers
     from smartcard.Exceptions import NoCardException, CardConnectionException
@@ -203,7 +231,7 @@ def lese_gesteckte_karte():
         except (NoCardException, CardConnectionException):
             continue
         try:
-            return download(c.transmit)
+            return auslesen(c.transmit, ziel)
         finally:
             c.disconnect()
     raise KartenFehler('Keine Karte gesteckt.')
@@ -230,13 +258,10 @@ def main():
         karte = CardRequest(timeout=None, newcardonly=True).waitforcard()
         karte.connection.connect()
         try:
-            ddd, dateien, ohne_sig = download(karte.connection.transmit)
-            f = fahrerdaten(dateien)
-            f['datei'] = pfad = speichere(ziel, ddd, f)
-            if ohne_sig:
-                f['warnung'] = 'Ohne Signatur: ' + ', '.join(ohne_sig)
+            _, f = auslesen(karte.connection.transmit, ziel)
             print(json.dumps(f, ensure_ascii=False), flush=True)
-            print(f"✔ {f['vorname']} {f['nachname']} – Karte gültig bis {f['ablauf']} – gespeichert. Karte ziehen.", file=sys.stderr)
+            print(f"✔ {f['vorname']} {f['nachname']} – Karte gültig bis {f['ablauf']} – gespeichert"
+                  f"{', Download auf der Karte vermerkt' if f['downloadVermerkt'] else ' – ACHTUNG: Download NICHT auf der Karte vermerkt'}. Karte ziehen.", file=sys.stderr)
         except (KartenFehler, CardConnectionException) as e:
             print(f'✘ {e} – Karte bitte neu stecken.', file=sys.stderr)
         finally:

@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796247280; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796247404; window.WEB_VERSION = '4.22.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -7856,7 +7856,8 @@ function tachoImportDialog() {
     try {
       const r = await fetch(`${KARTENLESER}/lesen`, { cache: 'no-store' });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Kartenleser antwortet nicht (' + r.status + ')');
-      if (r.headers.get('X-Warnung')) toast(r.headers.get('X-Warnung'), 8000);
+      const hinweis = r.headers.get('X-Warnung') || (r.headers.get('X-Download-Vermerkt') === '1' ? '💳 Karte gelesen – „letzter Download“ auf der Karte vermerkt' : '');
+      if (hinweis) toast(hinweis, 8000);
       await zeigeVorschau([new File([await r.arrayBuffer()], r.headers.get('X-Dateiname') || 'Fahrerkarte.ddd', { type: 'application/octet-stream' })]);
     } catch (x) {
       $('#tacho-vorschau').innerHTML = `<p class="fehlertext">${esc(x instanceof TypeError ? 'Kartenleser-Programm nicht erreichbar – auf dem PC „python fahrerkarte.py --dienst“ starten.' : x.message)}</p>`;
