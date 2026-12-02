@@ -443,8 +443,8 @@ function skriptApi_(methode, pfad, inhalt) {
   });
   var code = r.getResponseCode(), text = r.getContentText();
   if (code >= 300) {
-    if (code === 403 && /has not been used|disabled|SERVICE_DISABLED/i.test(text)) throw new Error('Bitte einmalig die Google Apps Script API einschalten: script.google.com/home/usersettings');
-    if (code === 403 || code === 401) throw new Error('Dem Skript fehlt die Berechtigung zum Selbst-Update – bitte appsscript.json einmalig mit den neuen Berechtigungen einsetzen und neu bereitstellen.');
+    if (code === 403 && /has not been used|not enabled|disabled|SERVICE_DISABLED|usersettings/i.test(text)) throw new Error('Bitte einmalig die Google Apps Script API einschalten: script.google.com/home/usersettings');
+    if (code === 403 || code === 401) throw new Error('Dem Skript fehlt die Berechtigung zum Selbst-Update – bitte appsscript.json einmalig mit den neuen Berechtigungen einsetzen und neu bereitstellen. (Google: ' + text.slice(0, 160) + ')');
     throw new Error('Apps Script API: ' + code + ' ' + text.slice(0, 200));
   }
   return text ? JSON.parse(text) : {};
