@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796247553; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796247712; window.WEB_VERSION = '4.22.2';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -6089,6 +6089,8 @@ document.addEventListener('click', e => { if (e.target.closest('[data-rollkarte]
 
 /** Hinweis in der Tour-Nachricht, wenn die Fahrerkarte bis so viele Tage nach der Tour ausgelesen werden muss. */
 const AUSLESEN_VORLAUF = 7;
+/** Ab so vielen Tagen Überfälligkeit (= 2 Wochen nach der ersten Erinnerung) kommt die bestimmte Fassung. */
+const AUSLESEN_DRINGEND = 14 - AUSLESEN_VORLAUF;
 /** Tour mit Fahrzeug über 3,5 t (7,5-Tonner – Fahrerkarte Pflicht)? Gewicht = Zul. Gesamtmasse (F.2) im Fuhrpark. */
 const lkwTour = t => ((fahrzeugZumKz(t.kennzeichen) || {}).zgg || 0) > 3500;
 /** Fährt der Mitarbeiter regelmäßig 7,5-Tonner: mind. 2 solche Touren in den 28 Tagen vor dem Datum. */
@@ -6097,7 +6099,9 @@ const faehrtLkw = (id, datum) => alle('touren').filter(x => x.datum < datum && x
  *  und deren 28-Tage-Frist bald (oder schon) fällig ist. */
 const auslesenHinweise = t => teamVon(t).map(maVon).filter(m => m && (lkwTour(t) || faehrtLkw(m.id, t.datum)))
   .map(m => [m, personalFristen(m).find(f => f.feld === 'auslesen')]).filter(([, f]) => f && f.datum <= plusTage(t.datum, AUSLESEN_VORLAUF))
-  .map(([m, f]) => `💳 Fahrerkarte ${m.name}: bitte ${f.datum <= t.datum ? 'sofort' : 'bis ' + datumMitTag(f.datum)} im Büro auslesen lassen${f.datum < heute() ? ' (überfällig)' : ''}`);
+  .map(([m, f]) => tageZwischen(f.datum, t.datum) >= AUSLESEN_DRINGEND
+    ? `⛔ PFLICHT – Fahrerkarte ${m.name} ist seit ${tageZwischen(f.datum, t.datum)} Tagen überfällig! VOR Fahrtantritt im Büro auslesen lassen. Das Auslesen alle 28 Tage ist gesetzlich vorgeschrieben – bei Kontrollen drohen Bußgelder.`
+    : `💳 Fahrerkarte ${m.name}: bitte ${f.datum <= t.datum ? 'sofort' : 'bis ' + datumMitTag(f.datum)} im Büro auslesen lassen${f.datum < t.datum ? ' (überfällig)' : ''}`);
 /** Text einer Tour für WhatsApp/SMS. */
 function tourNachricht(t) {
   const ag = S.auftraggeber[t.auftraggeberId], adr = ag ? rechnungsAdresse(ag.id) : null;
