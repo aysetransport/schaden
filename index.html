@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796247712; window.WEB_VERSION = '4.22.2';
+window.WEB_STAND = 1796247820; window.WEB_VERSION = '4.22.2';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -4755,11 +4755,15 @@ function arbeitstage(von, bis) {
   return n;
 }
 
+/** Noch nie ausgelesene Karte: erste Erinnerung ab dem 02.12.2026 (Einführung) bzw. ab Eintritt – fällig 7 Tage später,
+ *  die bestimmte Nachricht kommt dann 2 Wochen nach der ersten Erinnerung. */
+const AUSLESEN_EINFUEHRUNG = '2026-12-02';
+const nieAusgelesenFaellig = m => plusTage(m.eintritt && m.eintritt > AUSLESEN_EINFUEHRUNG ? m.eintritt : AUSLESEN_EINFUEHRUNG, 7);
 /** Fristen eines Mitarbeiters (nur aktive), sortiert nach Datum. */
 function personalFristen(m) {
   if (!maAktiv(m)) return [];
   const l = PERSONAL_FRISTEN.filter(([k]) => m[k]).map(([k, l]) => ({ feld: k, label: l, datum: m[k], tage: tageBis(m[k]) }));
-  if (m.fahrerkarteNr) { const d = letzteAuslesung(m) ? plusTage(letzteAuslesung(m), 28) : heute(); l.push({ feld: 'auslesen', label: 'Fahrerkarte auslesen (alle 28 Tage)', datum: d, tage: tageBis(d) }); }
+  if (m.fahrerkarteNr) { const d = letzteAuslesung(m) ? plusTage(letzteAuslesung(m), 28) : nieAusgelesenFaellig(m); l.push({ feld: 'auslesen', label: 'Fahrerkarte auslesen (alle 28 Tage)', datum: d, tage: tageBis(d) }); }
   return l.sort((a, b) => a.datum.localeCompare(b.datum));
 }
 /** Fristen und Geburtstage der nächsten Tage für „Termine“ und die Übersicht. */
