@@ -1,11 +1,11 @@
 {
- "stand": 1796247404,
+ "stand": 1796247492,
  "version": "4.22.1",
  "minNativ": 1,
  "dateien": {
   "index.html": {
-   "sha256": "76147014a7362e02227107cc72cf647cf8d386eb666387e4bbffef84c003261c",
-   "groesse": 1200126
+   "sha256": "0193361337749034f975ccec3341623867cc1bdab0e7a8db312d0bb361830f26",
+   "groesse": 1201001
   },
   "sprachen.json": {
    "sha256": "abb949525725f0269a57f895e25dd083a96d02d29988ce1c1c0f926276586603",

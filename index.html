@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796247404; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796247492; window.WEB_VERSION = '4.22.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -6087,13 +6087,19 @@ function rollkarteVorschau(r, zielTour, dateiname) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rollkarte]')) rollkarteImport(); });
 
+/** Hinweis in der Tour-Nachricht, wenn die Fahrerkarte bis so viele Tage nach der Tour ausgelesen werden muss. */
+const AUSLESEN_VORLAUF = 7;
+/** „💳 Fahrerkarte … auslesen“-Zeilen für alle im Tour-Team, deren 28-Tage-Frist bald (oder schon) fällig ist. */
+const auslesenHinweise = t => teamVon(t).map(maVon).filter(Boolean)
+  .map(m => [m, personalFristen(m).find(f => f.feld === 'auslesen')]).filter(([, f]) => f && f.datum <= plusTage(t.datum, AUSLESEN_VORLAUF))
+  .map(([m, f]) => `💳 Fahrerkarte ${m.name}: bitte ${f.datum <= t.datum ? 'sofort' : 'bis ' + datumMitTag(f.datum)} im Büro auslesen lassen${f.datum < heute() ? ' (überfällig)' : ''}`);
 /** Text einer Tour für WhatsApp/SMS. */
 function tourNachricht(t) {
   const ag = S.auftraggeber[t.auftraggeberId], adr = ag ? rechnungsAdresse(ag.id) : null;
   const mitNr = id => { const m = maVon(id); return m ? m.name + (m.telefon ? ' – ' + m.telefon : '') : maName(id); };
   return [`Tour am ${datumMitTag(t.datum)}${t.tourNr ? ' – ' + t.tourNr : ''}`, tourAuftraggeberName(t) && 'Auftraggeber: ' + tourAuftraggeberName(t),
     adr && 'Adresse: ' + adresseText(adr), t.name && 'Tour: ' + t.name, t.kennzeichen && 'Fahrzeug: ' + t.kennzeichen, t.uhrzeit && 'Ladezeit: ' + t.uhrzeit,
-    t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz,
+    t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz, ...auslesenHinweise(t),
     stoppsVon(t.id).length && 'Stopps:\n' + stoppsVon(t.id).map(s => `${s.reihenfolge}. ${STOPP_ART[s.art] ? STOPP_ART[s.art][0] + ': ' : ''}${stoppText(s)}${s.zeitfenster ? ' (' + s.zeitfenster + ')' : ''}${s.kundeTelefon ? ' ☎ ' + s.kundeTelefon : ''}${s.betragCent ? ' 💶 ' + geld(s.betragCent) : ''}${s.notiz ? ' – ' + s.notiz : ''}`).join('\n')].filter(Boolean).join('\n');
 }
 /** 💬 an der Tour: WhatsApp direkt mit dem Tourtext öffnen – dort Fahrer und Beifahrer gleichzeitig auswählen (wie in der alten Tourenplanung). */
@@ -7855,6 +7861,7 @@ function tachoImportDialog() {
     const k = $('#tacho-leser'); k.disabled = true; k.textContent = '💳 Karte wird gelesen …';
     try {
       const r = await fetch(`${KARTENLESER}/lesen`, { cache: 'no-store' });
+      if (r.status === 403) throw new Error(`Das Kartenleser-Programm kennt diese App noch nicht. Auf dem PC einmal so starten: Fahrerkarte-Dienst.bat --origin=${location.origin}`);
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Kartenleser antwortet nicht (' + r.status + ')');
       const hinweis = r.headers.get('X-Warnung') || (r.headers.get('X-Download-Vermerkt') === '1' ? '💳 Karte gelesen – „letzter Download“ auf der Karte vermerkt' : '');
       if (hinweis) toast(hinweis, 8000);
