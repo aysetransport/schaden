@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796659478; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796659897; window.WEB_VERSION = '4.22.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -7901,7 +7901,7 @@ function tachoImportDialog() {
     for (const sel of document.querySelectorAll('[data-tacho-alias]')) if (sel.value) {
       const z = S.fahrzeuge[sel.value]; merke('fahrzeuge', { ...z, aliase: [...new Set([...String(z.aliase || '').split(',').map(x => x.trim()).filter(Boolean), sel.dataset.tachoAlias])].join(', '), geaendertAm: jetztIso() });
     }
-    let tage = 0, zeiten = 0, uebersprungen = 0;
+    let tage = 0, zeiten = 0, uebersprungen = 0, ziel = null;
     for (const [i, g] of gelesen.entries()) {
       if (g.fehler) continue;
       const wahl = document.querySelector(`[data-tacho-ma="${i}"]`).value;
@@ -7922,7 +7922,7 @@ function tachoImportDialog() {
           for (const z of zeitenVon(mId, t.datum, t.datum).filter(z => z.quelle === 'PLAN')) entferne('zeiten', z, { firmaId: '', geaendertAm: jetzt });
           merke('zeiten', { id: kennungAus(`tachozeit|${mId}|${t.datum}`), firmaId: '', mitarbeiterId: mId, datum: t.datum, beginn: s.beginn, ende: s.ende, pauseMin: s.pausen, art: 'ARBEIT', quelle: 'TACHO', bestaetigt: true,
             notiz: `Fahrerkarte: Lenken ${stdText(s.LENKEN)}, Arbeit ${stdText(s.ARBEIT)}, Bereitschaft ${stdText(s.BEREIT)}`, geaendertAm: jetzt });
-          zeiten++;
+          zeiten++; ziel = { id: mId, name: m.name, monat: t.datum.slice(0, 7) };
         }
       }
       // Kilometerstände in den Fuhrpark
@@ -7931,7 +7931,9 @@ function tachoImportDialog() {
       if (!anlagenVon(mId).some(a => a.anzeigename === 'Fahrerkarte – ' + g.datei.name)) await legeAnlage(mId, new File([g.daten], g.datei.name, { type: 'application/octet-stream' }), 'Fahrerkarte – ');
     }
     $('#dialog').close(); nachAenderung();
-    toast(`Fahrerkarte: ${tage} Tage übernommen${zeitenUebernehmen ? `, ${zeiten} Arbeitszeiten${uebersprungen ? ` (${uebersprungen} Tage mit eigenen Einträgen unverändert)` : ''}` : ''}`, 8000);
+    // Zeiten zeigen: beim Mitarbeiter der Karte, im Monat der zuletzt übernommenen Zeit (nicht im gerade offenen Monat)
+    if (ziel && rolle() !== 'FAHRER') { ANSICHT.zeitMa = ziel.id; ANSICHT.zeitMonat = ziel.monat; bereichWechseln('zeiten'); }
+    toast(`Fahrerkarte: ${tage} Tage übernommen${zeitenUebernehmen ? `, ${zeiten} Arbeitszeiten${uebersprungen ? ` (${uebersprungen} Tage mit eigenen Einträgen unverändert)` : ''}${ziel ? ` bei ${ziel.name}` : ''}` : ''}`, 8000);
   };
 }
 /** Bericht aus Fahrerkarten-Daten (Lenk-/Ruhezeiten, Verstöße) für einen Zeitraum. */
