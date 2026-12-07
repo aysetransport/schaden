@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796659897; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796660481; window.WEB_VERSION = '4.22.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -7756,8 +7756,9 @@ function tachoLesen(puffer) {
     nachname: tachoText(id, 65, 36), vorname: tachoText(id, 101, 36),
     geburtstag: id[137] ? `${bcd(id[137])}${pad(bcd(id[138]))}-${pad(bcd(id[139]))}-${pad(bcd(id[140]))}` : '', generation: gen2 ? 2 : 1 };
   // Tätigkeiten: Ringpuffer mit Tagesdatensätzen
-  const tage = [], akt = nimm('0504');
-  if (akt && akt.length > 4) {
+  // Gen2-Karten haben zwei Speicher: Fahrten mit einem Gen1-Fahrtenschreiber stehen nur im Gen1-Teil (Typ 0), mit Gen2 nur im Gen2-Teil. Beide lesen.
+  let tage = [];
+  for (const akt of [bl['0504|0'], bl['0504|2']]) if (akt && akt.length > 4) {
     const aelteste = (akt[0] << 8) | akt[1], neueste = (akt[2] << 8) | akt[3], ring = akt.subarray(4), n = ring.length, r = i => ring[((i % n) + n) % n];
     let pos = aelteste;
     for (let schutz = 0; schutz < 3000 && n; schutz++) {
@@ -7774,10 +7775,12 @@ function tachoLesen(puffer) {
       pos = (pos + laenge) % n;
     }
   }
+  // Je Tag den Datensatz mit mehr Wechseln nehmen (shortcut: kein Zusammenführen innerhalb eines Tages, wenn beide Teile ihn teilweise kennen)
+  { const beste = {}; for (const t of tage) if (!beste[t.datum] || t.wechsel.length > beste[t.datum].wechsel.length) beste[t.datum] = t; tage = Object.values(beste); }
   // Benutzte Fahrzeuge
-  const fahrzeuge = [], vu = nimm('0505');
-  if (vu && vu.length > 2) {
-    const groesse = gen2 && bl['0505|2'] === vu ? 48 : 31;
+  let fahrzeuge = [];
+  for (const vu of [bl['0505|0'], bl['0505|2']]) if (vu && vu.length > 2) {
+    const groesse = vu === bl['0505|2'] ? 48 : 31;
     for (let i = 2; i + groesse <= vu.length; i += groesse) {
       const kmVon = (vu[i] << 16) | (vu[i + 1] << 8) | vu[i + 2], kmBis = (vu[i + 3] << 16) | (vu[i + 4] << 8) | vu[i + 5];
       const ab = tachoZeit(vu, i + 6), bis = tachoZeit(vu, i + 10), kz = tachoText(vu, i + 15, 14);
@@ -7785,6 +7788,7 @@ function tachoLesen(puffer) {
       fahrzeuge.push({ kennzeichen: kz, nation: vu[i + 14], kmVon, kmBis, ab: new Date(ab * 1000).toISOString(), bis: bis ? new Date(bis * 1000).toISOString() : '', vin: groesse === 48 ? tachoText([0, ...vu.subarray(i + 31, i + 48)], 0, 18) : '' });
     }
   }
+  fahrzeuge = fahrzeuge.filter((x, i) => fahrzeuge.findIndex(y => y.kennzeichen === x.kennzeichen && y.ab === x.ab) === i);
   tage.sort((x, y) => x.datum.localeCompare(y.datum));
   // Die Tätigkeit zu Tagesbeginn gilt vom Vortag weiter, wenn der Tag nicht mit einem Wechsel um 00:00 beginnt
   tage.forEach((t, i) => { const v = tage[i - 1]; if (v && v.datum === plusTage(t.datum, -1) && v.wechsel.length && (!t.wechsel.length || t.wechsel[0].min > 0)) t.wechsel.unshift({ ...v.wechsel[v.wechsel.length - 1], min: 0 }); });
