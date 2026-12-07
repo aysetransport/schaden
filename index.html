@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796247553; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796659478; window.WEB_VERSION = '4.22.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -7766,7 +7766,8 @@ function tachoLesen(puffer) {
       const wechsel = [];
       for (let k = 12; k + 1 < laenge; k += 2) {
         const v = (r(pos + k) << 8) | r(pos + k + 1);
-        wechsel.push({ min: v & 0x7ff, art: TACHO_ART[(v >> 11) & 3], beifahrer: !!(v >> 15 & 1), team: !!(v >> 14 & 1), ohneKarte: !!(v >> 13 & 1) });
+        const ohneKarte = !!(v >> 13 & 1); // Karte nicht gesteckt: keine Arbeitszeit des Karteninhabers
+        wechsel.push({ min: v & 0x7ff, art: ohneKarte ? 'RUHE' : TACHO_ART[(v >> 11) & 3], beifahrer: !!(v >> 15 & 1), team: !!(v >> 14 & 1), ohneKarte });
       }
       if (zeit) tage.push({ datum: datumAus(zeit), km, wechsel: wechsel.filter(w => w.min < 1440).sort((x, y) => x.min - y.min) });
       if (pos === neueste) break;
@@ -7784,7 +7785,10 @@ function tachoLesen(puffer) {
       fahrzeuge.push({ kennzeichen: kz, nation: vu[i + 14], kmVon, kmBis, ab: new Date(ab * 1000).toISOString(), bis: bis ? new Date(bis * 1000).toISOString() : '', vin: groesse === 48 ? tachoText([0, ...vu.subarray(i + 31, i + 48)], 0, 18) : '' });
     }
   }
-  return { karte, tage: tage.sort((x, y) => x.datum.localeCompare(y.datum)), fahrzeuge: fahrzeuge.sort((x, y) => x.ab.localeCompare(y.ab)) };
+  tage.sort((x, y) => x.datum.localeCompare(y.datum));
+  // Die Tätigkeit zu Tagesbeginn gilt vom Vortag weiter, wenn der Tag nicht mit einem Wechsel um 00:00 beginnt
+  tage.forEach((t, i) => { const v = tage[i - 1]; if (v && v.datum === plusTage(t.datum, -1) && v.wechsel.length && (!t.wechsel.length || t.wechsel[0].min > 0)) t.wechsel.unshift({ ...v.wechsel[v.wechsel.length - 1], min: 0 }); });
+  return { karte, tage, fahrzeuge: fahrzeuge.sort((x, y) => x.ab.localeCompare(y.ab)) };
 }
 /** Abschnitte eines Tages (UTC-Minuten) → Minuten je Tätigkeit, Beginn/Ende (Ortszeit). */
 function tachoTag(t) {
