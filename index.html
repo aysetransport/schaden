@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796709338; window.WEB_VERSION = '4.24.0';
+window.WEB_STAND = 1796711732; window.WEB_VERSION = '4.24.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -598,6 +598,7 @@ pre.vorschau{white-space:pre-wrap;font:inherit;background:var(--flaeche2);paddin
 .kal-wt{font-size:var(--t-klein);font-weight:600;color:var(--leise);text-align:center;padding:2px 0}
 .kal-zelle{background:var(--flaeche);border-radius:14px;min-height:100px;padding:6px;cursor:pointer;overflow:hidden;min-width:0;border:0;text-align:left}
 .kal-gitter.woche .kal-zelle{min-height:260px}
+@media (max-width:600px){#zeiten-uebersicht .konto{display:none}}
 .kal-zelle.fremd{background:transparent;box-shadow:inset 0 0 0 1px var(--linie)}.kal-zelle.fremd .kal-kopf b{color:var(--leise);font-weight:500}.kal-zelle.we{background:color-mix(in srgb,var(--flaeche) 70%,var(--bg))}
 .kal-zelle.heute .kal-kopf b{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:var(--primaer);color:#fff}
 .kal-zelle:hover{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--primaer) 35%,transparent)}
@@ -1419,7 +1420,7 @@ const verlaufVon = id => alle('verlauf').filter(v => v.fallId === id).sort((a, b
 const anlagenVon = id => alle('anlagen').filter(a => a.fallId === id).sort((a, b) => String(b.hinzugefuegtAm).localeCompare(String(a.hinzugefuegtAm)));
 
 /** Merkt einen geänderten Datensatz zum Hochladen vor. */
-function merke(tabelle, d) { protokolliere(tabelle, d); d._dirty = true; d._n = (d._n || 0) + 1; S[tabelle][d.id] = d; return d; }
+function merke(tabelle, d) { protokolliere(tabelle, d); ueberstundenKonto.cache = null; d._dirty = true; d._n = (d._n || 0) + 1; S[tabelle][d.id] = d; return d; }
 /** Änderungsprotokoll dieses Geräts (letzte 300 Änderungen, in localStorage). shortcut: nur je Gerät – ein gemeinsames Protokoll bräuchte eine Tabelle im Cloud-Skript. */
 const PROTOKOLL = [];
 function protokolliere(tabelle, d) {
@@ -1447,7 +1448,7 @@ function entferne(tabelle, d, extra = {}) {
   if (mitCloud()) merke(tabelle, { id: d.id, geloescht: true, _n: d._n, ...extra }); else { protokolliere(tabelle, { ...d, geloescht: true }); delete S[tabelle][d.id]; }
   UNDO.stapel.push({ tabelle, kopie, datei });
   UNDO.nutzer = UNDO.nutzer || /^(click|keydown|submit|pointerup)$/.test(window.event?.type || ''); // nur nach Bedienung, nicht bei Abgleich und Aufräumen
-  if (!UNDO.zeit) UNDO.zeit = setTimeout(undoHinweis, 0); // alles, was ein Klick löscht, ist ein Schritt
+  if (!UNDO.zeit) { UNDO.zeit = setTimeout(undoHinweis, 0); UNDO.start = Date.now(); } // alles, was ein Klick löscht, ist ein Schritt
 }
 /** Beim Anlegen: gibt es das schon? Erste Antwort warnt, ein zweites „Speichern“ legt es trotzdem an. */
 function dubletteFrage(zeige, feld, name) {
@@ -1537,7 +1538,9 @@ function undoHinweis() {
   const stapel = UNDO.stapel, nutzer = UNDO.nutzer; UNDO.stapel = []; UNDO.zeit = 0; UNDO.nutzer = false;
   if (!nutzer || !stapel.length) return;
   const n = stapel.filter(x => x.tabelle !== 'anlagen').length || stapel.length;
-  toast(n === 1 ? 'Gelöscht.' : `${n} Einträge gelöscht.`, 8000, { text: 'Rückgängig', fn: () => undoZurueck(stapel) });
+  // hat die Aktion selbst schon etwas gemeldet („Zusammengeführt“ …), bleibt die Meldung und bekommt den Knopf
+  const eigene = toast.am >= UNDO.start && !$('#toast').hidden ? toast.text : '';
+  toast(eigene || (n === 1 ? 'Gelöscht.' : `${n} Einträge gelöscht.`), 8000, { text: 'Rückgängig', fn: () => undoZurueck(stapel) });
 }
 async function undoZurueck(stapel) {
   for (const { tabelle, kopie, datei } of [...stapel].reverse()) {
@@ -2665,6 +2668,8 @@ function autoVorschlaege() {
     if (x.uhrzeit && x.status !== 'UNTERWEGS' && x.status !== 'PROBLEM' && jetztM > zeitMin(x.uhrzeit) + 20) l.push({ art: 'tour', bezugId: x.id, titel: `Noch nicht losgefahren: ${tourText(x)}`, datum: t, text: `Start war für ${x.uhrzeit} Uhr geplant – Fahrer anrufen?`, tage: 0 });
     for (const st of stoppsVon(x.id).filter(st => st.status !== 'ERLEDIGT')) { const e = fensterEnde(st.zeitfenster); if (e != null && jetztM > e) l.push({ art: 'tour', bezugId: x.id, titel: `Zeitfenster verpasst: ${st.kundeName || st.adresse || 'Stopp'}`, datum: t, text: `Zeitfenster ${st.zeitfenster} ist vorbei – Kunde informieren`, tage: 0 }); }
   }
+  for (const x of tourenAm(t).filter(x => x.status === 'UNTERWEGS' && x.kennzeichen && !kontrolleHeute(x))) l.push({ art: 'tour', bezugId: x.id, titel: `Ohne Abfahrtskontrolle unterwegs: ${x.kennzeichen}`, datum: t, text: `${maName(x.fahrerId) || 'Fahrer'} hat heute keine Abfahrtskontrolle eingetragen`, tage: 0 });
+  for (const m of mitarbeiterListe(true)) { const k = ueberstundenKonto(m); if (k != null && k > 40 * 60) l.push({ art: 'mitarbeiter', bezugId: m.id, titel: `Überstundenkonto hoch: ${m.name}`, datum: t, text: `${stdText(k)} – Freizeitausgleich oder Auszahlung planen`, tage: 0 }); }
   for (const z of alle('fahrzeuge')) for (const a of tankAuffaellig(z).filter(a => a.x.datum >= plusTage(t, -30))) l.push({ art: 'fahrzeug', bezugId: z.id, titel: `Hoher Verbrauch: ${z.kennzeichen}`, datum: a.x.datum, text: `${verbrauchText(a.wert)} statt ${verbrauchText(a.schnitt)} – Tankbeleg prüfen`, tage: 0 });
   const ab = plusTage(t, -365), haeufig = (feld, art, name) => {
     const n = {}; for (const f of faelle()) { const d = f.schadensdatum || f.meldedatum; if (f[feld] && d && d >= ab) n[f[feld]] = (n[f[feld]] || 0) + 1; }
@@ -2795,7 +2800,7 @@ const gehe = hash => { if (location.hash === hash) zeichne(); else location.hash
 
 /** Kurze Meldung; mit aktion = { text, fn } erscheint ein Knopf (z. B. „Rückgängig“). */
 function toast(text, ms = 3500, aktion = null) {
-  const el = $('#toast'); el.textContent = text; el.hidden = false; clearTimeout(toast.t);
+  const el = $('#toast'); el.textContent = text; el.hidden = false; clearTimeout(toast.t); toast.text = text; toast.am = Date.now();
   if (aktion) {
     const b = Object.assign(document.createElement('button'), { className: 'knopf text', textContent: t(aktion.text) });
     b.style.marginLeft = '12px'; b.style.color = 'inherit'; b.style.textDecoration = 'underline';
@@ -3795,6 +3800,7 @@ function zeichneFirmenliste(r) {
     .filter(e => !ANSICHT.schlagwort || schlagwortListe(e).some(w => w.toLowerCase() === ANSICHT.schlagwort.toLowerCase()))
     .map(e => ({ e, treffer: such ? firmaTreffer(e, such) : '' })).filter(z => z.treffer !== null);
   const kw = kundenwerte();
+  if (ANSICHT.firmenNachUmsatz) zeilen.sort((a, b) => ((kw[b.e.id] || {}).umsatz || 0) - ((kw[a.e.id] || {}).umsatz || 0));
   const karten = zeilen.map(({ e, treffer }) => {
     const t = naechsterTermin(e), offen = faelle().filter(f => gehoertZu(f, e) && status(f).offen).length;
     const tText = t && (t.datum < heute() ? `Überfällig seit ${datumText(t.datum)}` : t.datum === heute() ? 'Heute' : datumText(t.datum));
@@ -3814,7 +3820,7 @@ function zeichneFirmenliste(r) {
       <label class="knopf">⤓ Liste importieren (CSV)<input type="file" id="firmen-csv-import" accept=".csv,text/csv" hidden></label>${auswahlStart('firmen')}`) + `<input class="suche" id="firmen-suche" type="search" placeholder="Firma, Kontakt, Notiz …" aria-label="Firmen durchsuchen" value="${esc(ANSICHT.firmenSuche)}">
     <div class="chips" role="group" aria-label="Status"><button class="chip" data-firmen-status="" aria-pressed="${!ANSICHT.firmenStatus}">Alle</button>
       <button class="chip" data-firmen-status="PAUSE" aria-pressed="${ANSICHT.firmenStatus === 'PAUSE'}">Lange kein Kontakt</button>${Object.entries(FIRMEN_STATUS).map(([k, [l]]) =>
-      `<button class="chip" data-firmen-status="${k}" aria-pressed="${ANSICHT.firmenStatus === k}">${l}</button>`).join('')}</div>
+      `<button class="chip" data-firmen-status="${k}" aria-pressed="${ANSICHT.firmenStatus === k}">${l}</button>`).join('')}<button class="chip" data-firmen-umsatz aria-pressed="${!!ANSICHT.firmenNachUmsatz}" title="Nach Netto-Umsatz der letzten 12 Monate">↓ Umsatz</button></div>
     ${(() => { const w = [...new Map(auftraggeberListe().flatMap(schlagwortListe).map(x => [x.toLowerCase(), x])).values()].sort((a, b) => a.localeCompare(b, 'de'));
       return w.length ? `<div class="chips" role="group" aria-label="Schlagworte">${w.map(x => `<button class="chip" data-schlagwort="${esc(x)}" aria-pressed="${(ANSICHT.schlagwort || '').toLowerCase() === x.toLowerCase()}"># ${esc(x)}</button>`).join('')}</div>` : ''; })()}
     ${ansichtenHtml('firmen')}
@@ -4061,6 +4067,7 @@ function crmCsvDateien() {
 $('#liste').addEventListener('click', e => {
   const st = e.target.closest('[data-firmen-status]'), firma = e.target.closest('[data-firma]'), erl = e.target.closest('[data-erledigt]');
   if (st) { ANSICHT.firmenStatus = st.dataset.firmenStatus; zeichneListe(); return; }
+  if (e.target.closest('[data-firmen-umsatz]')) { ANSICHT.firmenNachUmsatz = !ANSICHT.firmenNachUmsatz; zeichneListe(); return; }
   const sw = e.target.closest('[data-schlagwort]');
   if (sw) { ANSICHT.schlagwort = (ANSICHT.schlagwort || '').toLowerCase() === sw.dataset.schlagwort.toLowerCase() ? '' : sw.dataset.schlagwort; zeichneListe(); return; }
   const versch = e.target.closest('[data-verschieben]');
@@ -4383,6 +4390,22 @@ function skontoVon(e) {
   const prozent = Number(m[1].replace(',', '.')), bis = `${m[4]}-${m[3].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
   return { prozent, bis, cent: Math.round(eingangBrutto(e) * prozent / 100) };
 }
+/** Was diese Woche bezahlt werden sollte: fällig in 7 Tagen oder Skonto läuft ab. */
+function zahlungsvorschlagHtml() {
+  const bis = plusTage(heute(), 7), l = alle('eingangsrechnungen').filter(e => e.status !== 'BEZAHLT' && e.art !== 'GUTSCHRIFT')
+    .map(e => ({ e, k: (k => (k && k.bis >= heute() && k.bis <= bis ? k : null))(skontoVon(e)) })).filter(({ e, k }) => k || (e.faelligAm && e.faelligAm <= bis))
+    .sort((a, b) => String((a.k || {}).bis || a.e.faelligAm).localeCompare(String((b.k || {}).bis || b.e.faelligAm)));
+  if (!l.length) return '';
+  const summe = l.reduce((n, { e, k }) => n + eingangBrutto(e) - (k ? k.cent : 0), 0);
+  return `<div class="karte block" id="zahlungsvorschlag"><h3>💶 Diese Woche zahlen (${l.length}) · ${geld(summe)}</h3>${l.map(({ e, k }) => `<div class="zeile eng" style="padding:4px 0;border-bottom:.5px solid var(--linie)">
+    <span class="fuell">${esc(e.lieferant)}${e.nummer ? ' · ' + esc(e.nummer) : ''}<br><span class="leise" style="${!k && e.faelligAm < heute() ? 'color:var(--rot-t)' : ''}">${k ? `mit Skonto bis ${datumText(k.bis)}` : `fällig ${datumText(e.faelligAm)}`}${e.iban ? ' · ' + esc(e.iban) : ''}</span></span>
+    <b>${geld(eingangBrutto(e) - (k ? k.cent : 0))}</b><button class="knopf text" data-eingang-bezahlt="${e.id}">Bezahlt</button></div>`).join('')}</div>`;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-eingang-bezahlt]'); if (!b) return;
+  const e = S.eingangsrechnungen[b.dataset.eingangBezahlt]; if (!e) return;
+  merke('eingangsrechnungen', { ...e, status: 'BEZAHLT', bezahltAm: heute(), geaendertAm: jetztIso() }); nachAenderung(); toast(`${e.lieferant} als bezahlt markiert`);
+});
 /** Karte einer Eingangsrechnung in der Liste. */
 function eingangKarte(e) {
   const [l, farbe] = e.status === 'BEZAHLT' ? ['Bezahlt', 'gruen'] : eingangFaellig(e) ? ['Fällig', 'rot'] : ['Offen', 'blau'];
@@ -5132,7 +5155,7 @@ function zeichneFinanzen(r) {
 
     <input class="suche" id="beleg-suche" type="search" placeholder="Nummer, Firma, Leistung …" value="${esc(ANSICHT.belegSuche || '')}">
     <div class="chips">${Object.entries(BELEG_FILTER).map(([x, l]) => `<button class="chip" data-beleg-filter="${x}" aria-pressed="${f === x && (!such || x === 'EINGANG')}">${l}${x === 'EINGANG' && faelligeEingaenge ? ` (${faelligeEingaenge} fällig)` : ''}</button>`).join('')}</div>
-    ${f === 'EINGANG' ? `<div id="eingaenge">${eingaenge.map(eingangKarte).join('') || '<div class="leer"><b>Keine Eingangsrechnungen</b>Mit „＋ Eingangsrechnung“ erfassen – PDF, Foto oder E-Rechnung.</div>'}</div>`
+    ${f === 'EINGANG' ? `${zahlungsvorschlagHtml()}<div id="eingaenge">${eingaenge.map(eingangKarte).join('') || '<div class="leer"><b>Keine Eingangsrechnungen</b>Mit „＋ Eingangsrechnung“ erfassen – PDF, Foto oder E-Rechnung.</div>'}</div>`
       : `<div id="belege">${liste.map(b => belegKarte(b, r)).join('') || '<div class="leer"><b>Keine Belege in dieser Ansicht</b>Rechnungen und Angebote lassen sich hier oder in der Firma anlegen.</div>'}</div>`}`;
 }
 // ---------- Beleg bearbeiten (Detail) ----------
@@ -8328,6 +8351,12 @@ function zeitMonat(m, monat) {
 const VMA_CENT = 1400;
 /** Überstundenkonto in Minuten: Saldo aller abgeschlossenen Monate seit der ersten erfassten Zeit; Urlaub/Krank-Tage senken das Soll. */
 function ueberstundenKonto(m) {
+  // gepuffert: merke() leert den Puffer, Daten aus dem Abgleich spätestens nach einer Minute
+  const c = ueberstundenKonto.cache && Date.now() - ueberstundenKonto.cache.zeit < 60000 ? ueberstundenKonto.cache : (ueberstundenKonto.cache = { zeit: Date.now(), werte: {} });
+  const sch = m.id + '|' + m.wochenstunden + '|' + heute(); if (sch in c.werte) return c.werte[sch];
+  return (c.werte[sch] = ueberstundenKontoRechnen(m));
+}
+function ueberstundenKontoRechnen(m) {
   if (!m.wochenstunden) return null;
   const erste = zeitenVon(m.id).find(zeitZaehlt), ende = heute().slice(0, 7); if (!erste || erste.datum.slice(0, 7) >= ende) return null;
   const tagSoll = m.wochenstunden * 60 / (Number(S.einstellungen.arbeitstageWoche) === 6 ? 6 : 5);
@@ -8366,13 +8395,13 @@ function zeichneZeiten() {
   const monat = ANSICHT.zeitMonat || heute().slice(0, 7), personen = mitarbeiterListe().filter(m => (rolle() !== 'FAHRER' || m.id === ichId()) && (maAktiv(m) || zeitenVon(m.id, monat + '-01', monat + '-31').length));
   const gewaehlt = maVon(ANSICHT.zeitMa) || personen[0];
   const zeile = m => { const z = zeitMonat(m, monat); return `<tr class="klickbar ${gewaehlt && m.id === gewaehlt.id ? 'gewaehlt' : ''}" data-zeit-ma="${m.id}"><td>${esc(m.name)}</td><td class="r">${z.arbeitstage}</td><td class="r">${stdText(z.summe)}</td>
-    <td class="r">${z.soll != null ? stdText(z.soll) : '–'}</td><td class="r" style="${z.ueber > 0 ? 'color:var(--rot-t)' : ''}">${z.ueber != null ? stdText(z.ueber) : '–'}</td>
+    <td class="r">${z.soll != null ? stdText(z.soll) : '–'}</td><td class="r" style="${z.ueber > 0 ? 'color:var(--rot-t)' : ''}">${z.ueber != null ? stdText(z.ueber) : '–'}</td><td class="r konto">${(k => (k != null ? stdText(k) : '–'))(ueberstundenKonto(m))}</td>
     <td>${z.verstoesse ? `<span class="marke rot">${z.verstoesse} Verstöße</span>` : ''}${z.entwuerfe ? ` <span class="marke gelb">${z.entwuerfe} Entwürfe</span>` : ''}${z.ohneZeit ? ` <span class="marke grau">${z.ohneZeit} Einsatztage ohne Zeit</span>` : ''}${z.mindestlohn ? ' <span class="marke rot">unter Mindestlohn</span>' : ''}</td></tr>`; };
   const d = gewaehlt ? zeitMonat(gewaehlt, monat) : null;
   return seitenkopf('Zeiterfassung', '<button class="knopf voll" data-zeit-neu>＋ Zeit erfassen</button>', `<button class="knopf" data-zeit-xlsx>⤓ Excel (alle)</button><button class="knopf" data-zeit-csv>CSV Lohnbüro</button>
       <button class="knopf" data-zeit-druck-alle>🖨 Stundenzettel (alle)</button><button class="knopf" data-tacho-import-knopf>💳 Fahrerkarte einlesen</button>`)
     + `<div class="tp-datum"><button class="knopf" data-zeit-monat="-1" aria-label="Voriger Monat">◀</button><input type="month" id="zeit-monat" value="${monat}" aria-label="Monat"><button class="knopf" data-zeit-monat="1" aria-label="Nächster Monat">▶</button></div>
-    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="zeiten-uebersicht"><tr><th>Mitarbeiter</th><th class="r">Tage</th><th class="r">Ist</th><th class="r">Soll</th><th class="r">Über</th><th>Hinweise</th></tr>${personen.map(zeile).join('')}</table></div>
+    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="zeiten-uebersicht"><tr><th>Mitarbeiter</th><th class="r">Tage</th><th class="r">Ist</th><th class="r">Soll</th><th class="r">Über</th><th class="r konto" title="Saldo aller abgeschlossenen Monate">Konto</th><th>Hinweise</th></tr>${personen.map(zeile).join('')}</table></div>
     ${gewaehlt ? `<div class="karte block"><div class="zeile"><h3 class="fuell" style="margin:0">${esc(gewaehlt.name)} · ${esc(ZEIT_DIMS.monat[2](monat))}</h3>
         <button class="knopf" data-zeit-plan="${gewaehlt.id}">Entwürfe aus Tourenplan</button><button class="knopf" data-zeit-druck="${gewaehlt.id}">🖨 Stundenzettel</button><button class="knopf" data-zeit-xlsx-ma="${gewaehlt.id}">⤓ Excel</button></div>
       <p class="leise" style="margin:6px 0">Ist ${stdText(d.summe)}${d.soll != null ? ` · Soll ${stdText(d.soll)} · ${d.ueber >= 0 ? 'Überstunden' : 'Minusstunden'} ${stdText(d.ueber)}` : ''} · Sonntag ${stdText(d.sonntag)} · Feiertag ${stdText(d.feiertag)} · Nacht (23–6 Uhr) ${stdText(d.nacht)}
@@ -8450,9 +8479,9 @@ function zeitenXlsx(liste, monat) {
 }
 /** Monatswerte für die Lohnabrechnung als CSV (Stunden, Soll, Saldo, Zuschläge). */
 function zeitenLohnCsv(liste, monat) {
-  return '﻿' + [['Personalnummer', 'Name', 'Monat', 'Arbeitstage', 'Stunden', 'Sollstunden', 'Saldo', 'Sonntagsstunden', 'Feiertagsstunden', 'Nachtstunden', 'Urlaubstage', 'Krankheitstage', 'offene Entwürfe'],
+  return '﻿' + [['Personalnummer', 'Name', 'Monat', 'Arbeitstage', 'Stunden', 'Sollstunden', 'Saldo', 'Sonntagsstunden', 'Feiertagsstunden', 'Nachtstunden', 'Urlaubstage', 'Krankheitstage', 'offene Entwürfe', 'Überstundenkonto bis Vormonat', 'Tage Verpflegungspauschale', 'Verpflegungspauschale EUR'],
     ...liste.map(m => { const z = zeitMonat(m, monat), a = maAuswertung(m, monat + '-01', isoTag(new Date(Number(monat.slice(0, 4)), Number(monat.slice(5, 7)), 0))), s = n => (n == null ? '' : (n / 60).toFixed(2).replace('.', ','));
-      return [m.personalnummer || '', m.name, monat, z.arbeitstage, s(z.summe), s(z.soll), s(z.ueber), s(z.sonntag), s(z.feiertag), s(z.nacht), a.urlaub, a.krank, z.entwuerfe]; })]
+      return [m.personalnummer || '', m.name, monat, z.arbeitstage, s(z.summe), s(z.soll), s(z.ueber), s(z.sonntag), s(z.feiertag), s(z.nacht), a.urlaub, a.krank, z.entwuerfe, s(ueberstundenKonto(m)), z.vmaTage, (z.vmaTage * VMA_CENT / 100).toFixed(2).replace('.', ',')]; })]
     .map(z => z.map(csvZelle).join(';')).join('\r\n') + '\r\n';
 }
 $('#liste').addEventListener('change', e => { if (e.target.id === 'zeit-monat' && e.target.value) { ANSICHT.zeitMonat = e.target.value; zeichneListe(); } });
@@ -12393,7 +12422,7 @@ function kontextZu() { const m = $('.kontext-menue'); if (m) m.remove(); documen
 function kontextAussen(e) { if (!e.target.closest('.kontext-menue')) kontextZu(); }
 /** Rechtsklick-Menü (Windows/PC) an der Mausposition. */
 function kontextMenue(x, y, liste) {
-  kontextZu();
+  kontextZu(); kontextMenue.offen = Date.now();
   const eintraege = liste.filter((e, i, l) => e || (i > 0 && l[i - 1] && i < l.length - 1));
   const m = document.createElement('div'); m.className = 'kontext-menue'; m.setAttribute('role', 'menu');
   m.innerHTML = eintraege.map((e, i) => (e ? `<button role="menuitem" data-km="${i}" ${e.aus ? 'disabled' : ''}><span class="km-symbol" aria-hidden="true">${e.symbol || ''}</span>${esc(t(e.text))}${e.taste ? `<span class="km-taste">${esc(e.taste)}</span>` : ''}</button>` : '<hr>')).join('');
@@ -12409,11 +12438,12 @@ function kontextMenue(x, y, liste) {
     else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); kontextZu(); }
   };
   setTimeout(() => document.addEventListener('mousedown', kontextAussen, true), 0);
-  const erster = m.querySelector('button:not(:disabled)'); if (erster) erster.focus();
+  const erster = m.querySelector('button:not(:disabled)'); if (erster) erster.focus({ preventScroll: true }); // Scrollen würde das Menü sofort wieder schließen
 }
 window.addEventListener('resize', () => kontextZu());
 window.addEventListener('blur', e => { if (e.target === window) kontextZu(); });
-window.addEventListener('scroll', e => { if (!(e.target.closest && e.target.closest('.kontext-menue'))) kontextZu(); }, true);
+// Scrollen direkt nach dem Öffnen kommt vom Layout (Fokus, nachgeladene Teile), nicht vom Nutzer
+window.addEventListener('scroll', e => { if (Date.now() - (kontextMenue.offen || 0) > 300 && !(e.target.closest && e.target.closest('.kontext-menue'))) kontextZu(); }, true);
 /** Einträge des Rechtsklick-Menüs für das angeklickte Element. */
 function kontextFuer(ziel) {
   for (const a of KONTEXT) { const el = ziel.closest(a.selektor); if (el) { const l = (a.eintraege(el) || []); if (l.filter(Boolean).length) return l; } }
