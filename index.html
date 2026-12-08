@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796693269; window.WEB_VERSION = '4.24.0';
+window.WEB_STAND = 1796696351; window.WEB_VERSION = '4.24.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -37,16 +37,16 @@ window.WEB_STAND = 1796693269; window.WEB_VERSION = '4.24.0';
   /* Systemfarben (hell) */
   --sys-rot:#FF3B30;--sys-orange:#FF9500;--sys-gelb:#FFCC00;--sys-gruen:#34C759;--sys-mint:#00C7BE;--sys-tuerkis:#30B0C7;--sys-blau:#007AFF;--sys-indigo:#5856D6;--sys-lila:#AF52DE;--sys-pink:#FF2D55;--sys-grau:#8E8E93;
   /* gut lesbare Varianten für Text auf hellem Grund */
-  --txt-rot:#D70015;--txt-orange:#C93400;--txt-gelb:#A05A00;--txt-gruen:#248A3D;--txt-tuerkis:#008299;--txt-blau:#0040DD;--txt-indigo:#3634A3;--txt-lila:#8944AB;--txt-grau:#6C6C70;
+  --txt-rot:#BF0012;--txt-orange:#C93400;--txt-gelb:#8F5000;--txt-gruen:#1B6B2E;--txt-tuerkis:#008299;--txt-blau:#0040DD;--txt-indigo:#3634A3;--txt-lila:#8944AB;--txt-grau:#6C6C70;
   --bg:#F2F2F7;            /* systemGroupedBackground */
   --flaeche:#FFFFFF;       /* secondarySystemGroupedBackground: Zellen, Karten */
   --flaeche2:rgba(118,118,128,.12); /* tertiarySystemFill: Felder, Kacheln */
   --fuell:rgba(120,120,128,.20);    /* systemFill: Schalter, Griffe */
   --hoch:#FFFFFF;          /* erhöhte Ebenen: Sheets, Menüs */
-  --text:#000000;--leise:rgba(60,60,67,.60);--leise3:rgba(60,60,67,.30);
+  --text:#000000;--leise:rgba(60,60,67,.78);--leise3:rgba(60,60,67,.30);
   --linie:rgba(60,60,67,.29);--rand:#C6C6C8;
-  --marke:#D7192E;--primaer:var(--marke);--auf-primaer:#FFFFFF;
-  --primaer-hell:color-mix(in srgb,var(--primaer) 14%,transparent);--auf-primaer-hell:var(--primaer);
+  --marke:#D7192E;--primaer:var(--marke);--primaer-t:#B3121F;--auf-primaer:#FFFFFF;
+  --primaer-hell:color-mix(in srgb,var(--primaer) 14%,transparent);--auf-primaer-hell:var(--primaer-t);
   --fehler:var(--sys-rot);
   --glas:rgba(250,250,252,.72);--glas-dicht:rgba(250,250,252,.92);--glas-rand:rgba(0,0,0,.06);--glas-licht:rgba(255,255,255,.9);--maus-licht:rgba(255,255,255,.55);
   --schatten:0 8px 28px rgba(0,0,0,.12),0 1px 3px rgba(0,0,0,.06);--schatten-gross:0 24px 64px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08);
@@ -58,7 +58,7 @@ window.WEB_STAND = 1796693269; window.WEB_VERSION = '4.24.0';
   --txt-rot:#FF6961;--txt-orange:#FFB340;--txt-gelb:#FFD426;--txt-gruen:#30DB5B;--txt-tuerkis:#5DE6FF;--txt-blau:#409CFF;--txt-indigo:#7D7AFF;--txt-lila:#DA8FFF;--txt-grau:#AEAEB2;
   --bg:#000000;--flaeche:#1C1C1E;--flaeche2:rgba(118,118,128,.24);--fuell:rgba(120,120,128,.36);--hoch:#2C2C2E;
   --text:#FFFFFF;--leise:rgba(235,235,245,.60);--leise3:rgba(235,235,245,.30);--linie:rgba(84,84,88,.65);--rand:#38383A;
-  --marke:#FF4F61;
+  --marke:#FF4F61;--primaer-t:#FF4F61;--auf-primaer:#1A0003;
   --glas:rgba(30,30,32,.62);--glas-dicht:rgba(36,36,38,.92);--glas-rand:rgba(255,255,255,.10);--glas-licht:rgba(255,255,255,.16);--maus-licht:rgba(255,255,255,.16);
   --schatten:0 8px 28px rgba(0,0,0,.45);--schatten-gross:0 24px 64px rgba(0,0,0,.6);
   color-scheme:dark;
@@ -68,7 +68,7 @@ window.WEB_STAND = 1796693269; window.WEB_VERSION = '4.24.0';
   --txt-rot:#FF6961;--txt-orange:#FFB340;--txt-gelb:#FFD426;--txt-gruen:#30DB5B;--txt-tuerkis:#5DE6FF;--txt-blau:#409CFF;--txt-indigo:#7D7AFF;--txt-lila:#DA8FFF;--txt-grau:#AEAEB2;
   --bg:#000000;--flaeche:#1C1C1E;--flaeche2:rgba(118,118,128,.24);--fuell:rgba(120,120,128,.36);--hoch:#2C2C2E;
   --text:#FFFFFF;--leise:rgba(235,235,245,.60);--leise3:rgba(235,235,245,.30);--linie:rgba(84,84,88,.65);--rand:#38383A;
-  --marke:#FF4F61;
+  --marke:#FF4F61;--primaer-t:#FF4F61;--auf-primaer:#1A0003;
   --glas:rgba(30,30,32,.62);--glas-dicht:rgba(36,36,38,.92);--glas-rand:rgba(255,255,255,.10);--glas-licht:rgba(255,255,255,.16);--maus-licht:rgba(255,255,255,.16);
   --schatten:0 8px 28px rgba(0,0,0,.45);--schatten-gross:0 24px 64px rgba(0,0,0,.6);
   color-scheme:dark;
@@ -111,7 +111,7 @@ a{color:var(--primaer);text-decoration:none}a:hover{text-decoration:underline}
 [hidden]{display:none!important}
 ::selection{background:color-mix(in srgb,var(--primaer) 28%,transparent)}
 kbd{font:600 var(--t-klein) ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--flaeche2);border-radius:6px;padding:2px 6px}
-.sprung{position:fixed;left:8px;top:-60px;z-index:100;padding:10px 16px;border-radius:999px;border:0;background:var(--primaer);color:#fff}.sprung:focus{top:8px}
+.sprung{position:fixed;left:8px;top:-60px;z-index:100;padding:10px 16px;border-radius:999px;border:0;background:var(--primaer);color:var(--auf-primaer)}.sprung:focus{top:8px}
 .leise{color:var(--leise);font-size:var(--t-fuss)}
 .titel{font-size:var(--t-kopf);font-weight:600;overflow-wrap:anywhere} /* lange Namen brechen um statt mit „…“ gekürzt zu werden */
 .gross{font-size:var(--t-titel2);font-weight:700;letter-spacing:-.02em}
@@ -155,7 +155,7 @@ header .symbol .ico,#suche-knopf .ico{width:21px;height:21px;margin:0}
 #sync[data-zustand=beschaeftigt]::before{content:"↻";color:var(--sys-orange)!important}
 @media (prefers-reduced-motion:no-preference){#sync[data-zustand=beschaeftigt]::before{animation:dreht 1.2s linear infinite}}
 #sync[data-zustand=fehler]{background:var(--rot-f);color:var(--rot-t)}
-#sync[data-zustand=anmelden]{background:var(--primaer);color:#fff}
+#sync[data-zustand=anmelden]{background:var(--primaer);color:var(--auf-primaer)}
 /* Suche (iPad/PC in der Leiste; Handy: eigener Knopf unten, Feld schwebt oben) */
 #suche-global{position:relative;flex:1;max-width:520px;margin:0 auto}
 #globale-suche{width:100%;height:38px;padding:0 14px 0 38px;border:0;border-radius:999px;background:var(--flaeche2);font-size:var(--t-callout);outline:0}
@@ -193,7 +193,7 @@ main>section{padding:8px calc(var(--rand-seite) + env(safe-area-inset-right)) 40
   .nav-klein{display:none}.nav-gross{display:flex;flex-direction:column;gap:1px}
   .nav-knopf{padding:7px 10px;width:100%;min-height:36px}
   .nav-knopf:hover{background:var(--flaeche2)}
-  .nav-knopf[aria-current=page]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer);font-weight:600}
+  .nav-knopf[aria-current=page]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer-t);font-weight:600}
   body.nav-schmal{--nav-breite:92px}
   body.nav-schmal .nav-knopf{flex-direction:column;gap:3px;padding:8px 2px;text-align:center;font-size:var(--t-mini)}
   body.nav-schmal .nav-knopf .zahl{position:absolute;top:3px;right:8px;margin:0}
@@ -303,9 +303,9 @@ body[data-rolle=GESPERRT] :is(#menue-knopf,#suche-knopf,#suche-global,#neu-knopf
 .knopf:hover{background:color-mix(in srgb,var(--text) 14%,transparent)}
 .knopf.voll{background:var(--primaer);color:var(--auf-primaer);font-weight:600}
 .knopf.voll:hover{background:color-mix(in srgb,var(--primaer) 88%,#000)}
-.knopf.tonal{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer);font-weight:600}
+.knopf.tonal{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer-t);font-weight:600}
 .knopf.tonal:hover{background:color-mix(in srgb,var(--primaer) 22%,transparent)}
-.knopf.text{background:transparent;color:var(--primaer);padding:0 8px}
+.knopf.text{background:transparent;color:var(--primaer-t);padding:0 8px}
 .knopf.text:hover{background:color-mix(in srgb,var(--primaer) 10%,transparent)}
 .knopf.gefahr{color:var(--sys-rot)}
 .knopf.voll.gefahr{background:var(--sys-rot);color:#fff}
@@ -335,6 +335,7 @@ dialog h3{font-size:var(--t-fuss);font-weight:600;color:var(--leise);margin:20px
 .wv{border-radius:var(--r-zelle);padding:16px;margin-bottom:16px;background:var(--flaeche)}
 .wv.rot{background:var(--rot-f);color:var(--rot-t)}.wv.gelb{background:var(--gelb-f);color:var(--gelb-t)}
 .wv .knopf:not(.voll){background:color-mix(in srgb,currentColor 14%,transparent);color:inherit}
+.hinweis-box .knopf.text{color:inherit;text-decoration:underline}
 .hinweis-box{background:var(--gelb-f);color:var(--gelb-t);border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;font-size:var(--t-unter)}
 /* Zahlen wie Widgets: runde Ziffern, groß */
 .kennzahlen{display:grid;grid-template-columns:1fr 1fr 1.8fr;gap:10px;margin-bottom:14px}
@@ -422,9 +423,9 @@ dl > :nth-last-child(-n+2){border-bottom:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--flaeche2);color:var(--text);cursor:pointer;white-space:nowrap;font-size:var(--t-unter);font-weight:500}
 .chip:hover{background:color-mix(in srgb,var(--text) 14%,transparent)}
-.chip[aria-pressed=true]{background:var(--primaer);color:#fff}
+.chip[aria-pressed=true]{background:var(--primaer);color:var(--auf-primaer)}
 /* Ebenen (mehrere gleichzeitig an): eingeschaltet getönt statt voll – kein „Meer aus Rot“ */
-.chips.ebenen .chip[aria-pressed=true]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer)}
+.chips.ebenen .chip[aria-pressed=true]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer-t)}
 .chips.ebenen .chip[aria-pressed=false]{color:var(--leise)}
 .chips:not(.ebenen):has(> .chip:nth-child(2)):not(:has(> :nth-child(4))){display:flex;width:fit-content;max-width:100%;flex-wrap:nowrap;gap:2px;padding:3px;border-radius:999px;background:var(--flaeche2)}
 .chips:not(.ebenen):has(> .chip:nth-child(2)):not(:has(> :nth-child(4))) > .chip{flex:1 1 auto;min-width:0;min-height:30px;background:transparent;padding:0 14px;overflow:hidden;text-overflow:ellipsis}
@@ -712,7 +713,7 @@ body.postfach #liste{padding-left:0;padding-right:0}
 .pf-gruppe .symbol{padding:2px 6px;font-size:14px;margin-left:auto;min-width:0;min-height:0}
 .pf-o{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:var(--text);padding:7px 10px;border-radius:10px;cursor:pointer;text-align:left;font-size:var(--t-unter);position:relative}
 .pf-o:hover{background:var(--flaeche2)}
-.pf-o[aria-current=true]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer);font-weight:600}
+.pf-o[aria-current=true]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer-t);font-weight:600}
 .pf-o > span:first-child{width:22px;display:inline-grid;place-items:center;flex:none;color:var(--primaer)}
 .pf-o > span:first-child .ico{margin:0;width:18px;height:18px}
 .pf-o .pf-n{margin-left:auto;font-size:var(--t-klein);font-weight:500;color:var(--leise)}
@@ -830,7 +831,7 @@ tr.im-bild td{background:color-mix(in srgb,var(--primaer) 12%,transparent)}
 .vf-titel h2{margin:0}
 .vf-leiste{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:10px 0}
 .vf-leiste .knopf{min-height:34px;padding:0 12px;font-size:var(--t-fuss)}
-.vf-leiste .knopf[aria-pressed=true]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer)}
+.vf-leiste .knopf[aria-pressed=true]{background:color-mix(in srgb,var(--primaer) 14%,transparent);color:var(--primaer-t)}
 .vf-zeile{display:flex;align-items:center;gap:10px;margin:0;border-bottom:.5px solid var(--linie);padding:6px 0;font-size:var(--t-unter);color:var(--text)}
 .vf-label{width:58px;color:var(--leise);flex:none}
 .vf-zeile input,.vf-zeile select{flex:1;border:0;background:transparent;padding:6px 2px;font-size:var(--t-callout);color:var(--text);outline:0;min-width:0}
@@ -1006,6 +1007,19 @@ button.nav-gruppe[aria-expanded=false]::after{transform:none}
   :root[data-oberflaeche=neu] :is(.knopf,.chip,.symbol,.nav-knopf){transition-duration:.18s,.18s,.18s,.18s,.15s,.15s}
   :root[data-oberflaeche=neu] dialog::backdrop{animation:blende-ein .25s ease}
 }
+
+.hilfe{display:inline-grid;place-items:center;width:20px;height:20px;min-height:0;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--linie,#ccc);background:transparent;color:var(--leise,#667);font:600 12px/1 system-ui;cursor:help;vertical-align:middle}
+.hilfe:hover,.hilfe:focus-visible{background:var(--primaer);color:var(--auf-primaer);border-color:transparent}
+@media (pointer:coarse){.hilfe{width:28px;height:28px;margin-left:4px}}
+
+.ansichten{margin-top:6px}.chip-paar{display:inline-flex;align-items:center;gap:0}.chip-paar .chip{border-top-right-radius:0;border-bottom-right-radius:0}
+.chip-x{min-height:0;align-self:stretch;padding:0 9px;border:1px solid var(--linie);border-left:0;border-radius:0 999px 999px 0;background:transparent;color:var(--leise);cursor:pointer}.chip-x:hover{color:var(--text)}
+.auswahl-box{font-size:18px;line-height:1;margin-right:8px}.karte.ausgewaehlt,.aufgabe.ausgewaehlt{outline:2px solid var(--primaer);outline-offset:-2px}
+.auswahl-leiste{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:16px;background:var(--flaeche);border:1px solid var(--linie);box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.auswahl-leiste select,.auswahl-leiste input{min-height:36px}
+
+.kontrolle-punkt{border:0;border-bottom:.5px solid var(--linie);margin:0;padding:8px 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}.kontrolle-punkt legend{float:left;width:100%;font-weight:600;padding:0}
+.kontrolle-punkt .feld-eingabe{flex:1 1 100%}
 </style>
 </head>
 <body>
@@ -1015,9 +1029,10 @@ button.nav-gruppe[aria-expanded=false]::after{transform:none}
   <button class="symbol" id="menue-knopf" aria-label="Menü">☰</button>
   <button class="symbol" id="zurueck" aria-label="Zurück" hidden>←</button>
   <button id="app-titel" title="Zur Übersicht">Ayse CRM</button>
-  <div id="suche-global" role="search"><input id="globale-suche" type="search" placeholder="Suchen: Firma, Fall, Tour, Mitarbeiter, Fahrzeug … (Strg+K)" aria-label="Alles durchsuchen" autocomplete="off"><div id="suchtreffer" hidden></div></div>
+  <div id="suche-global" role="search"><input id="globale-suche" type="search" placeholder="Suchen: Firma, Fall, Tour, Fahrzeug … · „&gt;“ für Befehle (Strg+K)" aria-label="Alles durchsuchen" autocomplete="off"><div id="suchtreffer" hidden></div></div>
   <button class="symbol" id="suche-knopf" aria-label="Suchen">🔍</button>
   <button class="symbol" id="mehr-knopf" aria-label="Weitere Aktionen" hidden>⋯</button>
+  <button class="symbol" id="fav-knopf" aria-label="Favorit" aria-pressed="false" title="Als Favorit anheften" hidden>☆</button>
   <button class="symbol" id="loskoppeln" aria-label="In eigenem Fenster loskoppeln" title="In eigenem Fenster loskoppeln" hidden>🗗</button>
   <button class="knopf voll" id="neu-knopf" aria-label="Neu anlegen">＋<span class="lang">&nbsp;Neu</span></button>
   <button id="sync" class="grau" title="Jetzt abgleichen"></button>
@@ -1404,10 +1419,133 @@ const verlaufVon = id => alle('verlauf').filter(v => v.fallId === id).sort((a, b
 const anlagenVon = id => alle('anlagen').filter(a => a.fallId === id).sort((a, b) => String(b.hinzugefuegtAm).localeCompare(String(a.hinzugefuegtAm)));
 
 /** Merkt einen geänderten Datensatz zum Hochladen vor. */
-function merke(tabelle, d) { d._dirty = true; d._n = (d._n || 0) + 1; S[tabelle][d.id] = d; return d; }
+function merke(tabelle, d) { protokolliere(tabelle, d); d._dirty = true; d._n = (d._n || 0) + 1; S[tabelle][d.id] = d; return d; }
+/** Änderungsprotokoll dieses Geräts (letzte 300 Änderungen, in localStorage). shortcut: nur je Gerät – ein gemeinsames Protokoll bräuchte eine Tabelle im Cloud-Skript. */
+const PROTOKOLL = [];
+function protokolliere(tabelle, d) {
+  if (tabelle === 'einstellungen' || !d || !d.id) return;
+  const alt = S[tabelle] && S[tabelle][d.id], was = d.geloescht ? 'gelöscht' : alt && !alt.geloescht ? 'geändert' : 'angelegt';
+  const q = d.geloescht && alt ? alt : d, name = q.name || q.kundeName || q.nummer || q.kennzeichen || q.titel || q.lieferant || q.anzeigename || q.text || q.datum || '';
+  if (!PROTOKOLL.length) PROTOKOLL.push(...merkListe('crm-protokoll'));
+  const z = { zeit: jetztIso(), tabelle, id: d.id, was, name: String(name).slice(0, 60), wer: (maVon(S.einstellungen.ichId) || {}).name || '' };
+  const vorher = PROTOKOLL[0]; if (vorher && vorher.id === z.id && vorher.was === z.was && Date.parse(z.zeit) - Date.parse(vorher.zeit) < 60000) PROTOKOLL.shift(); // Tippen im Formular nicht 20× zählen
+  PROTOKOLL.unshift(z); PROTOKOLL.length = Math.min(PROTOKOLL.length, 300);
+  clearTimeout(protokolliere.t); protokolliere.t = setTimeout(() => merkSchreiben('crm-protokoll', PROTOKOLL), 500);
+}
+const PROTOKOLL_TABELLE = { faelle: 'Schadensfall', auftraggeber: 'Firma', belege: 'Beleg', touren: 'Tour', mitarbeiter: 'Mitarbeiter', fahrzeuge: 'Fahrzeug', aufgabenIntern: 'Aufgabe', eingangsrechnungen: 'Eingangsrechnung', zeiten: 'Arbeitszeit', abwesenheiten: 'Abwesenheit', anlagen: 'Dokument', verlauf: 'Verlauf', aktivitaeten: 'Aktivität' };
+function protokollDialog() {
+  const l = PROTOKOLL.length ? PROTOKOLL : merkListe('crm-protokoll');
+  dialog(`<h2>Änderungsprotokoll (dieses Gerät)</h2><p class="leise">Die letzten ${l.length} Änderungen, die auf diesem Gerät gemacht wurden.</p>
+    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="protokoll"><tr><th>Zeit</th><th>Was</th><th>Datensatz</th><th>Wer</th></tr>${l.map(z => `<tr><td>${esc(datumText(z.zeit.slice(0, 10)))} ${esc(new Date(z.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(PROTOKOLL_TABELLE[z.tabelle] || z.tabelle)} ${esc(z.was)}</td><td>${esc(z.name)}</td><td>${esc(z.wer)}</td></tr>`).join('')}</table></div>
+    <div class="dialog-knoepfe"><button class="knopf voll" data-zu>Schließen</button></div>`);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-protokoll]')) protokollDialog(); });
 /** Löscht lokal; mit Cloud bleibt ein Löschvermerk, bis der Server ihn bestätigt hat. */
 function entferne(tabelle, d, extra = {}) {
-  if (mitCloud()) merke(tabelle, { id: d.id, geloescht: true, _n: d._n, ...extra }); else delete S[tabelle][d.id];
+  const kopie = JSON.parse(JSON.stringify(d)); // für „Rückgängig“; Dateien einer Anlage werden vorher gelesen (Löschen läuft danach)
+  const datei = tabelle === 'anlagen' ? Dateien.hole(d.id) : null;
+  if (mitCloud()) merke(tabelle, { id: d.id, geloescht: true, _n: d._n, ...extra }); else { protokolliere(tabelle, { ...d, geloescht: true }); delete S[tabelle][d.id]; }
+  UNDO.stapel.push({ tabelle, kopie, datei });
+  UNDO.nutzer = UNDO.nutzer || /^(click|keydown|submit|pointerup)$/.test(window.event?.type || ''); // nur nach Bedienung, nicht bei Abgleich und Aufräumen
+  if (!UNDO.zeit) UNDO.zeit = setTimeout(undoHinweis, 0); // alles, was ein Klick löscht, ist ein Schritt
+}
+/** Beim Anlegen: gibt es das schon? Erste Antwort warnt, ein zweites „Speichern“ legt es trotzdem an. */
+function dubletteFrage(zeige, feld, name) {
+  const d = $('#dialog'); if (!name || d.dubOk === name) return true; d.dubOk = name;
+  return zeige(feld, `„${name}“ gibt es schon. Nochmal „Speichern“ legt es trotzdem an.`);
+}
+/** Speichern-Knopf zeigt „Speichert …“ und sperrt sich kurz: kein doppeltes Absenden, sichtbarer Zustand bei langsamen Speichern. */
+document.addEventListener('submit', e => {
+  const f = e.target, d = f.closest && f.closest('dialog#dialog'); if (!d) return;
+  const b = e.submitter || f.querySelector('.dialog-knoepfe .voll:not([type=button])'); if (!b || b.disabled) return;
+  setTimeout(() => { // schließt sich der Dialog sofort oder zeigt er einen Fehler, bleibt alles wie es ist
+    if (!d.open || !b.isConnected || d.querySelector('[data-fehler]:not([hidden])')) return;
+    const alt = b.textContent; b.disabled = true; b.textContent = t('Speichert …'); b.setAttribute('aria-busy', 'true');
+    setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = alt; b.removeAttribute('aria-busy'); } }, 2500);
+  }, 120);
+});
+// ---------- Barrierefreiheit nachziehen: Namen für Felder, geordnete Überschriften ----------
+function a11yNachziehen() {
+  for (const e of document.querySelectorAll('input:not([type=hidden]):not([aria-label]):not([aria-labelledby]),select:not([aria-label]):not([aria-labelledby]),textarea:not([aria-label]):not([aria-labelledby])')) {
+    if ((e.labels && e.labels.length) || e.closest('label')) continue;
+    const n = e.placeholder || e.title; if (n) e.setAttribute('aria-label', n);
+  }
+  const h = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(e => e.offsetParent !== null || e.closest('dialog[open]'));
+  let vorher = 0; const hatH1 = h.some(e => e.tagName === 'H1');
+  h.forEach((e, i) => {
+    let lv = Number(e.tagName[1]); if (!hatH1 && i === 0) lv = 1; if (lv > vorher + 1) lv = vorher + 1;
+    if (lv !== Number(e.tagName[1])) e.setAttribute('aria-level', lv); else e.removeAttribute('aria-level');
+    vorher = lv;
+  });
+}
+
+// ---------- Hilfe an Ort und Stelle: kleines „?“ an Feldern, deren Name allein nicht reicht ----------
+const HILFE = [
+  [/^Mahnstufe/, 'Zahlungserinnerung → 1. Mahnung → 2. Mahnung → Letzte Mahnung. Jede Stufe setzt eine neue Frist; die Stufe steht auf der Rechnung und im Verlauf der Firma.'],
+  [/^Einsatzart/, 'Art des Einsatzes (z. B. Lieferung, Montage). Sie legt fest, wie viele Beifahrer und ob ein Monteur nötig sind – danach richten sich „Teams auffüllen“, die Hinweise und der Preis bei „Rechnung aus Touren“.'],
+  [/^Wiedervorlage/, 'An diesem Tag taucht der Eintrag wieder oben in „Heute“ und im Kalender auf, damit nichts liegen bleibt. Danach „Nachgehakt“ setzt den nächsten Termin.'],
+  [/^Zahlungsziel/, 'Tage ab Rechnungsdatum bis zur Fälligkeit. Danach gilt die Rechnung als überfällig und erscheint bei den Mahnvorschlägen.'],
+  [/^Gemeinkosten/, 'Anteil vom Erlös für Büro, Miete, Versicherung u. Ä. Er fließt in die Deckungsbeiträge und in Gewinn & Verlust ein.'],
+  [/^Selbstbeteiligung/, 'Betrag, den bei einem Schaden die eigene Firma trägt; der Rest wird bei der Versicherung geltend gemacht.'],
+  [/^Finanzen und Gewinn/, 'Alles davor bleibt in der App erhalten, zählt aber nicht in Umsatz, Kosten und Gewinn – sinnvoll, wenn du die Rechnungen erst ab einem Stichtag erfasst.'],
+];
+function hilfeAnbringen(wurzel = document) {
+  for (const l of wurzel.querySelectorAll('label.feld:not([data-hilfe-da]), label.tf:not([data-hilfe-da])')) {
+    l.dataset.hilfeDa = '1';
+    const ziel = [...l.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()) || l.querySelector(':scope > span'); if (!ziel) continue;
+    const h = HILFE.find(([re]) => re.test(ziel.textContent.trim())); if (!h) continue;
+    ziel.after(Object.assign(document.createElement('button'), { type: 'button', className: 'hilfe', textContent: '?', title: 'Erklärung', ariaLabel: 'Erklärung anzeigen' }));
+    l.querySelector('.hilfe').dataset.hilfe = h[1];
+  }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-hilfe]'); if (b) { e.preventDefault(); e.stopPropagation(); toast(b.dataset.hilfe, 12000); } }, true);
+new MutationObserver(() => { clearTimeout(a11yNachziehen.t); a11yNachziehen.t = setTimeout(() => { hilfeAnbringen(); a11yNachziehen(); }, 60); }).observe(document.body, { childList: true, subtree: true });
+// ---------- Anrufnotiz: nach dem Auflegen kurz festhalten, was besprochen wurde ----------
+const ANRUF = { tel: '', zeit: 0 };
+const ziffern = x => String(x || '').replace(/\D/g, '');
+function anrufMerken(tel) { ANRUF.tel = String(tel); ANRUF.zeit = Date.now(); }
+/** Wohin gehört ein Telefonat: die geöffnete Firma bzw. der geöffnete Fall, sonst die Firma mit dieser Nummer. */
+function anrufZiel(tel) {
+  const rt = route(), n = ziffern(tel).slice(-8);
+  if (rt.art === 'firma' && S.auftraggeber[rt.id] && !S.auftraggeber[rt.id].geloescht) return { firmaId: rt.id, name: S.auftraggeber[rt.id].name };
+  if (rt.art === 'fall' && S.faelle[rt.id] && !S.faelle[rt.id].geloescht) return { fallId: rt.id, name: anzeigeName(S.faelle[rt.id]) };
+  if (n.length < 6) return null;
+  const f = alle('auftraggeber').find(x => ziffern(x.telefon).endsWith(n)) || S.auftraggeber[(alle('ansprechpartner').find(k => ziffern(k.telefon).endsWith(n)) || {}).firmaId];
+  return f && !f.geloescht ? { firmaId: f.id, name: f.name } : null;
+}
+function anrufZurueck() {
+  const dauer = Date.now() - ANRUF.zeit; if (!ANRUF.tel || dauer < 5000 || dauer > 7200000) return;
+  const z = anrufZiel(ANRUF.tel); ANRUF.tel = ''; if (!z) return;
+  toast(`Telefonat mit ${z.name} – Notiz festhalten?`, 15000, { text: 'Notiz', fn: () => anrufNotizDialog(z) });
+}
+function anrufNotizDialog(z) {
+  dialog(`<form id="an-form"><h2>Notiz zum Anruf</h2><p class="leise">${esc(z.name)}</p>
+    <label class="feld">Was wurde besprochen?<textarea name="text" rows="4" required></textarea></label>
+    <div class="dialog-knoepfe"><button type="button" class="knopf" data-zu>Überspringen</button><button class="knopf voll">Speichern</button></div></form>`);
+  $('#an-form').onsubmit = e => {
+    e.preventDefault(); const text = new FormData(e.target).get('text').trim(); if (!text) return;
+    $('#dialog').close();
+    if (z.fallId) { vermerke(z.fallId, 'ANRUF', text); nachAenderung(); } else Aktionen.crmSpeichern('aktivitaeten', { firmaId: z.firmaId, datum: heute(), art: 'ANRUF', kontakt: '', text });
+    toast('Notiz gespeichert.');
+  };
+}
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="tel:"]'); if (a) anrufMerken(a.getAttribute('href').slice(4)); }, true);
+addEventListener('focus', anrufZurueck); document.addEventListener('visibilitychange', () => { if (!document.hidden) anrufZurueck(); });
+/** Rückgängig nach Löschen: ein Hinweis mit Knopf, 8 Sekunden lang. */
+const UNDO = { stapel: [], zeit: 0, nutzer: false };
+function undoHinweis() {
+  const stapel = UNDO.stapel, nutzer = UNDO.nutzer; UNDO.stapel = []; UNDO.zeit = 0; UNDO.nutzer = false;
+  if (!nutzer || !stapel.length) return;
+  const n = stapel.filter(x => x.tabelle !== 'anlagen').length || stapel.length;
+  toast(n === 1 ? 'Gelöscht.' : `${n} Einträge gelöscht.`, 8000, { text: 'Rückgängig', fn: () => undoZurueck(stapel) });
+}
+async function undoZurueck(stapel) {
+  for (const { tabelle, kopie, datei } of [...stapel].reverse()) {
+    const jetzt = S[tabelle][kopie.id];
+    merke(tabelle, { ...kopie, _n: jetzt && jetzt._n != null ? jetzt._n : kopie._n }); // höhere Versionsnummer als der Löschvermerk: setzt sich im Abgleich durch
+    if (datei) { const b = await datei; if (b) await Dateien.lege(kopie.id, b); }
+  }
+  nachAenderung(); toast('Wiederhergestellt.');
 }
 /** Fügt dem Verlauf eines Falls einen Eintrag hinzu. */
 const vermerke = (fallId, typ, text) => merke('verlauf', { id: uuid(), fallId, zeitpunkt: jetztIso(), typ, text });
@@ -1548,8 +1686,9 @@ const Aktionen = {
   },
   /** Firma speichern; eine neue Firma mit vorhandenem Namen wird nicht doppelt angelegt. @return Kennung */
   firmaSpeichern(e) {
-    const vorhanden = !e.id && firmaZumNamen(e.name);
-    if (vorhanden) { nachAenderung(); return vorhanden.id; }
+    const ust = x => String(x || '').replace(/\s/g, '').toUpperCase();
+    const vorhanden = !e.id && (firmaZumNamen(e.name) || (e.ustId && alle('auftraggeber').find(x => ust(x.ustId) === ust(e.ustId))));
+    if (vorhanden) { nachAenderung(); toast(`„${vorhanden.name}“ gibt es schon – kein zweiter Eintrag angelegt.`, 5000); return vorhanden.id; }
     const alt = e.id && S.auftraggeber[e.id];
     const f = merke('auftraggeber', { ...(alt || {}), ...e, id: e.id || uuid(), name: e.name.trim(), geaendertAm: jetztIso() });
     // Fälle tragen den Namen als Text – bei einer Umbenennung mitziehen.
@@ -2375,7 +2514,10 @@ const seitenkopf = (titel, haupt = '', weitere = '') => `<div class="seitenkopf"
 
 /** Suche über alles: Firmen, Ansprechpartner, Fälle, Touren, Personal, Fahrzeuge, Rechnungen, Mails. */
 function globaleSuche(text) {
-  const s = text.trim().toLowerCase(); if (s.length < 2 || rolle() === 'GESPERRT') return [];
+  if (rolle() === 'GESPERRT') return [];
+  if (!text.trim()) return startTreffer();
+  if (text.trim().startsWith('>')) return befehlsTreffer(text.trim().slice(1).trim().toLowerCase());
+  const s = text.trim().toLowerCase(); if (s.length < 2) return [];
   const p = (...t) => t.some(x => String(x || '').toLowerCase().includes(s));
   const gruppe = (titel, liste, max = 5) => liste.length ? [{ titel, eintraege: liste.slice(0, max), mehr: liste.length - max }] : [];
   return [
@@ -2393,26 +2535,29 @@ function globaleSuche(text) {
 /** Globale Suche: Treffer aus allen Bereichen anzeigen. */
 function zeigeSuchtreffer() {
   const feld = $('#globale-suche'), box = $('#suchtreffer'), g = globaleSuche(feld.value);
-  if (!feld.value.trim()) { box.hidden = true; return; }
+  if (!feld.value.trim() && !g.length) { box.hidden = true; return; }
   let i = 0;
   box.innerHTML = g.length ? g.map(x => `<div class="treffer-gruppe">${esc(x.titel)}</div>${x.eintraege.map(t => `<button class="treffer" data-treffer="${i++}"><b>${esc(t.text)}</b>${t.unter ? `<span class="leise"> · ${esc(t.unter)}</span>` : ''}</button>`).join('')}${x.mehr > 0 ? `<div class="leise" style="padding:2px 12px">… und ${x.mehr} weitere</div>` : ''}`).join('')
     : '<div class="leise" style="padding:12px">Nichts gefunden.</div>';
+  if (!feld.value.trim() && g.length) box.insertAdjacentHTML('beforeend', '<div class="leise" style="padding:8px 12px 4px">Tipp: „&gt;“ tippen für Befehle (z. B. „&gt; neue Rechnung“)</div>');
   box.hidden = false;
   box._treffer = g.flatMap(x => x.eintraege);
 }
 /** Öffnet einen Treffer der globalen Suche (Datensatz oder Tag im Tourenplan). */
 function trefferOeffnen(t) {
   $('#globale-suche').value = ''; $('#suchtreffer').hidden = true; document.body.classList.remove('sucht');
+  if (t.befehl) { t.befehl(); return; }
   if (t.tourTag) { ANSICHT.bereich = 'touren'; ANSICHT.tourTag = t.tourTag; ANSICHT.tourAnsicht = 'TAG'; gehe('#/'); return; }
   if (t.aufgabe) { aufgabeDialog(S.aufgabenIntern[t.aufgabe]); return; }
   if (t.bereich && !BREIT.has(t.bereich)) ANSICHT.bereich = t.bereich;
   gehe(t.ziel);
 }
 $('#globale-suche').addEventListener('input', zeigeSuchtreffer);
+$('#globale-suche').addEventListener('focus', zeigeSuchtreffer);
 $('#globale-suche').addEventListener('keydown', e => {
   const box = $('#suchtreffer');
   if (e.key === 'Escape') { e.target.value = ''; box.hidden = true; document.body.classList.remove('sucht'); e.target.blur(); }
-  if (e.key === 'Enter' && box._treffer && box._treffer[0]) trefferOeffnen(box._treffer[0]);
+  if (e.key === 'Enter' && e.target.value.trim() && box._treffer && box._treffer[0]) trefferOeffnen(box._treffer[0]);
   if (e.key === 'ArrowDown') { const b = box.querySelector('.treffer'); if (b) { e.preventDefault(); b.focus(); } }
 });
 $('#suchtreffer').addEventListener('click', e => { const b = e.target.closest('[data-treffer]'); if (b) trefferOeffnen($('#suchtreffer')._treffer[Number(b.dataset.treffer)]); });
@@ -2425,6 +2570,54 @@ document.addEventListener('click', e => { if (!e.target.closest('#suche-global, 
 $('#suche-knopf').onclick = () => { document.body.classList.add('sucht'); $('#globale-suche').focus(); };
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); document.body.classList.add('sucht'); $('#globale-suche').focus(); } });
 
+// ---------- Zuletzt geöffnet, Favoriten (je Gerät) und Befehlspalette ----------
+const merkListe = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+const merkSchreiben = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+/** Detailseiten, die sich merken und anheften lassen: Route → [Tabelle, Name, Symbol, Bereich]. */
+const ORTE = { firma: ['auftraggeber', d => d.name, '🏢', 'firmen'], fall: ['faelle', d => `${d.fallnummer} · ${anzeigeName(d)}`, '⚠', 'faelle'],
+  fahrzeug: ['fahrzeuge', d => d.kennzeichen, '🚐', 'fuhrpark'], mitarbeiter: ['mitarbeiter', d => d.name, '👤', 'personal'] };
+/** Die Seite hinter einem Hash (#/firma/…) mit aktuellem Namen – null, wenn es sie nicht (mehr) gibt. */
+function ortVon(hash = location.hash) {
+  const [, art, id] = hash.split('/'), o = ORTE[art], d = o && id && S[o[0]][id];
+  return d && !d.geloescht ? { ziel: `#/${art}/${id}`, text: o[1](d), unter: '', bereich: o[3], sy: o[2] } : null;
+}
+function zuletztMerken() {
+  if (zuletztMerken.hash === location.hash) return; zuletztMerken.hash = location.hash;
+  const o = ortVon(); if (o) merkSchreiben('crm-zuletzt', [o, ...merkListe('crm-zuletzt').filter(x => x.ziel !== o.ziel)].slice(0, 8));
+}
+const favoriten = () => merkListe('crm-favoriten').filter(z => ortVon(z));
+function favKnopf() {
+  const k = $('#fav-knopf'), o = ortVon(); k.hidden = !o || ALLEIN; if (!o) return;
+  const an = favoriten().includes(o.ziel); k.textContent = an ? '★' : '☆'; k.setAttribute('aria-pressed', an); k.title = an ? 'Favorit lösen' : 'Als Favorit anheften';
+}
+$('#fav-knopf').onclick = () => {
+  const o = ortVon(); if (!o) return; const f = merkListe('crm-favoriten'), an = f.includes(o.ziel);
+  merkSchreiben('crm-favoriten', an ? f.filter(z => z !== o.ziel) : [o.ziel, ...f]); favKnopf(); toast(an ? 'Favorit gelöst.' : 'Als Favorit angeheftet – oben in der Suche.');
+};
+/** Gruppen für das leere Suchfeld: Favoriten, zuletzt Geöffnetes. */
+function startTreffer() {
+  const f = favoriten().map(z => ortVon(z)), z = merkListe('crm-zuletzt').map(o => ortVon(o.ziel)).filter(Boolean).filter(o => !f.some(x => x.ziel === o.ziel));
+  const mit = l => l.map(o => ({ ...o, text: `${o.sy} ${o.text}` }));
+  return [...(f.length ? [{ titel: 'Favoriten ★', eintraege: mit(f), mehr: 0 }] : []), ...(z.length ? [{ titel: 'Zuletzt geöffnet', eintraege: mit(z), mehr: 0 }] : [])];
+}
+/** Befehlspalette: „> neue rechnung“ – Anlegen, Wechseln, Sicherung. */
+function befehlsTreffer(q) {
+  const neu = a => () => neuAktionen()[a](), fahrer = rolle() === 'FAHRER';
+  const liste = [['Neue Rechnung', neu('rechnung')], ['Neues Angebot', neu('angebot')], ['Neue Firma', neu('firma')], ['Neuer Schadensfall', neu('fall')], ['Neue Tour (heute)', neu('tour')],
+    ['Heute planen (Tourenplan)', () => { ANSICHT.tourTag = heute(); bereichWechseln('touren'); }], ['Neue Aufgabe', neu('aufgabe')], ['Neuer Mitarbeiter', neu('mitarbeiter')], ['Neues Fahrzeug', neu('fahrzeug')],
+    ['Abwesenheit eintragen', neu('abwesenheit')], ['Arbeitszeit erfassen', neu('zeit')], ['Fahrerkarte einlesen', neu('tacho')], ['Fahrzeug: TÜV und Fristen', () => bereichWechseln('fuhrpark')],
+    ['Sicherung erstellen', sicherungErstellen], ['Einstellungen öffnen', () => $('#einstellungen-knopf').click()],
+    ...Object.entries(BEREICHE).filter(([k]) => bereichSichtbar(k)).map(([k, b]) => [`Gehe zu ${b[0]}`, () => bereichWechseln(k)])]
+    .filter(([l]) => !fahrer || /^(Neue Aufgabe|Abwesenheit|Arbeitszeit|Gehe zu|Neuer Schadensfall)/.test(l));
+  const w = q.split(/\s+/).filter(Boolean), t = liste.filter(([l]) => w.every(x => l.toLowerCase().includes(x))).slice(0, 12);
+  return t.length ? [{ titel: 'Befehle', eintraege: t.map(([l, fn]) => ({ text: l, unter: 'Befehl', befehl: fn })), mehr: 0 }] : [];
+}
+/** Was „＋ Neu“ und die Befehlspalette anlegen. */
+const neuAktionen = () => ({ fall: () => { ANSICHT.bereich = 'faelle'; gehe('#/neu'); }, tour: () => { ANSICHT.bereich = 'touren'; ANSICHT.tourTag = heute(); gehe('#/'); setTimeout(() => TourAktionen.neu(heute()), 0); },
+      firma: () => crmDialog('auftraggeber', null, null, id => { ANSICHT.bereich = 'firmen'; gehe('#/firma/' + id); }), interessent: interessentDialog,
+      mitarbeiter: () => mitarbeiterDialog(null), abwesenheit: () => abwesenheitDialog(null), fahrzeug: () => fahrzeugDialog(null),
+      rechnung: () => belegNeuDialog('RECHNUNG'), angebot: () => belegNeuDialog('ANGEBOT'), 'rechnung-touren': () => rechnungAusTouren(), mail: () => mailAnFirma(), anruf: anruflisteStarten,
+      aufgabe: () => aufgabeDialog(null), zeit: () => zeitDialog(null), tacho: tachoImportDialog, kalk: () => kalkulatorDialog(), brief: () => briefDialog(), monat: monatsabrechnungDialog, rollkarte: () => rollkarteImport() });
 /** „＋ Neu“: alles von überall anlegen. */
 function neuMenue() {
   if (rolle() === 'GESPERRT') return;
@@ -2445,12 +2638,7 @@ function neuMenue() {
   $('#dialog').onclick = e => {
     const b = e.target.closest('[data-neu-art]'); if (!b) return;
     $('#dialog').onclick = null; $('#dialog').close();
-    ({ fall: () => { ANSICHT.bereich = 'faelle'; gehe('#/neu'); }, tour: () => { ANSICHT.bereich = 'touren'; ANSICHT.tourTag = heute(); gehe('#/'); setTimeout(() => TourAktionen.neu(heute()), 0); },
-      firma: () => crmDialog('auftraggeber', null, null, id => { ANSICHT.bereich = 'firmen'; gehe('#/firma/' + id); }), interessent: interessentDialog,
-      mitarbeiter: () => mitarbeiterDialog(null), abwesenheit: () => abwesenheitDialog(null), fahrzeug: () => fahrzeugDialog(null),
-      rechnung: () => belegNeuDialog('RECHNUNG'), angebot: () => belegNeuDialog('ANGEBOT'), 'rechnung-touren': () => rechnungAusTouren(), mail: () => mailAnFirma(), anruf: anruflisteStarten,
-      aufgabe: () => aufgabeDialog(null), zeit: () => zeitDialog(null), tacho: tachoImportDialog, kalk: () => kalkulatorDialog(), brief: () => briefDialog(), monat: monatsabrechnungDialog, rollkarte: () => rollkarteImport() })[b.dataset.neuArt]();
-  };
+    neuAktionen()[b.dataset.neuArt]();  };
 }
 $('#neu-knopf').onclick = neuMenue;
 document.addEventListener('click', e => { if (e.target.closest('[data-neu-menue]')) neuMenue(); });
@@ -2472,10 +2660,20 @@ function autoVorschlaege() {
     const summe = bs.reduce((n, b) => n + offenCent(b), 0), stufe = Math.max(...bs.map(b => b.mahnstufe || 0)), ab = bs.map(b => b.faelligAm).sort()[0];
     l.push({ art: 'firma', bezugId: fid, titel: `Mahnen: ${firmaName(fa)} – ${bs.length} Rechnung${bs.length === 1 ? '' : 'en'}, ${geld(summe)}`, datum: ab, text: `seit ${datumText(ab)} überfällig · nächster Schritt: ${MAHNSTUFEN[Math.min(stufe, 3)]}`, tage: tageZwischen(t, ab) });
   }
+  const jetztM = zeitMin(jetztZeit()), fensterEnde = x => { const z = [...String(x || '').matchAll(/(\d{1,2})(?:[:.](\d{2}))?/g)].pop(); return z && Number(z[1]) <= 24 ? Number(z[1]) * 60 + Number(z[2] || 0) : null; };
+  for (const x of tourenAm(t).filter(x => !['ERLEDIGT', 'STORNIERT'].includes(x.status))) {
+    if (x.uhrzeit && x.status !== 'UNTERWEGS' && x.status !== 'PROBLEM' && jetztM > zeitMin(x.uhrzeit) + 20) l.push({ art: 'tour', bezugId: x.id, titel: `Noch nicht losgefahren: ${tourText(x)}`, datum: t, text: `Start war für ${x.uhrzeit} Uhr geplant – Fahrer anrufen?`, tage: 0 });
+    for (const st of stoppsVon(x.id).filter(st => st.status !== 'ERLEDIGT')) { const e = fensterEnde(st.zeitfenster); if (e != null && jetztM > e) l.push({ art: 'tour', bezugId: x.id, titel: `Zeitfenster verpasst: ${st.kundeName || st.adresse || 'Stopp'}`, datum: t, text: `Zeitfenster ${st.zeitfenster} ist vorbei – Kunde informieren`, tage: 0 }); }
+  }
+  for (const z of alle('fahrzeuge')) for (const a of tankAuffaellig(z).filter(a => a.x.datum >= plusTage(t, -30))) l.push({ art: 'fahrzeug', bezugId: z.id, titel: `Hoher Verbrauch: ${z.kennzeichen}`, datum: a.x.datum, text: `${verbrauchText(a.wert)} statt ${verbrauchText(a.schnitt)} – Tankbeleg prüfen`, tage: 0 });
   const ab = plusTage(t, -365), haeufig = (feld, art, name) => {
     const n = {}; for (const f of faelle()) { const d = f.schadensdatum || f.meldedatum; if (f[feld] && d && d >= ab) n[f[feld]] = (n[f[feld]] || 0) + 1; }
     for (const [id, c] of Object.entries(n)) if (c >= 3 && name(id)) l.push({ art, bezugId: id, titel: `${name(id)}: ${c} Schäden in 12 Monaten`, datum: t, text: art === 'mitarbeiter' ? 'Gespräch oder Schulung prüfen' : 'Zustand, Technik und Einsatz prüfen', tage: 0 });
   };
+  for (const b of alle('belege').filter(b => b.art === 'ANGEBOT' && b.status === 'OFFEN' && b.datum && b.datum <= plusTage(t, -14) && S.auftraggeber[b.firmaId]))
+    l.push({ art: 'firma', bezugId: b.firmaId, titel: `Angebot ${b.nummer} nachfassen: ${firmaName(S.auftraggeber[b.firmaId])}`, datum: plusTage(b.datum, 14), text: `seit ${datumText(b.datum)} ohne Antwort · ${geld(belegSummen(b).netto)} netto`, tage: tageZwischen(t, plusTage(b.datum, 14)) });
+  for (const e of alle('eingangsrechnungen')) { const k = skontoVon(e); if (k && k.bis >= t && k.bis <= plusTage(t, 3)) l.push({ art: '', bezugId: '', titel: `Skonto nutzen: ${e.lieferant} ${e.nummer || ''}`, datum: k.bis, text: `bis ${datumText(k.bis)} zahlen und ${geld(k.cent)} sparen`, tage: tageZwischen(t, k.bis) }); }
+  for (const { v, am } of dauerFaellig()) l.push({ art: 'firma', bezugId: v.firmaId, titel: `Dauerrechnung fällig: ${firmaName(S.auftraggeber[v.firmaId] || {})} (${v.nummer})`, datum: am, text: 'In Finanzen „Dauerrechnung fällig“ antippen – entsteht als Entwurf', tage: tageZwischen(t, am) });
   haeufig('fahrerId', 'mitarbeiter', id => (maVon(id) || {}).name); haeufig('fahrzeugId', 'fahrzeug', id => (S.fahrzeuge[id] && !S.fahrzeuge[id].geloescht ? S.fahrzeuge[id].kennzeichen : ''));
   return l.sort((a, b) => a.datum.localeCompare(b.datum));
 }
@@ -2870,7 +3068,7 @@ function zeichne() {
   if (ALLEIN && !r.art) { window.close(); return; } // losgekoppeltes Fenster hat keine Liste
   $('#loskoppeln').hidden = ALLEIN || !r.art || !kannFenster();
   $('#zurueck').hidden = !r.art;
-  zeichneNavi(); zeichneListe(r); zeichneDetail(r); zeichneSync(); kopfTitel(r);
+  zeichneNavi(); zeichneListe(r); zeichneDetail(r); zeichneSync(); kopfTitel(r); zuletztMerken(); favKnopf();
 }
 /** Neu zeichnen nach einem Abgleich im Hintergrund: Feld, in dem getippt wird, behält Eingabe, Cursor und Markierung;
  *  Scrollstand von Seite und inneren Listen bleibt (Safari springt sonst). Feld nicht wiederauffindbar → später zeichnen. */
@@ -2913,6 +3111,7 @@ function zeichneListe(r = route()) {
       touren: () => zeichneTouren(), personal: () => zeichnePersonal(r), auswertung: () => zeichneAuswertung(), kalender: () => zeichneKalender(), aufgaben: () => zeichneAufgaben(),
       zeiten: () => zeichneZeiten(), fahrer: () => zeichneFahrer() }[bereichSichtbar(ANSICHT.bereich) ? ANSICHT.bereich : rolle() === 'FAHRER' ? 'fahrer' : 'uebersicht'];
     el.innerHTML = inhalt ? inhalt() : zeichneFirmenliste(r);
+    if (ANSICHT.bereich === 'uebersicht') uebersichtAnpassen(el);
     if (fokus) { const s = $('#firmen-suche'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
     return;
   }
@@ -2924,8 +3123,8 @@ function zeichneListe(r = route()) {
     const fk = faelligkeit(f);
     const text = fk.art === 'kommend' && fk.tage > 7 ? 'Wiedervorlage ' + datumText(f.wiedervorlageAm) : fk.text;
     const naechstes = [f.wartetAuf && 'Wartet auf ' + PARTNER[f.wartetAuf], f.wiedervorlageNotiz].filter(Boolean).join(' · ');
-    return `<button class="karte klickbar ${r.id === f.id ? 'gewaehlt' : ''}" data-fall="${f.id}">
-      <div class="zeile eng"><span class="titel fuell">${esc(anzeigeName(f))}</span><span class="marke ${status(f).farbe}">${esc(status(f).label)}</span></div>
+    return `<button class="karte klickbar ${r.id === f.id ? 'gewaehlt' : ''}${auswahlKlasse('faelle', f.id)}" data-fall="${f.id}">
+      <div class="zeile eng">${auswahlBox('faelle', f.id)}<span class="titel fuell">${esc(anzeigeName(f))}</span><span class="marke ${status(f).farbe}">${esc(status(f).label)}</span></div>
       <div class="leise">${esc([f.fallnummer, f.tour, f.schadensdatum && 'Schaden vom ' + datumText(f.schadensdatum)].filter(Boolean).join(' · '))}</div>
       ${f.beschreibung ? `<div class="zwei-zeilen">${esc(f.beschreibung)}</div>` : ''}
       ${status(f).offen && naechstes ? `<div class="leise">${esc(naechstes)}</div>` : ''}
@@ -2936,7 +3135,7 @@ function zeichneListe(r = route()) {
     ? `<div class="leer">🚚<b>Noch keine Schadensfälle</b>Lege den ersten Fall an – so geht keine Wiedervorlage unter.<br><br><button class="knopf voll" data-neu>Ersten Fall anlegen</button></div>`
     : `<div class="leer"><b>${ANSICHT.suche.trim() ? 'Keine Treffer' : { FAELLIG: 'Nichts fällig', OFFEN: 'Keine offenen Fälle', ABGESCHLOSSEN: 'Noch nichts abgeschlossen', ALLE: 'Keine Fälle' }[ANSICHT.filter]}</b>
         ${ANSICHT.suche.trim() ? `Zu „${esc(ANSICHT.suche.trim())}“ wurde in dieser Ansicht nichts gefunden.` : ANSICHT.filter === 'FAELLIG' ? 'Heute muss bei keinem Fall nachgehakt werden.' : 'In dieser Ansicht gibt es derzeit keine Fälle.'}</div>`;
-  el.innerHTML = seitenkopf('Schadensfälle', '<button class="knopf voll" data-neu>＋ Neuer Fall</button>', '<button class="knopf" data-schaden-csv>CSV</button><button class="knopf" data-gehe-bereich="auswertung">📊 Auswertungen</button>') + `
+  el.innerHTML = seitenkopf('Schadensfälle', '<button class="knopf voll" data-neu>＋ Neuer Fall</button>', '<button class="knopf" data-schaden-csv>CSV</button><button class="knopf" data-gehe-bereich="auswertung">📊 Auswertungen</button>' + auswahlStart('faelle')) + `
     <div class="kennzahlen">
       <button class="kennzahl ${k.faellig ? 'rot' : ''}" data-filter="FAELLIG"><b>${k.faellig}</b><span>Fällig</span></button>
       <button class="kennzahl" data-filter="OFFEN"><b>${k.offen}</b><span>Offen</span></button>
@@ -2945,7 +3144,8 @@ function zeichneListe(r = route()) {
     <input class="suche" id="suche" type="search" placeholder="Name, Tour, Fall-Nr. …" aria-label="Suche" value="${esc(ANSICHT.suche)}">
     <div class="chips" role="group" aria-label="Ansicht">${Object.entries(FILTER).map(([wert, label]) =>
       `<button class="chip" data-filter="${wert}" aria-pressed="${ANSICHT.filter === wert}">${label}${wert === 'FAELLIG' ? ` (${k.faellig})` : wert === 'OFFEN' ? ` (${k.offen})` : ''}</button>`).join('')}</div>
-    <div id="karten">${liste.length ? karten : leer}</div>`;
+    ${ansichtenHtml('faelle')}
+    <div id="karten">${liste.length ? karten : leer}</div>${mehrfachLeiste('faelle')}`;
   if (fokusSuche) { const s = $('#suche'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
 }
 $('#liste').addEventListener('input', e => { if (e.target.id === 'suche') { ANSICHT.suche = e.target.value; zeichneListe(); } });
@@ -2958,6 +3158,104 @@ $('#liste').addEventListener('click', e => {
 $('#zurueck').onclick = () => { if (!formularSchliessen()) return; gehe('#/'); };
 $('#einstellungen-knopf').onclick = () => gehe('#/einstellungen');
 $('#sync').onclick = () => (!mitCloud() ? gehe('#/einstellungen') : !PIN ? anmeldung() : abgleich());
+
+// ---------- Gespeicherte Ansichten (Filter + Suche je Liste, je Gerät) ----------
+const ANSICHTEN_SCHLUESSEL = 'crm-ansichten';
+/** Was eine Ansicht je Liste festhält. */
+const ANSICHT_FELDER = { faelle: ['filter', 'suche'], firmen: ['firmenStatus', 'firmenSuche', 'schlagwort'], aufgaben: ['aufgabenFilter'] };
+const ansichtenVon = art => merkListe(ANSICHTEN_SCHLUESSEL).filter(a => a.art === art);
+function ansichtenHtml(art) {
+  const felder = ANSICHT_FELDER[art], aktuell = a => felder.every(f => (a.werte[f] || '') === (ANSICHT[f] || (f === 'aufgabenFilter' ? 'OFFEN' : '')));
+  return `<div class="chips ansichten" role="group" aria-label="Gespeicherte Ansichten">${ansichtenVon(art).map(a =>
+    `<span class="chip-paar"><button class="chip" data-ansicht-an="${esc(a.id)}" aria-pressed="${aktuell(a)}">★ ${esc(a.name)}</button><button class="chip-x" data-ansicht-weg="${esc(a.id)}" aria-label="Ansicht „${esc(a.name)}“ löschen" title="Löschen">×</button></span>`).join('')}
+    <button class="chip" data-ansicht-neu="${art}">＋ Ansicht speichern</button></div>`;
+}
+document.addEventListener('click', e => {
+  const an = e.target.closest('[data-ansicht-an]'), weg = e.target.closest('[data-ansicht-weg]'), neu = e.target.closest('[data-ansicht-neu]');
+  if (an) { const a = merkListe(ANSICHTEN_SCHLUESSEL).find(x => x.id === an.dataset.ansichtAn); if (a) { Object.assign(ANSICHT, ...ANSICHT_FELDER[a.art].map(f => ({ [f]: a.werte[f] || '' }))); zeichneListe(); } }
+  if (weg) { merkSchreiben(ANSICHTEN_SCHLUESSEL, merkListe(ANSICHTEN_SCHLUESSEL).filter(x => x.id !== weg.dataset.ansichtWeg)); zeichneListe(); toast('Ansicht gelöscht.'); }
+  if (neu) {
+    const art = neu.dataset.ansichtNeu, werte = Object.fromEntries(ANSICHT_FELDER[art].map(f => [f, ANSICHT[f] || '']));
+    dialog(`<form id="ansicht-form"><h2>Ansicht speichern</h2><p class="leise">Merkt sich den Filter und die Suche dieser Liste – ein Klick holt sie zurück.</p>
+      <label class="feld">Name<input name="name" required maxlength="40" placeholder="z. B. Meine fälligen Schäden"></label>
+      <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Speichern</button></div></form>`);
+    $('#ansicht-form').onsubmit = ev => { ev.preventDefault(); const name = new FormData(ev.target).get('name').trim(); if (!name) return; $('#dialog').close();
+      merkSchreiben(ANSICHTEN_SCHLUESSEL, [...merkListe(ANSICHTEN_SCHLUESSEL), { id: uuid(), art, name, werte }]); zeichneListe(); toast('Ansicht gespeichert.'); };
+  }
+});
+
+// ---------- Mehrfachauswahl: Zeilen markieren und gemeinsam ändern ----------
+const AUSWAHL = { art: '', ids: new Set() };
+const AUSWAHL_TASTEN = { faelle: '[data-fall]', aufgaben: '[data-aufgabe]', firmen: '[data-firma]' };
+const AUSWAHL_ARTEN = {
+  faelle: { nenner: 'Fälle', bar: () => `<select data-auswahl-feld="status" aria-label="Status ändern"><option value="">Status ändern …</option>${Object.entries(STATUS).map(([k, x]) => `<option value="${k}">${esc(x.label)}</option>`).join('')}</select>
+      <label class="leise">Wiedervorlage <input type="date" data-auswahl-feld="wiedervorlage"></label>`,
+    an(id, feld, wert) { const f = S.faelle[id]; if (!f) return;
+      if (feld === 'status') Aktionen.status(id, wert, '');
+      else if (feld === 'wiedervorlage' && status(f).offen) { fallMerken({ ...f, wiedervorlageAm: wert }); vermerke(id, 'WIEDERVORLAGE', wvText(wert, f.wartetAuf, f.wiedervorlageNotiz)); } } },
+  aufgaben: { nenner: 'Aufgaben', bar: () => `<button class="knopf" data-auswahl-feld="erledigt" data-wert="1">✓ Erledigt</button>
+      <label class="leise">Fällig am <input type="date" data-auswahl-feld="faelligAm"></label>
+      <select data-auswahl-feld="zustaendigId" aria-label="Zuständig"><option value="">Zuständig …</option>${mitarbeiterListe(true).map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>`,
+    an(id, feld, wert) { const a = S.aufgabenIntern[id]; if (!a) return; merke('aufgabenIntern', { ...a, [feld]: feld === 'erledigt' ? true : wert, geaendertAm: jetztIso() }); } },
+  firmen: { nenner: 'Firmen', bar: () => `<select data-auswahl-feld="status" aria-label="Status ändern"><option value="">Status ändern …</option>${Object.entries(FIRMEN_STATUS).map(([k, [l]]) => `<option value="${k}">${esc(l)}</option>`).join('')}</select>
+      <label class="leise">Schlagwort <input data-auswahl-feld="schlagwort" placeholder="hinzufügen" size="12"></label>`,
+    an(id, feld, wert) { const e = S.auftraggeber[id]; if (!e) return;
+      if (feld === 'status') merke('auftraggeber', { ...e, status: wert, geaendertAm: jetztIso() });
+      else if (feld === 'schlagwort' && wert.trim() && !schlagwortListe(e).some(w => w.toLowerCase() === wert.trim().toLowerCase())) merke('auftraggeber', { ...e, schlagworte: [...schlagwortListe(e), wert.trim()].join(', '), geaendertAm: jetztIso() }); } },
+};
+/** Kästchen in einer Zeile (nur im Auswahlmodus). */
+const auswahlBox = (art, id) => AUSWAHL.art === art ? `<span class="auswahl-box" aria-hidden="true">${AUSWAHL.ids.has(id) ? '☑' : '☐'}</span>` : '';
+const auswahlKlasse = (art, id) => AUSWAHL.art === art && AUSWAHL.ids.has(id) ? ' ausgewaehlt' : '';
+function mehrfachLeiste(art) {
+  if (AUSWAHL.art !== art) return '';
+  return `<div class="auswahl-leiste" role="region" aria-label="Mehrfachauswahl"><b>${AUSWAHL.ids.size} gewählt</b>${AUSWAHL.ids.size ? AUSWAHL_ARTEN[art].bar() : '<span class="leise">Zeilen antippen, um sie zu markieren.</span>'}
+    <button class="knopf" data-auswahl-alle="${art}">Alle</button><button class="knopf text" data-auswahl-ende>Fertig</button></div>`;
+}
+const auswahlStart = art => `<button class="knopf" data-auswahl-start="${art}">☑ Auswählen</button>`;
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-auswahl-start]'), ende = e.target.closest('[data-auswahl-ende]'), alleK = e.target.closest('[data-auswahl-alle]');
+  if (st) { AUSWAHL.art = st.dataset.auswahlStart; AUSWAHL.ids = new Set(); zeichneListe(); return; }
+  if (ende) { AUSWAHL.art = ''; AUSWAHL.ids = new Set(); zeichneListe(); return; }
+  if (alleK) { const sel = AUSWAHL_TASTEN[AUSWAHL.art], ids = [...$('#liste').querySelectorAll(sel)].map(el => el.dataset[sel.slice(6, -1).replace(/-./g, m => m[1].toUpperCase())]); AUSWAHL.ids = AUSWAHL.ids.size === ids.length ? new Set() : new Set(ids); zeichneListe(); return; }
+  const k = AUSWAHL.art && e.target.closest(AUSWAHL_TASTEN[AUSWAHL.art]); if (!k || !$('#liste').contains(k)) return;
+  if (e.target.closest('input,select,textarea,a')) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = Object.values(k.dataset)[0]; AUSWAHL.ids.has(id) ? AUSWAHL.ids.delete(id) : AUSWAHL.ids.add(id); zeichneListe();
+}, true);
+document.addEventListener('change', e => {
+  const f = e.target.closest('[data-auswahl-feld]'); if (!f || !AUSWAHL.art || !f.value) return;
+  const a = AUSWAHL_ARTEN[AUSWAHL.art], ids = [...AUSWAHL.ids]; if (!ids.length) return;
+  for (const id of ids) a.an(id, f.dataset.auswahlFeld, f.value); nachAenderung(); toast(`${ids.length} ${a.nenner} geändert.`);
+});
+document.addEventListener('click', e => {
+  const f = e.target.closest('button[data-auswahl-feld]'); if (!f || !AUSWAHL.art || !AUSWAHL.ids.size) return;
+  const a = AUSWAHL_ARTEN[AUSWAHL.art], ids = [...AUSWAHL.ids]; for (const id of ids) a.an(id, f.dataset.auswahlFeld, f.dataset.wert); AUSWAHL.ids = new Set(); nachAenderung(); toast(`${ids.length} ${a.nenner} geändert.`);
+});
+
+// ---------- Übersicht anpassen: Karten ein-/ausblenden und umsortieren (je Rolle, je Gerät) ----------
+const uebersichtKey = () => 'crm-uebersicht-' + rolle();
+const kartenName = k => k.querySelector(':scope > h3')?.textContent.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim() || '';
+function uebersichtAnpassen(el) {
+  const dash = el.querySelector('.dashboard'); if (!dash) return;
+  const pref = (() => { try { return JSON.parse(localStorage.getItem(uebersichtKey())) || {}; } catch { return {}; } })();
+  const karten = [...dash.children].filter(k => kartenName(k));
+  for (const k of karten) { k.dataset.karte = kartenName(k); k.hidden = (pref.aus || []).includes(k.dataset.karte); }
+  for (const name of [...(pref.reihe || [])].reverse()) { const k = karten.find(x => x.dataset.karte === name); if (k) dash.prepend(k); }
+  const kopf = el.querySelector('.seitenkopf'); if (kopf && !kopf.querySelector('[data-uebersicht-anpassen]')) kopf.insertAdjacentHTML('beforeend', '<button class="knopf text" data-uebersicht-anpassen>⚙ Anpassen</button>');
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-uebersicht-anpassen]')) {
+    const karten = [...$('#liste .dashboard').children].filter(k => k.dataset.karte);
+    dialog(`<h2>Übersicht anpassen</h2><p class="leise">Karten ein- oder ausblenden und mit ↑ ↓ umsortieren. Gilt für diese Rolle auf diesem Gerät.</p>
+      <div id="ue-liste">${karten.map(k => `<div class="zeile eng" data-karte="${esc(k.dataset.karte)}"><label class="fuell"><input type="checkbox" ${k.hidden ? '' : 'checked'}> ${esc(k.dataset.karte)}</label>
+        <button class="symbol" data-hoch aria-label="nach oben">↑</button><button class="symbol" data-runter aria-label="nach unten">↓</button></div>`).join('')}</div>
+      <div class="dialog-knoepfe"><button class="knopf text" id="ue-zurueck">Zurücksetzen</button><span class="fuell"></span><button class="knopf voll" id="ue-fertig">Fertig</button></div>`);
+    const lese = () => ({ reihe: [...$('#ue-liste').children].map(z => z.dataset.karte), aus: [...$('#ue-liste').children].filter(z => !z.querySelector('input').checked).map(z => z.dataset.karte) });
+    $('#ue-liste').onclick = ev => { const z = ev.target.closest('.zeile'); if (!z) return; if (ev.target.closest('[data-hoch]') && z.previousElementSibling) z.previousElementSibling.before(z); if (ev.target.closest('[data-runter]') && z.nextElementSibling) z.nextElementSibling.after(z); };
+    $('#ue-fertig').onclick = () => { try { localStorage.setItem(uebersichtKey(), JSON.stringify(lese())); } catch {} $('#dialog').close(); zeichne(); };
+    $('#ue-zurueck').onclick = () => { try { localStorage.removeItem(uebersichtKey()); } catch {} $('#dialog').close(); zeichne(); };
+  }
+});
 
 /** Zeichnet die rechte Spalte (Detail): Datensatz, Formular, Einstellungen oder leer. */
 function zeichneDetail(r = route()) {
@@ -3150,7 +3448,7 @@ function anrufDialog(f) {
 }
 /** Öffnet Mail- oder Telefon-App, ohne die Seite zu verlassen. */
 function oeffne(adresse) {
-  window.__geoeffnet = adresse;
+  window.__geoeffnet = adresse; if (/^tel:/.test(adresse)) anrufMerken(adresse.slice(4));
   if (window.desktop) { window.desktop.oeffneExtern(adresse).catch(() => toast('Kein Programm für diese Aktion gefunden.')); return; }
   const a = document.createElement('a'); a.href = adresse; a.click();
 }
@@ -3327,7 +3625,7 @@ function zeichneEinstellungenVoll() {
       <div class="zeile"><label class="feld fuell">Üblicher Arbeitsbeginn<input type="time" data-einst="tagesbeginn" value="${esc(e.tagesbeginn || '07:00')}"></label>
         <label class="feld fuell">Übliche Tagesdauer (Std., für Entwürfe)<input data-einst="tagesdauer" inputmode="decimal" placeholder="8,5" value="${esc(e.tagesdauer || '')}"></label></div></div>
     <div class="karte block"><h3>Datensicherung</h3><p class="leise" style="margin-bottom:8px">Alle Daten in einer Datei (ohne Mail-Passwörter). Empfohlen einmal im Monat${e.letzteSicherung ? ` – letzte Sicherung ${esc(datumText(e.letzteSicherung))}` : ' – bisher keine Sicherung'}.</p>
-      <div class="zeile"><button class="knopf voll" id="sicherung-knopf">⤓ Sicherung erstellen</button><label class="knopf">⤒ Sicherung einspielen<input type="file" id="sicherung-import" accept=".json,application/json" hidden></label></div></div>
+      <div class="zeile"><button class="knopf voll" id="sicherung-knopf">⤓ Sicherung erstellen</button><button class="knopf" data-protokoll>🕘 Änderungsprotokoll</button><label class="knopf">⤒ Sicherung einspielen<input type="file" id="sicherung-import" accept=".json,application/json" hidden></label></div>${autoSicherungHtml()}</div>
     <div class="karte block"><h3>Buchhaltung</h3>
       <div class="zeile"><label class="feld fuell">Erlöskonto<input data-buch="erloeskonto" placeholder="8400" value="${esc((e.buchhaltung || {}).erloeskonto || '')}"></label><label class="feld fuell">Sammel-Debitor<input data-buch="debitor" placeholder="10000" value="${esc((e.buchhaltung || {}).debitor || '')}"></label></div>
       <button class="knopf" data-buchhaltung>📒 Rechnungsausgangsbuch exportieren</button></div>
@@ -3335,6 +3633,8 @@ function zeichneEinstellungenVoll() {
       <label class="feld">Wer nutzt dieses Gerät? (für „Meine Touren“, Stempeluhr und „Meine Aufgaben“)<select data-einst-wahl="ichId"><option value="">– niemand Bestimmtes –</option>${mitarbeiterListe(true).map(m => `<option value="${m.id}" ${e.ichId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
       <label class="feld">Sprache der Bedienung (für Fahrer und Helfer; Kunden-Nachrichten, Belege und PDFs bleiben deutsch)<select data-einst-wahl="sprache">${Object.entries(SPRACHEN).map(([k, [n]]) => `<option value="${k}" ${sprache() === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label class="feld">Startseite<select data-einst-wahl="startseite">${[['', 'zuletzt geöffneter Bereich'], ...Object.entries(BEREICHE).map(([k, b]) => [k, b[0]])].map(([k, l]) => `<option value="${k}" ${(e.startseite || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="feld">Tägliche Mitteilung (Touren, Fristen, Vorschläge – solange die App offen ist)<select data-einst-wahl="mitteilung"><option value="">aus</option><option value="1" ${e.mitteilung ? 'selected' : ''}>an</option></select></label>
+      <label class="feld">Foto bei Ablieferung (Fahrer-App)<select data-einst-wahl="fotoPflicht"><option value="">freiwillig</option><option value="1" ${e.fotoPflicht ? 'selected' : ''}>Pflicht – ohne Foto kein „Abgeliefert“</option></select></label>
       <label class="feld">Oberfläche<select data-einst-wahl="oberflaeche">${[['neu', 'neu (Glas, Animationen)'], ['klassisch', 'klassisch']].map(([k, l]) => `<option value="${k}" ${(e.oberflaeche || 'neu') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
       <div class="chips">${Object.entries(BEREICHE).map(([k, [l, sy]]) => `<button class="chip" data-nav-unten="${k}" aria-pressed="${navUnten().includes(k)}">${sy} ${l}</button>`).join('')}</div></div>
@@ -3494,11 +3794,12 @@ function zeichneFirmenliste(r) {
     .filter(e => (ANSICHT.firmenStatus === 'PAUSE' ? langeKeinKontakt(e) : !ANSICHT.firmenStatus || e.status === ANSICHT.firmenStatus))
     .filter(e => !ANSICHT.schlagwort || schlagwortListe(e).some(w => w.toLowerCase() === ANSICHT.schlagwort.toLowerCase()))
     .map(e => ({ e, treffer: such ? firmaTreffer(e, such) : '' })).filter(z => z.treffer !== null);
+  const kw = kundenwerte();
   const karten = zeilen.map(({ e, treffer }) => {
     const t = naechsterTermin(e), offen = faelle().filter(f => gehoertZu(f, e) && status(f).offen).length;
     const tText = t && (t.datum < heute() ? `Überfällig seit ${datumText(t.datum)}` : t.datum === heute() ? 'Heute' : datumText(t.datum));
-    return `<button class="karte klickbar ${r.art === 'firma' && r.id === e.id ? 'gewaehlt' : ''}" data-firma="${e.id}">
-      <div class="zeile eng"><span class="titel fuell">${esc(firmaName(e))}</span><span class="marke ${firmenStatus(e)[1]}">${firmenStatus(e)[0]}</span></div>
+    return `<button class="karte klickbar ${r.art === 'firma' && r.id === e.id ? 'gewaehlt' : ''}${auswahlKlasse('firmen', e.id)}" data-firma="${e.id}">
+      <div class="zeile eng">${auswahlBox('firmen', e.id)}<span class="titel fuell">${esc(firmaName(e))}</span>${kw[e.id] && kw[e.id].klasse !== 'C' ? `<span class="marke ${kw[e.id].klasse === 'A' ? 'gruen' : 'blau'}" title="Kundenwert nach Umsatz der letzten 12 Monate">${kw[e.id].klasse}</span>` : ''}<span class="marke ${firmenStatus(e)[1]}">${firmenStatus(e)[0]}</span></div>
       ${treffer ? `<div class="leise" style="color:var(--primaer)">${esc(treffer)}</div>` : ''}
       ${schlagwortListe(e).length ? `<div class="leise" style="color:var(--primaer)">${schlagwortListe(e).map(w => '#' + esc(w)).join('  ')}</div>` : ''}
       ${offen || e.telefon || letzterKontakt(e.id) ? `<div class="leise">${esc([offen && (offen === 1 ? '1 offener Schadensfall' : offen + ' offene Schadensfälle'), letzterKontakt(e.id) && 'letzter Kontakt ' + datumText(letzterKontakt(e.id)), e.telefon].filter(Boolean).join(' · '))}</div>` : ''}
@@ -3510,13 +3811,14 @@ function zeichneFirmenliste(r) {
     : `<div class="leer"><b>Keine Treffer</b>${such ? `Zu „${esc(ANSICHT.firmenSuche.trim())}“ wurde nichts gefunden.` : 'In dieser Ansicht gibt es keine Firmen.'}</div>`;
   return seitenkopf('Firmen', '<button class="knopf voll" data-neue-firma>＋ Firma</button>', `<button class="knopf" data-firmen-akt="interessent">🎯 Interessent</button>
       <button class="knopf" data-firmen-akt="anrufliste">📞 Anrufliste</button><button class="knopf" data-firmen-akt="serienmail">✉ Serienmail</button>
-      <label class="knopf">⤓ Liste importieren (CSV)<input type="file" id="firmen-csv-import" accept=".csv,text/csv" hidden></label>`) + `<input class="suche" id="firmen-suche" type="search" placeholder="Firma, Kontakt, Notiz …" aria-label="Firmen durchsuchen" value="${esc(ANSICHT.firmenSuche)}">
+      <label class="knopf">⤓ Liste importieren (CSV)<input type="file" id="firmen-csv-import" accept=".csv,text/csv" hidden></label>${auswahlStart('firmen')}`) + `<input class="suche" id="firmen-suche" type="search" placeholder="Firma, Kontakt, Notiz …" aria-label="Firmen durchsuchen" value="${esc(ANSICHT.firmenSuche)}">
     <div class="chips" role="group" aria-label="Status"><button class="chip" data-firmen-status="" aria-pressed="${!ANSICHT.firmenStatus}">Alle</button>
       <button class="chip" data-firmen-status="PAUSE" aria-pressed="${ANSICHT.firmenStatus === 'PAUSE'}">Lange kein Kontakt</button>${Object.entries(FIRMEN_STATUS).map(([k, [l]]) =>
       `<button class="chip" data-firmen-status="${k}" aria-pressed="${ANSICHT.firmenStatus === k}">${l}</button>`).join('')}</div>
     ${(() => { const w = [...new Map(auftraggeberListe().flatMap(schlagwortListe).map(x => [x.toLowerCase(), x])).values()].sort((a, b) => a.localeCompare(b, 'de'));
       return w.length ? `<div class="chips" role="group" aria-label="Schlagworte">${w.map(x => `<button class="chip" data-schlagwort="${esc(x)}" aria-pressed="${(ANSICHT.schlagwort || '').toLowerCase() === x.toLowerCase()}"># ${esc(x)}</button>`).join('')}</div>` : ''; })()}
-    <div id="firmen">${karten || (faelleTreffer.length ? '' : leer)}</div>
+    ${ansichtenHtml('firmen')}
+    <div id="firmen">${karten || (faelleTreffer.length ? '' : leer)}</div>${mehrfachLeiste('firmen')}
     ${faelleTreffer.length ? `<h3 class="abschnitt">Schadensfälle</h3>${faelleTreffer.map(f => `<button class="karte klickbar" data-fall="${f.id}"><div class="zeile eng"><span class="titel fuell">${esc(anzeigeName(f))}</span><span class="marke ${status(f).farbe}">${esc(status(f).label)}</span></div><div class="leise">${esc([f.fallnummer, f.auftraggeber].filter(Boolean).join(' · '))}</div></button>`).join('')}` : ''}`;
 }
 
@@ -3634,7 +3936,8 @@ function zeichneFirma(id) {
     summe(fd.map(f => f.vergleichCent)) && ['Gezahlt / verglichen', geld(summe(fd.map(f => f.vergleichCent)))],
     offeneCh.length && ['Offene Chancen', `${offeneCh.length} · ${geld(summe(offeneCh.map(c => c.wertCent)))}`],
     summe(ch.filter(c => c.phase === 'GEWONNEN').map(c => c.wertCent)) && ['Gewonnen', geld(summe(ch.filter(c => c.phase === 'GEWONNEN').map(c => c.wertCent)))],
-    ['Letzter Kontakt', letzterKontakt(id) ? datumText(letzterKontakt(id)) : 'noch keiner']].filter(Boolean);
+    ['Letzter Kontakt', letzterKontakt(id) ? datumText(letzterKontakt(id)) : 'noch keiner'],
+    kundenwerte()[id] && ['Kundenwert (12 Monate)', `${kundenwerte()[id].klasse}-Kunde · ${geld(kundenwerte()[id].umsatz)} netto`]].filter(Boolean);
   el.dataset.id = 'firma' + id;
   const tel = e.telefon && e.telefon.replace(/[^\d+]/g, ''), web = e.website && (/^https?:/i.test(e.website) ? e.website : 'https://' + e.website);
   const unter = (vonFirma('adressen', id)[0] || {}).ort || ''; // Rechtsform steht schon im Namen
@@ -3653,7 +3956,7 @@ function zeichneFirma(id) {
       </div></div>
     ${info.length ? `<div class="karte"><dl>${info.map(([l, w]) => `<dt>${esc(l)}</dt><dd>${w}</dd>`).join('')}</dl></div>` : '<p class="leise" style="text-align:center;margin:-4px 0 16px">Telefon, E-Mail, Website und Notizen über „Bearbeiten“ eintragen.</p>'}
     <div class="karte" id="kennzahlen"><dl>${kennzahlen.map(([l, w]) => `<dt>${esc(l)}</dt><dd>${esc(w)}</dd>`).join('')}</dl></div>
-    ${zahlungsHinweis(id)}
+    ${zahlungsHinweis(id)}${alle('belege').some(b => b.firmaId === id && istRechnungOffen(b)) ? `<div class="zeile"><button class="knopf" data-kontoauszug="${id}">🧾 Kontoauszug (offene Posten)</button></div>` : ''}
     ${akquiseHtml(e)}
     ${gruppe('Touren', `<div id="firma-touren">${firmaTourenHtml(e)}</div>`, `<button class="knopf text" data-rechnung-touren="${id}">🧾 Rechnung aus Touren</button>`)}
     ${bereich('Verkaufschancen', 'chancen', chancen)}
@@ -4073,12 +4376,19 @@ const eingangNetto = e => (e.art === 'GUTSCHRIFT' ? -1 : 1) * (e.nettoCent || 0)
 const eingangBrutto = e => (e.nettoCent || 0) + (e.mwstCent || 0);
 /** Ist eine Eingangsrechnung fällig? */
 const eingangFaellig = e => e.status !== 'BEZAHLT' && e.art !== 'GUTSCHRIFT' && !!e.faelligAm && e.faelligAm <= heute();
+/** Skonto aus der Notiz einer Eingangsrechnung („Skonto 2 % bis 10.12.2026“): { prozent, bis, cent } oder null. */
+function skontoVon(e) {
+  const m = /skonto\s*:?\s*(\d+(?:[.,]\d+)?)\s*%\s*bis\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/i.exec(e.notiz || '');
+  if (!m || e.status === 'BEZAHLT' || e.art === 'GUTSCHRIFT') return null;
+  const prozent = Number(m[1].replace(',', '.')), bis = `${m[4]}-${m[3].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  return { prozent, bis, cent: Math.round(eingangBrutto(e) * prozent / 100) };
+}
 /** Karte einer Eingangsrechnung in der Liste. */
 function eingangKarte(e) {
   const [l, farbe] = e.status === 'BEZAHLT' ? ['Bezahlt', 'gruen'] : eingangFaellig(e) ? ['Fällig', 'rot'] : ['Offen', 'blau'];
   return `<button class="karte klickbar" data-eingang="${e.id}"><div class="zeile eng"><span class="titel fuell">${esc(e.lieferant || '–')}${e.nummer ? ' · ' + esc(e.nummer) : ''}</span><span class="marke ${farbe}">${l}</span></div>
     <div class="zeile eng"><span class="leise fuell">${esc(EINGANG_KATEGORIE[e.kategorie] || 'Sonstiges')} · ${e.art === 'GUTSCHRIFT' ? 'Gutschrift' : 'Rechnung'} vom ${datumText(e.datum)}${e.status !== 'BEZAHLT' && e.faelligAm ? ' · fällig ' + datumText(e.faelligAm) : ''}${e.eRechnung ? ' · E-Rechnung' : ''}</span>
-      <b>${e.art === 'GUTSCHRIFT' ? '− ' : ''}${geld(eingangBrutto(e))}</b></div></button>`;
+      <b>${e.art === 'GUTSCHRIFT' ? '− ' : ''}${geld(eingangBrutto(e))}</b></div>${(k => (k && k.bis >= heute() ? `<div class="leise" style="color:var(--txt-gruen)">Skonto ${String(k.prozent).replace('.', ',')} % bis ${datumText(k.bis)}: ${geld(k.cent)} sparen – zahlen ${geld(eingangBrutto(e) - k.cent)}</div>` : ''))(skontoVon(e))}</button>`;
 }
 /** Eingangsrechnung erfassen oder bearbeiten: von Hand, aus PDF/Foto oder aus einer E-Rechnung (füllt alles aus). */
 function eingangDialog(x) {
@@ -4099,7 +4409,7 @@ function eingangDialog(x) {
     <div class="zeile"><label class="feld fuell">Status<select name="status"><option value="OFFEN">offen</option><option value="BEZAHLT" ${e.status === 'BEZAHLT' ? 'selected' : ''}>bezahlt</option></select></label>
       <label class="feld fuell">Bezahlt am<input type="date" name="bezahltAm" value="${esc(e.bezahltAm || '')}"></label></div>
     <label class="feld">IBAN des Lieferanten<input name="iban" value="${esc(e.iban || '')}"></label>
-    <label class="feld">Notiz<input name="notiz" value="${esc(e.notiz || '')}"></label>
+    <label class="feld">Notiz<input name="notiz" value="${esc(e.notiz || '')}" placeholder="z. B. Skonto 2 % bis 10.12.2026"></label>
     <div class="dialog-knoepfe"><span class="fuell"></span><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Speichern</button>
       ${neu ? '' : '<button type="button" class="knopf text gefahr" id="eingang-loeschen">Löschen</button>'}</div></form>`);
   const form = $('#eingang-form');
@@ -4575,6 +4885,83 @@ async function belegPdf(b) {
   return window.desktop.pdf(belegHtml(b));
 }
 /** Druckt HTML über einen unsichtbaren Rahmen – kein neues Fenster, das ein Popup-Blocker (oder die Windows-App) sperren könnte. */
+// ---------- QR-Code (für Aufkleber am Fahrzeug) ----------
+/** QR-Code (Byte-Modus, Fehlerkorrektur M, Version 1–10) als Matrix aus 0/1 – ohne fremde Bibliothek. maske: nur für Tests fest. */
+function qrMatrix(text, maske = -1) {
+  const daten = [...new TextEncoder().encode(text)];
+  const T = [null, [10, 1, 16, 0, 0], [16, 1, 28, 0, 0], [26, 1, 44, 0, 0], [18, 2, 32, 0, 0], [24, 2, 43, 0, 0], [16, 4, 27, 0, 0], [18, 4, 31, 0, 0], [22, 2, 38, 2, 39], [22, 3, 36, 2, 37], [26, 4, 43, 1, 44]];
+  const AL = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+  let v = 1; while (v <= 10 && 4 + (v < 10 ? 8 : 16) + daten.length * 8 > (T[v][1] * T[v][2] + T[v][3] * T[v][4]) * 8) v++;
+  if (v > 10) throw new Error('Text zu lang für den QR-Code');
+  const [ec, b1, d1, b2, d2] = T[v], kap = b1 * d1 + b2 * d2, bits = [], put = (x, l) => { for (let i = l - 1; i >= 0; i--) bits.push((x >>> i) & 1); };
+  put(4, 4); put(daten.length, v < 10 ? 8 : 16); daten.forEach(b => put(b, 8)); put(0, Math.min(4, kap * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (let p = 0xEC; cw.length < kap; p ^= 0xEC ^ 0x11) cw.push(p);
+  // Reed-Solomon über GF(256), Polynom 0x11D
+  const EXP = [], LOG = []; for (let i = 0, x = 1; i < 255; i++) { EXP[i] = EXP[i + 255] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11D; }
+  const mul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+  let gen = [1]; for (let i = 0; i < ec; i++) { const g = new Array(gen.length + 1).fill(0); gen.forEach((x, j) => { g[j] ^= x; g[j + 1] ^= mul(x, EXP[i]); }); gen = g; }
+  const rs = d => { const r = new Array(ec).fill(0); for (const x of d) { const f = x ^ r.shift(); r.push(0); for (let j = 0; j < ec; j++) r[j] ^= mul(gen[j + 1], f); } return r; };
+  const bl = []; for (let i = 0, o = 0; i < b1 + b2; i++) { const l = i < b1 ? d1 : d2, d = cw.slice(o, o += l); bl.push([d, rs(d)]); }
+  const alle = []; for (let i = 0; i < Math.max(d1, d2); i++) for (const [d] of bl) if (i < d.length) alle.push(d[i]);
+  for (let i = 0; i < ec; i++) for (const [, e] of bl) alle.push(e[i]);
+  // Matrix mit Funktionsmustern
+  const n = 17 + 4 * v, m = Array.from({ length: n }, () => new Array(n).fill(0)), fn = Array.from({ length: n }, () => new Array(n).fill(false));
+  const set = (x, y, b) => { m[y][x] = b ? 1 : 0; fn[y][x] = true; };
+  for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]]) for (let dy = -1; dy <= 7; dy++) for (let dx = -1; dx <= 7; dx++) {
+    const x = fx + dx, y = fy + dy, d = Math.max(Math.abs(dx - 3), Math.abs(dy - 3)); if (x >= 0 && y >= 0 && x < n && y < n) set(x, y, d !== 2 && d !== 4); }
+  for (let i = 8; i < n - 8; i++) { set(i, 6, i % 2 === 0); set(6, i, i % 2 === 0); }
+  const al = AL[v], letzte = al[al.length - 1];
+  for (const cx of al) for (const cy of al) { if ((cx === 6 && cy === 6) || (cx === 6 && cy === letzte) || (cx === letzte && cy === 6)) continue;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }
+  const format = mk => { let r = mk; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const f = ((mk << 10) | r) ^ 0x5412, g = i => (f >>> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, n - 15 + i, g(i)); set(8, n - 8, 1); };
+  format(0);
+  if (v >= 7) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (v << 12) | r;
+    for (let i = 0; i < 18; i++) { const a = n - 11 + (i % 3), c = Math.floor(i / 3); set(a, c, (b >>> i) & 1); set(c, a, (b >>> i) & 1); } }
+  for (let rechts = n - 1, i = 0; rechts >= 1; rechts -= 2) { if (rechts === 6) rechts = 5;
+    for (let s = 0; s < n; s++) for (let j = 0; j < 2; j++) { const x = rechts - j, y = ((rechts + 1) & 2) === 0 ? n - 1 - s : s;
+      if (!fn[y][x] && i < alle.length * 8) { m[y][x] = (alle[i >>> 3] >>> (7 - (i & 7))) & 1; i++; } } }
+  const MASKEN = [(x, y) => (x + y) % 2, (x, y) => y % 2, (x, y) => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2,
+    (x, y) => (x * y) % 2 + (x * y) % 3, (x, y) => ((x * y) % 2 + (x * y) % 3) % 2, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2];
+  const maskieren = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fn[y][x] && MASKEN[k](x, y) === 0) m[y][x] ^= 1; };
+  const strafe = () => { let p = 0; const q = (a, b, k) => (k ? m[b][a] : m[a][b]);
+    for (let k = 0; k < 2; k++) for (let a = 0; a < n; a++) for (let b = 0, lauf = 0, vor = -1; b <= n; b++) { const c = b < n ? q(a, b, k) : -1; if (c === vor) lauf++; else { if (lauf >= 5) p += lauf - 2; lauf = 1; vor = c; } }
+    for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+    for (const mu of [[1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1]]) for (let a = 0; a < n; a++) for (let b = 0; b + 11 <= n; b++) { if (mu.every((w, i) => m[a][b + i] === w)) p += 40; if (mu.every((w, i) => m[b + i][a] === w)) p += 40; }
+    const dunkel = m.reduce((s, z) => s + z.reduce((t, w) => t + w, 0), 0); return p + 10 * Math.floor(Math.abs(dunkel * 20 - n * n * 10) / (n * n)); };
+  let beste = maske;
+  if (beste < 0) { let min = Infinity; for (let k = 0; k < 8; k++) { maskieren(k); format(k); const p = strafe(); if (p < min) { min = p; beste = k; } maskieren(k); } }
+  maskieren(beste); format(beste);
+  return m;
+}
+/** QR-Code als SVG (mit Ruhezone). */
+function qrSvg(text, groesse = 160) {
+  const m = qrMatrix(text), n = m.length; let d = '';
+  m.forEach((z, y) => z.forEach((w, x) => { if (w) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 8} ${n + 8}" width="${groesse}" height="${groesse}" shape-rendering="crispEdges" role="img" aria-label="QR-Code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/** QR-Aufkleber fürs Fahrzeug: Scannen öffnet Tanken, Schaden melden, km-Stand und die Fahrzeugakte. */
+function fahrzeugQr(z) {
+  const link = `${appAdresse()}#/fahrzeug/${z.id}/qr`, svg = qrSvg(link, 220);
+  dialog(`<div><h2>🏷 QR-Aufkleber ${esc(z.kennzeichen)}</h2><p class="leise">Ins Fahrzeug kleben. Wer ihn mit dem Handy scannt und in der App angemeldet ist, kann sofort tanken, einen Schaden melden oder den km-Stand eintragen.</p>
+    <div style="display:grid;place-items:center;margin:12px 0">${svg}</div><p class="leise" style="word-break:break-all">${esc(link)}</p>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button><button type="button" class="knopf voll" id="qr-druck">🖨 Drucken</button></div></div>`);
+  $('#qr-druck').onclick = () => druckeHtml(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>QR ${esc(z.kennzeichen)}</title><style>@page{size:A4;margin:15mm}body{font:12pt Arial,sans-serif}
+    .etikett{display:inline-block;width:80mm;margin:0 6mm 8mm 0;padding:5mm;border:1px dashed #999;text-align:center;break-inside:avoid}.etikett b{display:block;font-size:20pt;margin-top:2mm}</style></head><body>
+    ${Array.from({ length: 6 }, () => `<div class="etikett">${qrSvg(link, 260).replace('width="260" height="260"', 'style="width:60mm;height:60mm"')}<b>${esc(z.kennzeichen)}</b><span>Scannen: Tanken · Schaden · km-Stand</span></div>`).join('')}</body></html>`);
+}
+/** Gescannter Aufkleber (#/fahrzeug/<id>/qr): die passenden Aktionen anbieten. */
+function qrAufruf() {
+  const m = /^#\/fahrzeug\/([^/]+)\/qr$/.exec(location.hash); if (!m) return;
+  const z = S.fahrzeuge[m[1]]; history.replaceState(null, '', rolle() === 'FAHRER' || !z ? '#/' : `#/fahrzeug/${m[1]}`); zeichne();
+  if (!z || z.geloescht) { toast('Dieses Fahrzeug gibt es in der App nicht (mehr).'); return; }
+  aktionsblatt(z.kennzeichen, T('Was möchtest du eintragen?'), [[`⛽ ${T('Tanken')}`, '', () => fahrzeugEintragDialog(z, null, 'TANKEN')], [`⚠ ${T('Schaden melden')}`, '', () => fahrzeugEintragDialog(z, null, 'SCHADEN')],
+    [`📍 ${T('km-Stand')}`, '', () => fahrzeugEintragDialog(z, null, 'KM')]]);
+}
+addEventListener('hashchange', qrAufruf);
 function druckeHtml(html) {
   // Android: Druckdialog des Geräts (eine WebView kann nicht selbst drucken)
   if (window.desktop && window.desktop.drucke) { window.desktop.drucke(html).catch(e => toast('Drucken nicht möglich: ' + e.message)); return; }
@@ -4588,6 +4975,111 @@ function druckeHtml(html) {
 }
 /** Beleg drucken. */
 function belegDrucken(b) { druckeHtml(belegHtml(b)); }
+
+// ---------- Dauerrechnungen: Rechnung mit „Wiederholung: monatlich“ in der Notiz; Folgerechnungen tragen „Aus Dauerrechnung <Nr>“ ----------
+const DAUER = { monatlich: 1, vierteljährlich: 3, halbjährlich: 6, jährlich: 12 };
+const dauerIntervall = b => { const m = /Wiederholung:\s*(monatlich|vierteljährlich|halbjährlich|jährlich)/i.exec(b.notiz || ''); return m ? DAUER[m[1].toLowerCase()] : 0; };
+const plusMonat = (tag, n) => { const d = alsTag(tag), z = new Date(d.getFullYear(), d.getMonth() + n, 1); z.setDate(Math.min(d.getDate(), new Date(z.getFullYear(), z.getMonth() + 1, 0).getDate())); return isoTag(z); };
+/** Fällige Dauerrechnungen: [{ v: Vorlage, am: Datum der nächsten Rechnung }]. */
+function dauerFaellig() {
+  return alle('belege').filter(b => b.art === 'RECHNUNG' && b.status !== 'STORNIERT' && dauerIntervall(b)).map(v => {
+    const letzte = [v, ...alle('belege').filter(x => x.status !== 'STORNIERT' && (x.notiz || '').includes(`Aus Dauerrechnung ${v.nummer}`))].map(x => x.datum).sort().pop();
+    return { v, am: plusMonat(letzte, dauerIntervall(v)) };
+  }).filter(x => x.am <= heute());
+}
+/** Fällige Dauerrechnungen als Entwürfe anlegen (holt verpasste Zeiträume nach). @return Anzahl */
+function dauerErzeugen() {
+  let n = 0;
+  for (let l = dauerFaellig(); l.length && n < 60; l = dauerFaellig())
+    for (const { v, am } of l) { BelegAktionen.neu('RECHNUNG', v.firmaId, { positionen: v.positionen, mwstProzent: v.mwstProzent, unterzeichner: v.unterzeichner || '', einleitung: v.einleitung, schluss: v.schluss, bestellnummer: v.bestellnummer || '', datum: am, faelligAm: plusTage(am, zahlungsziel(S.auftraggeber[v.firmaId])), notiz: `Aus Dauerrechnung ${v.nummer}` }); n++; }
+  return n;
+}
+/** Kundenwert (ABC nach Netto-Umsatz der letzten 12 Monate): { firmaId: { umsatz, klasse } }; A = die Kunden mit 80 % des Umsatzes. */
+function kundenwerte() {
+  const ab = plusTage(heute(), -365), u = {};
+  for (const b of alle('belege')) if (String(b.datum) >= ab) { const n = umsatzNetto(b); if (n) u[b.firmaId] = (u[b.firmaId] || 0) + n; }
+  const l = Object.entries(u).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), ges = l.reduce((n, [, v]) => n + v, 0), o = {};
+  let kum = 0; for (const [id, v] of l) { o[id] = { umsatz: v, klasse: kum / ges < 0.8 ? 'A' : kum / ges < 0.95 ? 'B' : 'C' }; kum += v; }
+  return o;
+}
+/** Kontoauszug (offene Posten) einer Firma als Brief drucken. */
+function kontoauszugDrucken(firmaId) {
+  const f = S.auftraggeber[firmaId], l = alle('belege').filter(b => b.firmaId === firmaId && istRechnungOffen(b)).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+  const adr = vonFirma('adressen', firmaId)[0], summe = l.reduce((n, b) => n + offenCent(b), 0);
+  druckeHtml(briefHtml({ an: [firmaName(f), adr && adr.strasse, adr && [adr.plz, adr.ort].filter(Boolean).join(' ')], betreff: `Kontoauszug – offene Posten zum ${datumText(heute())}`,
+    text: `nachfolgend erhalten Sie die Aufstellung Ihrer offenen Posten bei uns:\n\n${l.map(b => `Rechnung ${b.nummer} vom ${datumText(b.datum)}, fällig ${datumText(b.faelligAm)}: ${geld(offenCent(b))}${istUeberfaellig(b) ? ' (überfällig)' : ''}`).join('\n')}\n\nSumme offen: ${geld(summe)}\n\nBitte gleichen Sie fällige Beträge aus. Haben sich Zahlungen überschnitten, ist dieses Schreiben gegenstandslos.` }));
+}
+document.addEventListener('click', e => { const k = e.target.closest('[data-kontoauszug]'); if (k) kontoauszugDrucken(k.dataset.kontoauszug); });
+
+// ---------- Kontoauszug der Bank (CSV) mit offenen Rechnungen abgleichen ----------
+/** CSV mit ; oder , und Anführungszeichen in Zeilen zerlegen. */
+function csvZeilenLesen(text) {
+  const kopf = text.split(/\r?\n/).find(z => z.trim()) || '', trenner = (kopf.match(/;/g) || []).length >= (kopf.match(/,/g) || []).length ? ';' : ',';
+  const zeilen = []; let z = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true; else if (c === trenner) { z.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; z.push(f); if (z.some(x => x.trim())) zeilen.push(z); z = []; f = ''; }
+    else f += c;
+  }
+  z.push(f); if (z.some(x => x.trim())) zeilen.push(z);
+  return zeilen;
+}
+/** Bankumsätze aus CSV: [{ datum, cent, text }] – erkennt die Spalten am Kopf (Buchungstag, Betrag, Verwendungszweck, Name). */
+function bankUmsaetze(text) {
+  const z = csvZeilenLesen(text), k = z.findIndex(r => r.some(x => /betrag|umsatz|amount/i.test(x)) && r.some(x => /datum|buchung|valuta|date/i.test(x)));
+  if (k < 0) return [];
+  const kopf = z[k].map(x => x.toLowerCase()), spalte = re => kopf.findIndex(x => re.test(x));
+  const d = spalte(/buchungstag|buchungsdatum|^datum|date/) >= 0 ? spalte(/buchungstag|buchungsdatum|^datum|date/) : spalte(/datum|valuta/), b = spalte(/betrag|umsatz|amount/);
+  const txt = kopf.map((x, i) => (/verwendung|zweck|buchungstext|beschreibung|empf|auftraggeber|name|zahlungspflicht|beguenst|begünst/.test(x) ? i : -1)).filter(i => i >= 0);
+  return z.slice(k + 1).map(r => {
+    const roh = String(r[b] || '').replace(/[^\d,.-]/g, ''), cent = Math.round(Number(/,\d{1,2}$/.test(roh) ? roh.replace(/\./g, '').replace(',', '.') : roh.replace(/,/g, '')) * 100);
+    const dm = /(\d{1,2})\.(\d{1,2})\.(\d{2,4})/.exec(r[d] || ''), iso = /(\d{4})-(\d{2})-(\d{2})/.exec(r[d] || '');
+    const datum = iso ? iso[0] : dm ? `${dm[3].length === 2 ? '20' + dm[3] : dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}` : heute();
+    return { datum, cent, text: txt.map(i => r[i] || '').join(' ').replace(/\s+/g, ' ').trim() };
+  }).filter(u => u.cent);
+}
+/** Zu jedem Umsatz den passenden offenen Beleg suchen: Rechnungsnummer im Verwendungszweck, sonst eindeutiger Betrag. */
+function bankZuordnen(umsaetze) {
+  const norm = x => String(x || '').toLowerCase().replace(/[\s\-_/]/g, ''), vergeben = new Set();
+  const offen = alle('belege').filter(istRechnungOffen), eingaenge = alle('eingangsrechnungen').filter(e => e.status !== 'BEZAHLT' && e.art !== 'GUTSCHRIFT');
+  return umsaetze.map(u => {
+    const t = norm(u.text), pool = u.cent > 0 ? offen.map(b => ({ b, art: 'beleg', nr: b.nummer, betrag: offenCent(b) })) : eingaenge.map(e => ({ b: e, art: 'eingang', nr: e.nummer, betrag: eingangBrutto(e) }));
+    const frei = pool.filter(x => !vergeben.has(x.b.id)), nachNr = frei.filter(x => norm(x.nr).length >= 3 && t.includes(norm(x.nr))), nachBetrag = frei.filter(x => x.betrag === Math.abs(u.cent));
+    const treffer = nachNr.length === 1 ? nachNr[0] : nachBetrag.length === 1 ? nachBetrag[0] : null;
+    if (treffer) vergeben.add(treffer.b.id);
+    return { u, treffer, sicher: !!treffer && nachNr.length === 1 };
+  });
+}
+function bankAbgleichDialog(text) {
+  const l = bankZuordnen(bankUmsaetze(text)), mit = l.filter(x => x.treffer);
+  if (!l.length) { toast('In der Datei wurden keine Umsätze erkannt (Spalten Datum und Betrag nötig).', 6000); return; }
+  dialog(`<form method="dialog" id="bank-form"><h2>🏦 Kontoauszug abgleichen</h2><p class="leise">${l.length} Umsätze gelesen, ${mit.length} passen zu offenen Rechnungen. Haken prüfen und übernehmen.</p>
+    <div class="liste">${mit.map((x, i) => `<label class="zeile eng" style="padding:6px 0;border-bottom:.5px solid var(--linie)"><input type="checkbox" name="z" value="${l.indexOf(x)}" ${x.sicher ? 'checked' : ''}>
+      <span class="fuell"><b>${esc(datumText(x.u.datum))} · ${geld(x.u.cent)}</b> → ${x.treffer.art === 'beleg' ? `Rechnung ${esc(x.treffer.nr)} · ${esc(firmaName(S.auftraggeber[x.treffer.b.firmaId] || {}))}` : `Eingangsrechnung ${esc(x.treffer.b.lieferant)} ${esc(x.treffer.nr || '')}`}${x.sicher ? '' : ' <span class="marke gelb">nur Betrag gleich</span>'}<br><span class="leise">${esc(x.u.text.slice(0, 120))}</span></span></label>`).join('') || '<p class="leise">Keine Zuordnung gefunden.</p>'}</div>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button>${mit.length ? '<button class="knopf voll">Zahlungen übernehmen</button>' : ''}</div></form>`);
+  $('#bank-form').onsubmit = ev => {
+    ev.preventDefault(); let n = 0;
+    for (const i of new FormData(ev.target).getAll('z').map(Number)) {
+      const { u, treffer } = l[i];
+      if (treffer.art === 'beleg') BelegAktionen.zahlung(S.belege[treffer.b.id], Math.min(u.cent, offenCent(S.belege[treffer.b.id])), u.datum);
+      else merke('eingangsrechnungen', { ...S.eingangsrechnungen[treffer.b.id], status: 'BEZAHLT', bezahltAm: u.datum, geaendertAm: jetztIso() });
+      n++;
+    }
+    $('#dialog').close(); nachAenderung(); toast(`${n} Zahlung(en) übernommen`);
+  };
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-bank-csv]')) $('#bank-datei').click();
+  if (e.target.closest('[data-dauer-erzeugen]')) { const n = dauerErzeugen(); nachAenderung(); toast(`${n} Rechnungsentwürfe aus Dauerrechnungen angelegt – bitte prüfen und senden`, 6000); }
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'bank-datei' || !e.target.files[0]) return;
+  const roh = new Uint8Array(await e.target.files[0].arrayBuffer()); e.target.value = '';
+  let text = new TextDecoder('utf-8').decode(roh); if (text.includes('\uFFFD')) text = new TextDecoder('windows-1252').decode(roh); // viele Banken liefern ANSI
+  bankAbgleichDialog(text);
+});
 
 // ---------- Übersicht und Finanzen (Liste) ----------
 function finanzKennzahlen() {
@@ -4628,7 +5120,7 @@ function zeichneFinanzen(r) {
     .sort((a, b) => Number(eingangFaellig(b)) - Number(eingangFaellig(a)) || String(b.datum).localeCompare(String(a.datum)));
   const faelligeEingaenge = alle('eingangsrechnungen').filter(eingangFaellig).length;
   return seitenkopf('Finanzen', '<button class="knopf voll" data-neuer-beleg="RECHNUNG">＋ Rechnung</button>', `<button class="knopf" data-neuer-beleg="ANGEBOT">＋ Angebot</button>
-      <button class="knopf" data-monatsabrechnung>🧾 Monatsabrechnung</button><button class="knopf" data-rechnung-touren="">Rechnung aus Touren</button><button class="knopf" data-externe-rechnung>＋ Externe Rechnung / Gutschrift</button><button class="knopf" data-neue-eingangsrechnung>＋ Eingangsrechnung</button>${window.desktop && window.desktop.scan ? '<button class="knopf" data-rechnungen-scannen>🖨 Rechnungen scannen</button>' : ''}<button class="knopf" data-tankbelege>⛽ Tankbelege</button><button class="knopf" data-erechnung-oeffnen>📥 E-Rechnung öffnen</button><input type="file" id="er-datei" accept=".xml,.pdf,application/xml,text/xml,application/pdf" hidden><button class="knopf" data-kalkulator>🧮 Kalkulator</button><button class="knopf" data-belege-csv>CSV</button>
+      <button class="knopf" data-monatsabrechnung>🧾 Monatsabrechnung</button><button class="knopf" data-rechnung-touren="">Rechnung aus Touren</button><button class="knopf" data-externe-rechnung>＋ Externe Rechnung / Gutschrift</button><button class="knopf" data-neue-eingangsrechnung>＋ Eingangsrechnung</button>${window.desktop && window.desktop.scan ? '<button class="knopf" data-rechnungen-scannen>🖨 Rechnungen scannen</button>' : ''}<button class="knopf" data-tankbelege>⛽ Tankbelege</button><button class="knopf" data-bank-csv>🏦 Kontoauszug abgleichen</button><input type="file" id="bank-datei" accept=".csv,text/csv,text/plain" hidden>${dauerFaellig().length ? `<button class="knopf tonal" data-dauer-erzeugen>🔁 ${dauerFaellig().length} Dauerrechnung(en) fällig</button>` : ''}<button class="knopf" data-erechnung-oeffnen>📥 E-Rechnung öffnen</button><input type="file" id="er-datei" accept=".xml,.pdf,application/xml,text/xml,application/pdf" hidden><button class="knopf" data-kalkulator>🧮 Kalkulator</button><button class="knopf" data-belege-csv>CSV</button>
       <button class="knopf" data-buchhaltung>📒 Buchhaltung (CSV)</button>`) + liquiditaetHtml() + `<div class="kennzahlen" style="grid-template-columns:1fr 1fr">
       <button class="kennzahl" data-beleg-filter="OFFEN"><b>${geld(k.offen)}</b><span>Offen (${k.offenAnzahl} Rechnungen)</span></button>
       <button class="kennzahl ${k.ueberfaelligAnzahl ? 'rot' : ''}" data-beleg-filter="UEBERFAELLIG"><b>${geld(k.ueberfaellig)}</b><span>Überfällig (${k.ueberfaelligAnzahl})</span></button>
@@ -4662,6 +5154,7 @@ function zeichneBeleg(id) {
         ${b.art === 'ANGEBOT' && !['ANGENOMMEN', 'ABGELEHNT'].includes(b.status) ? '<button class="knopf" data-beleg-akt="zurechnung">In Rechnung umwandeln</button><button class="knopf" data-beleg-akt="abgelehnt">Abgelehnt</button>' : ''}
         ${b.status === 'ENTWURF' ? '<button class="knopf" data-beleg-akt="festschreiben" title="Nur wenn der Beleg ohne E-Mail rausging, z. B. per Post – per E-Mail wird er beim Senden automatisch versendet">Als versendet markieren (Post)</button>' : ''}
         ${rechnung && b.status !== 'ENTWURF' ? '<button class="knopf" data-beleg-akt="korrigieren">✎ Korrigieren</button>' : ''}
+        ${rechnung && b.status !== 'STORNIERT' && !/Aus Dauerrechnung/.test(b.notiz || '') ? `<button class="knopf" data-beleg-akt="wiederholen">🔁 ${dauerIntervall(b) ? 'Wiederholung: ' + esc(Object.keys(DAUER).find(k => DAUER[k] === dauerIntervall(b))) : 'Regelmäßig wiederholen …'}</button>` : ''}
         ${!rechnung && b.status !== 'ENTWURF' ? '<button class="knopf" data-beleg-akt="berichtigen">✎ Status berichtigen</button>' : ''}
         ${rechnung && b.status !== 'STORNIERT' ? '<button class="knopf text gefahr" data-beleg-akt="storno">Stornieren</button>' : ''}
         ${b.status === 'ENTWURF' || stornoLoeschbar(b) ? '<button class="knopf text gefahr" data-beleg-akt="loeschen">Löschen</button>' : ''}</div></div>
@@ -4849,6 +5342,11 @@ $('#detail').addEventListener('click', async e => {
     case 'korrigieren': rechnungKorrigierenDialog(aktuell); break;
     case 'berichtigen': belegBerichtigenDialog(aktuell); break;
     case 'zurechnung': gehe('#/beleg/' + BelegAktionen.zuRechnung(aktuell)); break;
+    case 'wiederholen': {
+      const setze = k => BelegAktionen.speichern({ ...aktuell, notiz: [String(aktuell.notiz || '').replace(/\n?Wiederholung:\s*\S+/i, '').trim(), k && 'Wiederholung: ' + k].filter(Boolean).join('\n') });
+      aktionsblatt('Rechnung wiederholen', 'Die nächste Rechnung entsteht als Entwurf, wenn sie fällig ist (Knopf in Finanzen).', [...Object.keys(DAUER).map(k => [k[0].toUpperCase() + k.slice(1), '', () => setze(k)]), ['Nicht wiederholen', '', () => setze('')]]);
+      break;
+    }
     case 'abgelehnt': BelegAktionen.speichern({ ...aktuell, status: 'ABGELEHNT' }); break;
     case 'festschreiben': BelegAktionen.speichern({ ...aktuell, status: 'OFFEN' }); versandVermerken(aktuell, 'ohne E-Mail, z. B. per Post'); break;
     case 'ausgezahlt': BelegAktionen.speichern({ ...aktuell, status: 'BEZAHLT', bezahltAm: heute(), bezahltCent: belegSummen(aktuell).brutto }); break;
@@ -5016,6 +5514,16 @@ function maAuswertung(m, von, bis) {
     kostenProTag: tage.size && kosten ? Math.round(kosten / tage.size) : null,
     schaeden: schaedenVon(m).filter(f => (f.schadensdatum || f.meldedatum || '') >= von && (f.schadensdatum || f.meldedatum || '') <= bis) };
 }
+/** Einarbeitung: [Aufgabe, fällig nach Tagen] – wird als Aufgabenliste am Mitarbeiter angelegt. */
+const EINARBEITUNG = [['Arbeitsvertrag unterschreiben lassen', 0], ['Führerschein, Fahrerkarte und Ausweis kopieren (Personalakte)', 0], ['Anmeldung beim Lohnbüro / Sozialversicherung', 0],
+  ['Arbeitskleidung, Schlüssel und Tankkarte ausgeben', 0], ['App-Zugang einrichten und Fahrer-Modus zeigen', 1], ['Unterweisung: Arbeitsschutz, Ladungssicherung, Abfahrtskontrolle', 2],
+  ['Erste Touren mit erfahrenem Kollegen einplanen', 3], ['Feedbackgespräch nach 4 Wochen', 28], ['Ende der Probezeit prüfen', 170]];
+function einarbeitungAnlegen(m) {
+  if (alle('aufgabenIntern').some(a => a.bezugId === m.id && /^Einarbeitung:/.test(a.titel || ''))) { toast('Die Einarbeitung ist schon angelegt – siehe Aufgaben.'); return; }
+  const start = m.eintritt && m.eintritt > heute() ? m.eintritt : heute();
+  for (const [titel, tage] of EINARBEITUNG) AufgabeAktionen.speichern({ titel: `Einarbeitung: ${titel} (${m.name})`, faelligAm: plusTage(start, tage), prioritaet: tage ? 'NORMAL' : 'HOCH', bezugArt: 'mitarbeiter', bezugId: m.id });
+  toast(`${EINARBEITUNG.length} Aufgaben zur Einarbeitung angelegt`);
+}
 /** Urlaubskonto eines Jahres: Anspruch (inkl. Rest aus dem Vorjahr), genommen, geplant, Rest. */
 function urlaubskonto(m, jahr = heute().slice(0, 4)) {
   const von = jahr + '-01-01', bis = jahr + '-12-31', t = heute();
@@ -5150,7 +5658,7 @@ function zeichneMitarbeiter(id) {
         <button class="knopf tonal" data-ma="whatsapp" ${m.telefon ? '' : 'disabled'}>💬 WhatsApp</button>
         <button class="knopf tonal" data-ma="email" ${m.email ? '' : 'disabled'}>✉ E-Mail</button></div>
       <div class="zeile" style="margin-top:8px"><button class="knopf voll" data-ma="abwesenheit">＋ Abwesenheit</button><button class="knopf" data-ma="eintrag">＋ Personalakte</button>
-        <button class="knopf" data-ma="zeit">＋ Arbeitszeit</button><button class="knopf" data-brief="BESCHAEFTIGUNG">✉ Brief</button>${mitCloud() && rolle() === 'ADMIN' && PIN ? '<button class="knopf" data-ma="login">👤 Login</button>' : ''}<button class="knopf" data-neue-aufgabe data-bezug-art="mitarbeiter" data-bezug-id="${m.id}">＋ Aufgabe</button></div>
+        <button class="knopf" data-ma="zeit">＋ Arbeitszeit</button><button class="knopf" data-brief="BESCHAEFTIGUNG">✉ Brief</button><button class="knopf" data-brief="FRISTEN">✉ Fristenbrief</button><button class="knopf" data-ma="einarbeitung">🎓 Einarbeitung</button>${mitCloud() && rolle() === 'ADMIN' && PIN ? '<button class="knopf" data-ma="login">👤 Login</button>' : ''}<button class="knopf" data-neue-aufgabe data-bezug-art="mitarbeiter" data-bezug-id="${m.id}">＋ Aufgabe</button></div>
     </div>
     <div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">Auswertung · ${esc(zr.text)}</h3></div>
       <div class="chips" style="margin:8px 0">${Object.entries(ZEITRAEUME).map(([k, l]) => `<button class="chip" data-ma-zeitraum="${k}" aria-pressed="${(ANSICHT.maZeitraum || 'MONAT') === k}">${l}</button>`).join('')}</div>
@@ -5164,7 +5672,7 @@ function zeichneMitarbeiter(id) {
         ['Schadensfälle', a.schaeden.length ? String(a.schaeden.length) + (a.touren ? ` (${(a.schaeden.length / a.touren * 100).toFixed(1).replace('.', ',')} je 100 Touren)` : '') : ''],
         ['Deckungsbeitrag', (() => { const l = einsaetzeVon(m.id, zr.von, zr.bis).filter(tourGefahren); if (!l.length) return ''; const db = l.reduce((n, t) => n + tourRechnung(t).db / Math.max(1, teamVon(t).length), 0); return `${geld(Math.round(db))} (Anteil an den Touren) · ${geld(Math.round(db / Math.max(1, a.tage)))} je Arbeitstag`; })()]])}</div>
     ${(() => { const mon = zr.von.slice(0, 7), z = zeitMonat(m, heute().slice(0, 7)); return `<div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">Arbeitszeit ${esc(ZEIT_DIMS.monat[2](heute().slice(0, 7)))}</h3>
-      <button class="knopf text" data-ma="zeiten">Zeiterfassung →</button></div><p>${stdText(z.summe)} an ${z.arbeitstage} Tagen${z.soll != null ? ` · Soll ${stdText(z.soll)} · Saldo ${stdText(z.ueber)}` : ''}</p>
+      <button class="knopf text" data-ma="zeiten">Zeiterfassung →</button></div><p>${stdText(z.summe)} an ${z.arbeitstage} Tagen${z.soll != null ? ` · Soll ${stdText(z.soll)} · Saldo ${stdText(z.ueber)}` : ''}${(k => (k != null ? ` · <span class="${k > 2400 ? 'marke gelb' : ''}">Überstundenkonto ${stdText(k)}</span>` : ''))(ueberstundenKonto(m))}</p>
       ${z.verstoesse ? `<p class="fehlertext" role="alert">${z.verstoesse} Verstöße gegen das Arbeitszeitgesetz</p>` : ''}${z.entwuerfe ? `<p class="leise">${z.entwuerfe} Entwürfe noch nicht bestätigt</p>` : ''}${z.ohneZeit ? `<p class="leise">${z.ohneZeit} Einsatztage ohne erfasste Zeit</p>` : ''}</div>`; })()}
     ${m.fahrerkarteNr || tachotageVon(m.id).length ? `<div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">💳 Fahrerkarte · ${esc(zr.text)}</h3>
       <button class="knopf text" data-ma="tacho">Einlesen</button><button class="knopf text" data-ma="tacho-xlsx">⤓ Excel</button></div>
@@ -5645,7 +6153,7 @@ $('#detail').addEventListener('click', e => {
     'tacho-xlsx': () => { const mo = (ANSICHT.maMonat || heute().slice(0, 7)), b = tachoXlsx([m], mo); if (b) ladeBlobHerunter(`Fahrerkarte_${m.name.replace(/\s+/g, '_')}_${mo}.xlsx`, b); else toast('Keine Fahrerkarten-Daten in diesem Monat'); },
     anrufen: () => oeffne('tel:' + m.telefon.replace(/[^\d+]/g, '')), whatsapp: () => whatsapp(m.telefon, `Hallo ${m.name.split(' ')[0]}, `),
     email: () => (MAIL.konto ? mailAnFirma({ an: m.email }) : oeffne('mailto:' + m.email)),
-    zusammen: () => maZusammenDialog(m),
+    zusammen: () => maZusammenDialog(m), einarbeitung: () => einarbeitungAnlegen(m),
     loeschen: () => bestaetige('Mitarbeiter löschen?', `${m.name} wird mit Abwesenheiten, Personalakte und Dokumenten gelöscht. In Touren bleibt die Kennung ohne Namen stehen. Ist die Person nur ausgeschieden, besser „inaktiv“ setzen.`, 'Löschen', () => { PersonalAktionen.loeschen(m); gehe('#/'); }) })[akt.dataset.ma]();
 });
 /** Kleiner Dialog: Monat wählen, dann `dann(monat)`. */
@@ -5914,9 +6422,9 @@ function zeichneTouren() {
       <button class="knopf" data-tp="uebernehmen">⧉ Übernehmen …</button><button class="knopf" data-rollkarte>📄 Rollkarte (PDF)</button><button class="knopf" data-tp="drucken">🖨 Drucken</button><button class="knopf" data-tp="fahrer-pdf">📱 Für Fahrer</button>
       <button class="knopf" data-tp="alle-senden">💬 An alle</button><button class="knopf" data-tp="begleitscheine">📄 Begleitscheine</button><button class="knopf" data-tp="berichte">📊 Berichte</button>
       <button class="knopf" data-tp="einsatzarten">⚙ Einsatzarten</button>`)
-    + `<div class="chips">${[['TAG', 'Tag'], ['WOCHE', 'Woche']].map(([k, l]) => `<button class="chip" data-tp-ansicht="${k}" aria-pressed="${(ANSICHT.tourAnsicht || 'TAG') === k}">${l}</button>`).join('')}</div>
-    ${(ANSICHT.tourAnsicht || 'TAG') === 'WOCHE' ? `<div class="tp-datum"><button class="knopf" data-tp-tag="-7" aria-label="Vorige Woche">◀</button><b class="tp-wochentag">${esc(kw(tag).slice(5))} · ab ${esc(datumText(plusTage(tag, -((alsTag(tag).getDay() + 6) % 7))))}</b>
-      <button class="knopf" data-tp-tag="7" aria-label="Nächste Woche">▶</button><button class="knopf text" data-tp-tag="0">Heute</button></div>${wochenplanHtml(tag)}` : `<div class="tp-datum">
+    + `<div class="chips">${[['TAG', 'Tag'], ['WOCHE', 'Woche'], ['PERSONAL', 'Personal-Woche']].map(([k, l]) => `<button class="chip" data-tp-ansicht="${k}" aria-pressed="${(ANSICHT.tourAnsicht || 'TAG') === k}">${l}</button>`).join('')}</div>
+    ${['WOCHE', 'PERSONAL'].includes(ANSICHT.tourAnsicht) ? `<div class="tp-datum"><button class="knopf" data-tp-tag="-7" aria-label="Vorige Woche">◀</button><b class="tp-wochentag">${esc(kw(tag).slice(5))} · ab ${esc(datumText(plusTage(tag, -((alsTag(tag).getDay() + 6) % 7))))}</b>
+      <button class="knopf" data-tp-tag="7" aria-label="Nächste Woche">▶</button><button class="knopf text" data-tp-tag="0">Heute</button></div>${wochenplanHtml(tag, ANSICHT.tourAnsicht === 'PERSONAL')}` : `<div class="tp-datum">
       <button class="knopf" data-tp-tag="-1" aria-label="Voriger Tag">◀</button>
       <input type="date" id="tp-datum" value="${tag}" aria-label="Datum">
       <button class="knopf" data-tp-tag="1" aria-label="Nächster Tag">▶</button>
@@ -6109,17 +6617,26 @@ function stoppListeDialog(t) {
       <span class="stopp-knoepfe"><button type="button" class="symbol" data-stopp-akt="hoch" aria-label="Stopp ${i + 1} nach oben" ${i ? '' : 'disabled'}>▲</button><button type="button" class="symbol" data-stopp-akt="runter" aria-label="Stopp ${i + 1} nach unten" ${i < l.length - 1 ? '' : 'disabled'}>▼</button>
         <button type="button" class="symbol" data-stopp-akt="bearbeiten" aria-label="Stopp ${i + 1} bearbeiten">✎</button></span></div>`).join('') || '<p class="leise">Noch keine Stopps. Für Touren mit mehreren Kunden oder Adressen – sonst reicht „Endkunde“ an der Tour.</p>'}</div>
     <div class="zeile" style="flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="knopf voll" id="stopp-neu">＋ Stopp</button><button type="button" class="knopf" id="stopp-pdf">📄 Aus PDF (Rollkarte)</button>
-      ${l.some(s => s.adresse) ? '<button type="button" class="knopf" id="stopp-route">🧭 Route</button>' : ''}${l.some(s => s.kundeTelefon && s.status !== 'ERLEDIGT') ? '<button type="button" class="knopf" id="stopp-avis">📨 Lieferavis an alle</button>' : ''}</div>
+      ${l.some(s => s.adresse) ? '<button type="button" class="knopf" id="stopp-route">🧭 Route</button>' : ''}${l.filter(s => /\b\d{5}\b/.test(s.adresse || '')).length > 2 ? '<button type="button" class="knopf" id="stopp-plz" title="Grobe Reihenfolge nach Postleitzahl – ersetzt keine Routenplanung">↕ Nach PLZ ordnen</button>' : ''}${l.some(s => s.kundeTelefon && s.status !== 'ERLEDIGT') ? '<button type="button" class="knopf" id="stopp-avis">📨 Lieferavis an alle</button>' : ''}</div>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button></div></div>`);
   $('#stopp-neu').onclick = () => stoppDialog(tn, null);
   $('#stopp-pdf').onclick = () => rollkarteImport(tn);
   if ($('#stopp-route')) $('#stopp-route').onclick = () => stoppRoute(tn.id);
+  if ($('#stopp-plz')) $('#stopp-plz').onclick = () => { stoppsNachPlz(tn.id); stoppListeDialog(tn); toast('Stopps nach Postleitzahl geordnet – bitte kurz prüfen.'); };
   if ($('#stopp-avis')) $('#stopp-avis').onclick = () => stoppAvisAlle(tn);
   $('#stopp-liste').onclick = e => {
     const b = e.target.closest('[data-stopp-akt]'); if (!b) return;
     const s = S.stopps[b.closest('[data-stopp]').dataset.stopp];
     ({ hoch: () => { StoppAktionen.verschieben(s, -1); stoppListeDialog(tn); }, runter: () => { StoppAktionen.verschieben(s, 1); stoppListeDialog(tn); }, bearbeiten: () => stoppDialog(tn, s) })[b.dataset.stoppAkt]();
   };
+}
+/** Stopps grob nach Nähe ordnen: vom ersten Stopp aus jeweils die nächstliegende Postleitzahl (offene Stopps; erledigte bleiben vorn). */
+function stoppsNachPlz(tourId) {
+  const l = stoppsVon(tourId), plz = s => { const m = /\b(\d{5})\b/.exec(s.adresse || ''); return m ? Number(m[1]) : null; };
+  const fertig = l.filter(s => s.status === 'ERLEDIGT'), offen = l.filter(s => s.status !== 'ERLEDIGT'), mit = offen.filter(s => plz(s) != null), ohne = offen.filter(s => plz(s) == null);
+  const reihe = []; let jetzt = mit.shift(); while (jetzt) { reihe.push(jetzt); mit.sort((a, b) => Math.abs(plz(a) - plz(jetzt)) - Math.abs(plz(b) - plz(jetzt))); jetzt = mit.shift(); }
+  [...fertig, ...reihe, ...ohne].forEach((s, i) => { if (s.reihenfolge !== i + 1) merke('stopps', { ...s, reihenfolge: i + 1, geaendertAm: jetztIso() }); });
+  nachAenderung();
 }
 /** Uhrzeit eines Zeitstempels (HH:MM). */
 const uhrText = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -7542,8 +8059,8 @@ const AUFGABEN_FILTER = { OFFEN: 'Offen', MEINE: 'Meine', UEBERFAELLIG: 'Überf�
 /** Eine interne Aufgabe als Zeile (erledigt, überfällig, Bezug). */
 function aufgabeZeile(a) {
   const ueber = !a.erledigt && a.faelligAm && a.faelligAm < heute(), bezug = a.bezugArt && BEZUG_ARTEN[a.bezugArt] ? BEZUG_ARTEN[a.bezugArt][1](a.bezugId) : '';
-  return `<div class="termin aufgabe ${a.erledigt ? 'erledigt' : ''}"><input type="checkbox" data-aufgabe-erledigt="${a.id}" ${a.erledigt ? 'checked' : ''} aria-label="Erledigt">
-    <button class="vorlage fuell" data-aufgabe="${a.id}"><b>${esc(a.titel)}</b>${a.prioritaet === 'HOCH' ? ' <span class="marke rot">wichtig</span>' : ''}<br>
+  return `<div class="termin aufgabe ${a.erledigt ? 'erledigt' : ''}${auswahlKlasse('aufgaben', a.id)}"><input type="checkbox" data-aufgabe-erledigt="${a.id}" ${a.erledigt ? 'checked' : ''} aria-label="Erledigt">
+    <button class="vorlage fuell" data-aufgabe="${a.id}">${auswahlBox('aufgaben', a.id)}<b>${esc(a.titel)}</b>${a.prioritaet === 'HOCH' ? ' <span class="marke rot">wichtig</span>' : ''}<br>
     <span class="leise" style="${ueber ? 'color:var(--rot-t)' : ''}">${esc([a.faelligAm && (a.faelligAm === heute() ? 'heute' : (ueber ? 'überfällig seit ' : 'bis ') + datumText(a.faelligAm)), a.zustaendigId && '👤 ' + maName(a.zustaendigId), bezug && '↪ ' + bezug].filter(Boolean).join(' · '))}</span></button></div>`;
 }
 /** Bereich „Aufgaben“ mit Filter (offen, meine, überfällig, Woche, erledigt). */
@@ -7553,11 +8070,12 @@ function zeichneAufgaben() {
     HEUTE: !a.erledigt && a.faelligAm === t, WOCHE: !a.erledigt && a.faelligAm && a.faelligAm <= woche, OHNE: !a.erledigt && !a.zustaendigId, ERLEDIGT: a.erledigt, ALLE: true })[f];
   const liste = aufgabenListe().filter(passt), n = k => aufgabenListe().filter(a => ({ ...ANSICHT, aufgabenFilter: k }) && ({ OFFEN: !a.erledigt, UEBERFAELLIG: !a.erledigt && a.faelligAm && a.faelligAm < t })[k]).length;
   const gruppen = f === 'ERLEDIGT' || f === 'ALLE' ? [['', liste]] : Object.entries(liste.reduce((o, a) => { const k = a.zustaendigId ? maName(a.zustaendigId) : 'Ohne Zuständige'; (o[k] = o[k] || []).push(a); return o; }, {}));
-  return seitenkopf('Aufgaben', '<button class="knopf voll" data-neue-aufgabe>＋ Aufgabe</button>', '<button class="knopf" data-aufgaben-csv>CSV</button>')
+  return seitenkopf('Aufgaben', '<button class="knopf voll" data-neue-aufgabe>＋ Aufgabe</button>', '<button class="knopf" data-aufgaben-csv>CSV</button>' + auswahlStart('aufgaben'))
     + vorschlaegeHtml(30) + `<form id="aufgabe-schnell" class="zeile eng" style="margin-bottom:10px"><input class="feld-eingabe fuell" style="margin:0" name="titel" placeholder="Neue Aufgabe …" title="Eintippen und Enter – z. B. „TÜV RS-AT 100 morgen @Ali“" aria-label="Neue Aufgabe" autocomplete="off"></form>
     <div class="chips">${Object.entries(AUFGABEN_FILTER).map(([k, l]) => `<button class="chip" data-aufgaben-filter="${k}" aria-pressed="${f === k}">${l}${k === 'OFFEN' || k === 'UEBERFAELLIG' ? ` (${n(k)})` : ''}</button>`).join('')}</div>
+    ${ansichtenHtml('aufgaben')}
     ${f === 'MEINE' && !ichId() ? '<p class="leise">Unter ⚙ → Bedienung festlegen, wer dieses Gerät nutzt („Ich bin …“).</p>' : ''}
-    <div id="aufgaben">${liste.length ? gruppen.map(([g, l]) => `${g ? `<h3 class="abschnitt">${esc(g)} (${l.length})</h3>` : ''}${l.map(aufgabeZeile).join('')}`).join('') : '<div class="leer">✅<b>Nichts zu tun</b>Aufgaben für dich und das Team – mit Zuständigen, Fälligkeit, Priorität und Bezug zu Fall, Tour, Fahrzeug, Firma oder Mitarbeiter.</div>'}</div>`;
+    <div id="aufgaben">${liste.length ? gruppen.map(([g, l]) => `${g ? `<h3 class="abschnitt">${esc(g)} (${l.length})</h3>` : ''}${l.map(aufgabeZeile).join('')}`).join('') : '<div class="leer">✅<b>Nichts zu tun</b>Aufgaben für dich und das Team – mit Zuständigen, Fälligkeit, Priorität und Bezug zu Fall, Tour, Fahrzeug, Firma oder Mitarbeiter.</div>'}</div>${mehrfachLeiste('aufgaben')}`;
 }
 /** Aufgabe anlegen/bearbeiten (Zuständig, Fälligkeit, Priorität, Bezug). */
 function aufgabeDialog(a, vorgabe = {}) {
@@ -7791,7 +8309,8 @@ function zeitMonat(m, monat) {
     const l = eintraege.filter(z => z.datum === d), zaehlt = l.filter(zeitZaehlt);
     const min = zaehlt.reduce((n, z) => n + (zeitDauer(z) || 0), 0);
     const nacht = zaehlt.reduce((n, z) => { const b = zeitMin(z.beginn), e = zeitMin(z.ende); if (b == null || e == null) return n; const dauer = e > b ? e - b : e + 1440 - b; let s = 0; for (let i = 0; i < dauer; i++) { const t = (b + i) % 1440; if (t >= 1380 || t < 360) s++; } return n + s; }, 0);
-    tage.push({ datum: d, eintraege: l, min, nacht, entwurf: l.some(z => !zeitZaehlt(z)), hinweise: arbzgPruefen(m.id, d), tour: alle('touren').some(t => t.datum === d && teamVon(t).includes(m.id)), abw: abwesendAm(m.id, d) });
+    const weg = zaehlt.reduce((n, z) => n + (zeitDauer(z) || 0) + (z.pauseMin || 0), 0);
+    tage.push({ datum: d, eintraege: l, min, nacht, weg, entwurf: l.some(z => !zeitZaehlt(z)), hinweise: arbzgPruefen(m.id, d), tour: alle('touren').some(t => t.datum === d && teamVon(t).includes(m.id)), abw: abwesendAm(m.id, d) });
   }
   const summe = tage.reduce((n, t) => n + t.min, 0), soll = m.wochenstunden ? Math.round(m.wochenstunden * 60 / (Number(S.einstellungen.arbeitstageWoche) === 6 ? 6 : 5) * arbeitstage(von, bis)) : null;
   const wochen = {}; for (const t of tage) { const w = kw(t.datum); wochen[w] = (wochen[w] || 0) + t.min; }
@@ -7800,7 +8319,23 @@ function zeitMonat(m, monat) {
     feiertag: tage.filter(t => feiertagAm(t.datum)).reduce((n, t) => n + t.min, 0), nacht: tage.reduce((n, t) => n + t.nacht, 0),
     arbeitstage: tage.filter(t => t.min).length, entwuerfe: tage.filter(t => t.entwurf).length, ohneZeit: tage.filter(t => t.tour && !t.eintraege.length).length,
     wochenUeber48: Object.entries(wochen).filter(([, v]) => v > 48 * 60).map(([w, v]) => [w, v]), verstoesse: tage.reduce((n, t) => n + t.hinweise.filter(([f]) => f === 'rot').length, 0),
-    mindestlohn: m.stundenlohnCent != null && m.stundenlohnCent < mindestlohnCent(bis), lohn };
+    mindestlohn: m.stundenlohnCent != null && m.stundenlohnCent < mindestlohnCent(bis), lohn,
+    // Verpflegungspauschale: Einsatztage mit mehr als 8 h Abwesenheit (Arbeit + Pausen)
+    vmaTage: tage.filter(t => t.tour && t.weg > 480).length };
+}
+/** Verpflegungspauschale je Tag über 8 h in Cent (§ 9 Abs. 4a EStG). shortcut: fester Satz 14 €, kein 24-h-/An- und Abreisetag – bei mehrtägigen Touren von Hand nachtragen. */
+const VMA_CENT = 1400;
+/** Überstundenkonto in Minuten: Saldo aller abgeschlossenen Monate seit der ersten erfassten Zeit; Urlaub/Krank-Tage senken das Soll. */
+function ueberstundenKonto(m) {
+  if (!m.wochenstunden) return null;
+  const erste = zeitenVon(m.id).find(zeitZaehlt), ende = heute().slice(0, 7); if (!erste || erste.datum.slice(0, 7) >= ende) return null;
+  const tagSoll = m.wochenstunden * 60 / (Number(S.einstellungen.arbeitstageWoche) === 6 ? 6 : 5);
+  let n = 0;
+  for (let mo = erste.datum.slice(0, 7); mo < ende; mo = isoTag(new Date(Number(mo.slice(0, 4)), Number(mo.slice(5, 7)), 1)).slice(0, 7)) {
+    const z = zeitMonat(m, mo);
+    n += z.ueber + Math.round(tagSoll * z.tage.filter(t => t.abw && !t.min && arbeitstage(t.datum, t.datum)).length);
+  }
+  return n;
 }
 const ZeitAktionen = {
   speichern(z) { const x = merke('zeiten', { art: 'ARBEIT', quelle: 'ERFASST', pauseMin: 0, ...z, id: z.id || uuid(), firmaId: '', geaendertAm: jetztIso() }); nachAenderung(); return x.id; },
@@ -7840,7 +8375,7 @@ function zeichneZeiten() {
     ${gewaehlt ? `<div class="karte block"><div class="zeile"><h3 class="fuell" style="margin:0">${esc(gewaehlt.name)} · ${esc(ZEIT_DIMS.monat[2](monat))}</h3>
         <button class="knopf" data-zeit-plan="${gewaehlt.id}">Entwürfe aus Tourenplan</button><button class="knopf" data-zeit-druck="${gewaehlt.id}">🖨 Stundenzettel</button><button class="knopf" data-zeit-xlsx-ma="${gewaehlt.id}">⤓ Excel</button></div>
       <p class="leise" style="margin:6px 0">Ist ${stdText(d.summe)}${d.soll != null ? ` · Soll ${stdText(d.soll)} · ${d.ueber >= 0 ? 'Überstunden' : 'Minusstunden'} ${stdText(d.ueber)}` : ''} · Sonntag ${stdText(d.sonntag)} · Feiertag ${stdText(d.feiertag)} · Nacht (23–6 Uhr) ${stdText(d.nacht)}
-        ${d.lohn ? ` · Lohn laut Stundenlohn ${geld(d.lohn)}` : ''}${d.wochenUeber48.length ? ` · <b style="color:var(--rot-t)">über 48 h in ${d.wochenUeber48.map(([w]) => w.slice(5)).join(', ')}</b>` : ''}</p>
+        ${d.lohn ? ` · Lohn laut Stundenlohn ${geld(d.lohn)}` : ''}${ueberstundenKonto(gewaehlt) != null ? ` · <b>Überstundenkonto bis Vormonat ${stdText(ueberstundenKonto(gewaehlt))}</b>` : ''}${d.vmaTage ? ` · Verpflegungspauschale möglich: ${d.vmaTage} × ${geld(VMA_CENT)} = ${geld(d.vmaTage * VMA_CENT)} (Tage über 8 h unterwegs)` : ''}${d.wochenUeber48.length ? ` · <b style="color:var(--rot-t)">über 48 h in ${d.wochenUeber48.map(([w]) => w.slice(5)).join(', ')}</b>` : ''}</p>
       ${d.entwuerfe ? '<p class="fehlertext" role="alert">Entwürfe aus dem Plan sind kein Nachweis: bitte die tatsächlichen Zeiten eintragen bzw. bestätigen (Zeile antippen).</p>' : ''}
       <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="zeiten-tage"><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th class="r">Pause</th><th class="r">Arbeit</th><th>Herkunft / Hinweise</th></tr>
       ${d.tage.filter(t => t.eintraege.length || t.tour || t.abw).map(t => t.eintraege.length ? t.eintraege.map((z, i) => `<tr class="klickbar ${z.quelle === 'PLAN' && !z.bestaetigt ? 'entwurf' : ''}" data-zeit="${z.id}">
@@ -8197,6 +8732,8 @@ function tourStatusSetzen(t, status, extra = {}) {
   if (status === 'UNTERWEGS' && !t.beginn) neu.beginn = jetztZeit();
   if (status === 'ERLEDIGT' && !t.ende) neu.ende = jetztZeit();
   TourAktionen.speichern(neu);
+  if (t.status !== status && (status === 'UNTERWEGS' || status === 'ERLEDIGT') && (neu.kundeTelefon || neu.kundeEmail) && rolle() !== 'FAHRER')
+    setTimeout(() => toast(status === 'UNTERWEGS' ? `Unterwegs – ${neu.kundeName || 'Endkunde'} Bescheid geben?` : `Zugestellt – ${neu.kundeName || 'Endkunde'} um eine Bewertung bitten?`, 10000, { text: 'Nachricht', fn: () => tourKundeDialog(S.touren[t.id]) }), 400);
   // Kilometerstand ins Fahrzeug
   const z = fahrzeugZumKz(t.kennzeichen), km = neu.kmEnde ?? neu.kmStart;
   if (z && km && (!z.kmStand || km > z.kmStand)) merke('fahrzeuge', { ...S.fahrzeuge[z.id], kmStand: km, geaendertAm: jetztIso() });
@@ -8241,10 +8778,17 @@ function tourDetailsDialog(t) {
   };
 }
 
-// ---------- Wochenplan (Fahrzeuge × Tage) ----------
-function wochenplanHtml(tag) {
+// ---------- Wochenplan (Fahrzeuge × Tage, oder Personal × Tage) ----------
+function wochenplanHtml(tag, personal = false) {
   const mo = plusTage(tag, -((alsTag(tag).getDay() + 6) % 7)), tage = Array.from({ length: 7 }, (_, i) => plusTage(mo, i));
   const touren = alle('touren').filter(t => t.datum >= tage[0] && t.datum <= tage[6] && t.status !== 'STORNIERT');
+  if (personal) {
+    const leute = mitarbeiterListe(true), we = d => ([0, 6].includes(alsTag(d).getDay()) || feiertagAm(d) ? 'we' : '');
+    return `<div class="tabelle-rahmen" tabindex="0"><table class="tabelle wochenplan" id="personal-woche"><tr><th>Personal</th>${tage.map(d => `<th class="${d === heute() ? 'heute' : ''}"><button class="knopf text" style="padding:0" data-tp-gehe="${d}">${esc(['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][alsTag(d).getDay()])} ${esc(d.slice(8))}.${esc(d.slice(5, 7))}.</button></th>`).join('')}</tr>
+      ${leute.map(m => `<tr><td><b>${esc(m.name)}</b></td>${tage.map(d => { const a = abwesendAm(m.id, d), l = touren.filter(t => t.datum === d && teamVon(t).includes(m.id));
+        return `<td class="${we(d)}" data-tp-gehe="${d}">${a ? `<span class="marke ${l.length ? 'rot' : 'grau'}">${esc(a.grund || 'abwesend')}${l.length ? ' – trotzdem eingeteilt!' : ''}</span>` : ''}${l.map(t => `<div class="wp-tour"><b>${esc(t.kennzeichen || '–')}</b><br><span class="leise">${esc(tourAuftraggeberName(t) || t.name || 'Tour')}</span></div>`).join('')}${!a && !l.length ? '<span class="leise">frei</span>' : ''}</td>`; }).join('')}</tr>`).join('')}
+      <tr class="summe"><td>Eingeteilt</td>${tage.map(d => `<td>${leute.filter(m => touren.some(t => t.datum === d && teamVon(t).includes(m.id))).length || ''}</td>`).join('')}</tr></table></div>`;
+  }
   const kz = [...new Set([...fahrzeugListe().filter(z => z.status !== 'STILLGELEGT').map(z => z.kennzeichen), ...touren.map(t => t.kennzeichen || '(ohne Fahrzeug)')])];
   return `<div class="tabelle-rahmen" tabindex="0"><table class="tabelle wochenplan"><tr><th>Fahrzeug</th>${tage.map(d => `<th class="${d === heute() ? 'heute' : ''}"><button class="knopf text" style="padding:0" data-tp-gehe="${d}">${esc(['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][alsTag(d).getDay()])} ${esc(d.slice(8))}.${esc(d.slice(5, 7))}.</button>${feiertagAm(d) ? `<br><span class="leise">${esc(feiertagAm(d))}</span>` : ''}</th>`).join('')}</tr>
     ${kz.map(k => `<tr><td><b>${esc(k)}</b></td>${tage.map(d => { const l = touren.filter(t => t.datum === d && (t.kennzeichen || '(ohne Fahrzeug)') === k);
@@ -8276,6 +8820,7 @@ function zeichneFahrer() {
       <p class="leise">${esc(T('Team'))}: ${esc(teamVon(x).map(id => maName(id) + (id === x.fahrerId ? ` (${T('Fahrer')})` : '')).join(', '))}</p>
       ${x.notiz ? `<p class="hinweis-box">ℹ ${esc(x.notiz)}</p>` : ''}${fahrerStoppsHtml(x)}${sig ? `<p class="leise">✍ ${esc(T('Unterschrift liegt vor'))}</p>` : ''}
       ${x.datum === t ? `<div class="fahrer-knoepfe">
+        ${!fertig && x.kennzeichen ? (kontrolleHeute(x) ? `<span class="marke gruen">✓ ${esc(T('Abfahrtskontrolle erledigt'))}</span>` : `<button class="knopf tonal" data-fahrer="kontrolle">🔍 ${esc(T('Abfahrtskontrolle'))}</button>`) : ''}
         ${!fertig && x.status !== 'UNTERWEGS' ? `<button class="knopf voll" data-fahrer="los">▶ ${esc(T('Losfahren'))}</button>` : ''}
         ${!fertig ? `<button class="knopf voll" data-fahrer="abliefern">✓ ${esc(T('Abliefern'))}</button>` : ''}
         ${adr ? `<button class="knopf tonal" data-fahrer="navi">🧭 ${esc(T('Navigation'))}</button>` : ''}
@@ -8312,13 +8857,14 @@ function abliefernDialog(t) {
     <button type="button" class="knopf text" id="sig-weg">${esc(T('Unterschrift löschen'))}</button>
     <label class="feld">${esc(T('km-Stand am Ende (optional)'))}<input name="kmEnde" inputmode="numeric" value="${t.kmEnde ?? ''}"></label>
     <label class="feld">${esc(T('Bemerkung (z. B. Schaden, Fehlmenge)'))}<textarea name="bemerkung"></textarea></label>
-    <label class="knopf">📷 ${esc(T('Fotos hinzufügen'))}<input type="file" id="ablief-foto" accept="image/*" capture="environment" multiple hidden></label><span class="leise" id="ablief-fotos"></span>
+    <label class="knopf">📷 ${esc(T('Fotos hinzufügen'))}${S.einstellungen.fotoPflicht ? ' (' + esc(T('Pflicht')) + ')' : ''}<input type="file" id="ablief-foto" accept="image/*" capture="environment" multiple hidden></label><span class="leise" id="ablief-fotos"></span>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">✓ ${esc(T('Abgeliefert'))}</button></div></form>`);
   const sig = unterschriftFeld($('#sig')); let fotos = [];
   $('#sig-weg').onclick = () => sig.loeschen();
   $('#ablief-foto').onchange = e => { fotos = fotos.concat([...e.target.files]); $('#ablief-fotos').textContent = fotos.length + ' ' + T('Foto(s)'); };
   $('#abliefern-form').onsubmit = async ev => {
     ev.preventDefault();
+    if (S.einstellungen.fotoPflicht && !fotos.length && !anlagenVon(t.id).some(a => /^Foto/.test(a.anzeigename || ''))) { toast(T('Bitte mindestens ein Foto der Ablieferung machen.'), 6000); return; }
     const knopf = ev.submitter; if (knopf) { if (knopf.disabled) return; knopf.disabled = true; } // Doppeltippen würde Unterschrift und Fotos doppelt speichern
     const w = Object.fromEntries([...new FormData(ev.target)].map(([k, v]) => [k, String(v).trim()])), zeit = `${datumText(heute())} ${jetztZeit()}`;
     try {
@@ -8356,7 +8902,7 @@ $('#liste').addEventListener('click', async e => {
   if (!f) return;
   const t = S.touren[f.closest('[data-fahrer-tour]').dataset.fahrerTour]; if (!t) return;
   ({ los: () => { const km = prompt(T('km-Stand bei Abfahrt (optional):'), t.kmStart ?? (fahrzeugZumKz(t.kennzeichen) || {}).kmStand ?? ''); if (km === null) return; /* Abbrechen startet die Tour nicht */ tourStatusSetzen(t, 'UNTERWEGS', km ? { kmStart: kmLesen(km) } : {}); },
-    abliefern: () => abliefernDialog(t), navi: () => navigation(tourAdresse(t)), schaden: () => schadenAusTour(t),
+    abliefern: () => abliefernDialog(t), navi: () => navigation(tourAdresse(t)), schaden: () => schadenAusTour(t), kontrolle: () => abfahrtsKontrolle(t),
     foto: () => { const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); i.setAttribute('capture', 'environment');
       i.onchange = async () => { for (const d of i.files) await legeAnlage(t.id, d, 'Foto – '); nachAenderung(); toast(T('Foto gespeichert')); }; i.click(); },
     problem: () => { const text = prompt(T('Was ist los?')); if (!text) return; tourStatusSetzen(t, 'PROBLEM', { notiz: [t.notiz, `Problem (${jetztZeit()}): ${text}`].filter(Boolean).join('\n') });
@@ -8398,17 +8944,52 @@ function kalkulatorDialog(firmaId = '') {
 
 // ============================== Datensicherung ==============================
 /** Alles in einer Datei sichern (ohne Mail-Passwörter) bzw. eine Sicherung zurückspielen. */
+const sicherungsDaten = (mitMails = true) => JSON.stringify({ art: 'ayse-crm-sicherung', version: 1, erstellt: jetztIso(), einstellungen: S.einstellungen, mails: mitMails ? S.mails || {} : {}, ...Object.fromEntries(TABELLEN.map(t => [t, alle(t)])) });
 function sicherungErstellen() {
-  const daten = { art: 'ayse-crm-sicherung', version: 1, erstellt: jetztIso(), einstellungen: S.einstellungen, mails: S.mails || {}, ...Object.fromEntries(TABELLEN.map(t => [t, alle(t)])) };
-  ladeBlobHerunter(`Ayse-CRM-Sicherung_${heute()}.json`, new Blob([JSON.stringify(daten)], { type: 'application/json' }));
+  ladeBlobHerunter(`Ayse-CRM-Sicherung_${heute()}.json`, new Blob([sicherungsDaten()], { type: 'application/json' }));
   S.einstellungen.letzteSicherung = heute(); speichere();
 }
+// ---------- Tägliche Sicherung auf dem Gerät (die letzten drei Stände, ohne Mails) ----------
+const AUTOSICHERUNG = 'crm-auto-sicherung';
+async function autoSicherung() {
+  const l = merkListe(AUTOSICHERUNG); if (l[0] && l[0].tag === heute()) return;
+  if (!TABELLEN.some(t => Object.keys(S[t] || {}).length)) return; // nichts zu sichern
+  const nr = l[0] ? (l[0].nr + 1) % 3 : 0;
+  await Dateien.lege('auto-sicherung-' + nr, new Blob([sicherungsDaten(false)], { type: 'application/json' }));
+  merkSchreiben(AUTOSICHERUNG, [{ tag: heute(), zeit: jetztIso(), nr }, ...l].slice(0, 3));
+}
+const autoSicherungHtml = () => { const l = merkListe(AUTOSICHERUNG), tagText = d => d === heute() ? 'heute' : d === plusTage(heute(), -1) ? 'gestern' : datumText(d);
+  return `<p class="leise" style="margin:10px 0 4px">Zusätzlich sichert die App einmal am Tag von selbst auf diesem Gerät (die letzten drei Stände, ohne Mails).${l.length ? '' : ' Noch keine vorhanden.'}</p>`
+    + l.map(x => `<div class="zeile eng" style="margin-top:4px"><span class="fuell">Sicherung ${esc(tagText(x.tag))}, ${esc(new Date(x.zeit).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }))} Uhr</span><button class="knopf" data-auto-zurueck="${x.nr}">↩ Zurückholen</button></div>`).join(''); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-auto-zurueck]'); if (!b) return;
+  bestaetige('Sicherung zurückholen?', 'Gelöschte Einträge kommen zurück, Neueres von heute bleibt erhalten.', 'Zurückholen', async () => {
+    try { const blob = await Dateien.hole('auto-sicherung-' + b.dataset.autoZurueck); if (!blob) throw new Error('Diese Sicherung ist nicht mehr da.');
+      const n = await sicherungEinspielen(await blob.text(), true); toast(`Sicherung zurückgeholt: ${n} Datensätze.`, 6000); zeichneEinstellungen(); } catch (x) { toast(x.message); }
+  });
+});
+/** Einmal am Tag eine Mitteilung des Geräts mit dem Wichtigsten. shortcut: kein Server-Push – erscheint nur, wenn die App offen oder im Hintergrund geladen ist. */
+function tagesMitteilung() {
+  if (!S.einstellungen.mitteilung || typeof Notification === 'undefined' || Notification.permission !== 'granted' || localStorage.getItem('crm-mitteilung-tag') === heute()) return false;
+  const v = autoVorschlaege().filter(x => x.datum <= heute()), touren = tourenAm(heute()).filter(t => t.status !== 'STORNIERT').length, auf = aufgabenListe().filter(a => !a.erledigt && a.faelligAm && a.faelligAm <= heute()).length;
+  const text = [touren && `${touren} Touren heute`, auf && `${auf} Aufgaben fällig`, v.length && `${v.length} Hinweise (z. B. ${v[0].titel})`].filter(Boolean).join(' · ');
+  localStorage.setItem('crm-mitteilung-tag', heute());
+  if (!text) return false;
+  try { new Notification('Ayse CRM – heute', { body: text, tag: 'tag-' + heute(), icon: 'icon-192.png' }); } catch { navigator.serviceWorker?.ready.then(r => r.showNotification('Ayse CRM – heute', { body: text, tag: 'tag-' + heute() })).catch(() => {}); }
+  return true;
+}
+document.addEventListener('change', e => {
+  if (e.target.dataset.einstWahl !== 'mitteilung' || !e.target.value || typeof Notification === 'undefined') return;
+  Notification.requestPermission().then(p => { if (p !== 'granted') toast('Mitteilungen sind im Browser blockiert – bitte in den Website-Einstellungen erlauben.', 6000); else tagesMitteilung(); });
+});
+setTimeout(tagesMitteilung, 10000); setInterval(tagesMitteilung, 1800000);
+setTimeout(() => autoSicherung().catch(() => {}), 8000); setInterval(() => autoSicherung().catch(() => {}), 3600000);
 /** Sicherung einspielen (JSON aus „Sicherung herunterladen“), Daten werden zusammengeführt. */
-async function sicherungEinspielen(text) {
+async function sicherungEinspielen(text, auchGeloeschtes = false) {
   const d = JSON.parse(text);
   if (!d || d.art !== 'ayse-crm-sicherung') throw new Error('Das ist keine Sicherung dieser App.');
   let n = 0;
-  for (const t of TABELLEN) for (const x of d[t] || []) { if (!x || !/^[0-9a-f-]{8,64}$/.test(String(x.id))) continue; /* Kennungen landen in Attributen: nur das übliche Format */ const alt = S[t][x.id]; if (!alt || String(x.geaendertAm || '') > String(alt.geaendertAm || '')) { merke(t, { ...x, geaendertAm: x.geaendertAm || jetztIso() }); n++; } }
+  for (const t of TABELLEN) for (const x of d[t] || []) { if (!x || !/^[0-9a-f-]{8,64}$/.test(String(x.id))) continue; /* Kennungen landen in Attributen: nur das übliche Format */ const alt = S[t][x.id]; if (!alt || (auchGeloeschtes && alt.geloescht) || String(x.geaendertAm || '') > String(alt.geaendertAm || '')) { merke(t, { ...x, _n: alt && alt._n != null ? alt._n : x._n, geaendertAm: x.geaendertAm || jetztIso() }); n++; } }
   S.mails = { ...(d.mails || {}), ...(S.mails || {}) };
   nachAenderung(); return n;
 }
@@ -8543,6 +9124,7 @@ const BRIEF_VORLAGEN = {
   URLAUB: ['Urlaubsbestätigung', 'MITARBEITER', 'Bestätigung Ihres Urlaubs', 'hiermit bestätigen wir Ihren Urlaub vom {VON} bis einschließlich {BIS} ({TAGE} Arbeitstage).\n\nIhr verbleibender Urlaubsanspruch für {JAHR} beträgt danach {REST} Tage.\n\nWir wünschen Ihnen eine erholsame Zeit.'],
   BESCHAEFTIGUNG: ['Beschäftigungsbescheinigung', 'MITARBEITER', 'Bescheinigung über das Beschäftigungsverhältnis', 'hiermit bestätigen wir, dass {NAME}{GEBURT} seit dem {EINTRITT} in unserem Unternehmen als {ROLLE} ({ANSTELLUNG}{STUNDEN}) beschäftigt ist.\n\nDas Arbeitsverhältnis ist ungekündigt.\n\nDiese Bescheinigung wird auf Wunsch des Mitarbeiters zur Vorlage bei Behörden, Vermietern oder Banken ausgestellt.'],
   FAHRERKARTE: ['Aufforderung Fahrerkarte auslesen', 'MITARBEITER', 'Auslesen Ihrer Fahrerkarte', 'Ihre Fahrerkarte muss nach den gesetzlichen Vorgaben spätestens alle 28 Tage ausgelesen werden.\n\nBitte bringen Sie Ihre Fahrerkarte bis zum {FRIST} im Büro vorbei bzw. lesen Sie sie am Kartenleser aus.\n\nVielen Dank.'],
+  FRISTEN: ['Fristen und Nachweise', 'MITARBEITER', 'Anstehende Fristen und Nachweise', 'bei Ihnen stehen folgende Nachweise und Termine an:\n\n{FRISTEN}\n\nBitte legen Sie die Unterlagen rechtzeitig im Büro vor bzw. sprechen Sie uns für einen Termin an.\n\nVielen Dank.'],
   AUFTRAG: ['Auftragsbestätigung', 'FIRMA', 'Auftragsbestätigung', 'vielen Dank für Ihren Auftrag. Hiermit bestätigen wir:\n\nLeistung: [Leistung]\nTermin: [Datum, Uhrzeit]\nOrt: [Adresse]\n\nEs gelten die vereinbarten Konditionen:\n{PREISE}\n\nBei Fragen erreichen Sie uns jederzeit.'],
   PREISE: ['Preisanpassung', 'FIRMA', 'Anpassung unserer Preise zum [Datum]', 'aufgrund gestiegener Kosten für Kraftstoff, Maut und Personal passen wir unsere Preise zum [Datum] wie folgt an:\n\n{PREISE}\n\nWir danken für Ihr Verständnis und freuen uns auf die weitere Zusammenarbeit.'],
   KUENDIGUNG_AUFTRAG: ['Beendigung der Zusammenarbeit', 'FIRMA', 'Beendigung unseres Rahmenvertrags', 'hiermit kündigen wir den Rahmenvertrag vom [Datum] fristgerecht zum [Datum].\n\nBis dahin führen wir alle vereinbarten Touren wie gewohnt aus.\n\nWir bedanken uns für die bisherige Zusammenarbeit.'],
@@ -8571,7 +9153,7 @@ function briefDialog({ vorlage = 'FREI', firmaId = '', mitarbeiterId = '', abwes
       .replace(/\{TAGE}/g, abw ? arbeitstage(abw.von, abw.bis || abw.von) : '[Tage]').replace(/\{JAHR}/g, abw ? abw.von.slice(0, 4) : heute().slice(0, 4)).replace(/\{REST}/g, u ? u.rest : '[Rest]')
       .replace(/\{GEBURT}/g, ma && ma.geburtstag ? `, geboren am ${datumText(ma.geburtstag)},` : '').replace(/\{EINTRITT}/g, ma && ma.eintritt ? datumText(ma.eintritt) : '[Eintritt]')
       .replace(/\{ROLLE}/g, ma ? ROLLE[ma.rolle] || 'Mitarbeiter' : '').replace(/\{ANSTELLUNG}/g, ma ? ANSTELLUNG[ma.anstellung] || 'Vollzeit' : '').replace(/\{STUNDEN}/g, ma && ma.wochenstunden ? `, ${ma.wochenstunden} Stunden pro Woche` : '')
-      .replace(/\{FRIST}/g, datumText(plusTage(heute(), 7))).replace(/\{PREISE}/g, firma && vonFirma('preise', firma.id).length ? preislisteText(firma).split('\n').slice(1).join('\n') : '[Leistungen und Preise]');
+      .replace(/\{FRIST}/g, datumText(plusTage(heute(), 7))).replace(/\{FRISTEN}/g, ma ? personalFristen(ma).map(x => `– ${x.label}: ${datumText(x.datum)}${x.tage < 0 ? ' (abgelaufen)' : ''}`).join('\n') || '– derzeit keine' : '[Fristen]').replace(/\{PREISE}/g, firma && vonFirma('preise', firma.id).length ? preislisteText(firma).split('\n').slice(1).join('\n') : '[Leistungen und Preise]');
     f.betreff.value = ersetze(betreff); f.text.value = ersetze(text);
   };
   f.vorlage.onchange = fuellen; f.an.onchange = fuellen; fuellen();
@@ -8598,7 +9180,7 @@ const FAHRZEUG_STATUS = { AKTIV: ['Im Einsatz', 'gruen'], WERKSTATT: ['In der We
 const FRISTEN = [['huBis', 'HU (TÜV)'], ['spBis', 'SP (Sicherheitsprüfung)'], ['uvvBis', 'UVV-Prüfung'], ['tachoBis', 'Tachograph-Prüfung'], ['ladeBis', 'Ladebordwand-Prüfung'],
   ['wartungBis', 'Wartung / Inspektion'], ['versicherungBis', 'Versicherung läuft ab'], ['leasingBis', 'Leasing / Finanzierung endet'], ['steuerBis', 'Kfz-Steuer (nächste Abbuchung)']];
 const FAHRZEUG_EINTRAG = { WARTUNG: ['Wartung / Inspektion', '🔧'], REPARATUR: ['Reparatur', '🛠'], REIFEN: ['Reifen', '⭕'], TANKEN: ['Tanken', '⛽'], PRUEFUNG: ['Prüfung (HU, SP, UVV …)', '✅'],
-  SCHADEN: ['Schaden', '⚠'], KM: ['Kilometerstand', '📍'], FAHRER: ['Fahrerwechsel / Übergabe', '👤'], KOSTEN: ['Sonstige Kosten (Steuer, Maut …)', '€'] };
+  SCHADEN: ['Schaden', '⚠'], KONTROLLE: ['Abfahrtskontrolle', '🔍'], KM: ['Kilometerstand', '📍'], FAHRER: ['Fahrerwechsel / Übergabe', '👤'], KOSTEN: ['Sonstige Kosten (Steuer, Maut …)', '€'] };
 const FAHRZEUG_DOKUMENTE = ['Fahrzeugschein (Teil I)', 'Fahrzeugbrief (Teil II)', 'Versicherung', 'Kfz-Steuerbescheid', 'HU-/SP-Bericht', 'UVV-Prüfung', 'Leasing-/Kaufvertrag', 'Rechnung', 'Foto', 'Sonstiges'];
 /** Ab so vielen Tagen vorher erscheint eine Frist unter „Termine“. */
 const FRIST_VORLAUF = 30;
@@ -8657,6 +9239,52 @@ function fahrzeugTermine() {
     zusatz: [z.bezeichnung, z.fahrer].filter(Boolean).join(' · '), z })));
 }
 
+// ---------- Abfahrtskontrolle (Checkliste vor der Fahrt) – Mängel landen in der Fahrzeugakte ----------
+const KONTROLLE_PUNKTE = ['Reifen und Luftdruck', 'Licht und Blinker', 'Bremsen', 'Öl, Kühlwasser, Scheibenwasser', 'Spiegel und Scheiben', 'Ladung gesichert (Gurte, Netze)', 'Papiere, Fahrerkarte, Warnweste dabei'];
+/** Punkte der Checkliste: feste Punkte, dazu je Einsatzart die Zeilen „Check: …“ aus deren Notiz (z. B. Ladungssicherung, Werkzeug). */
+function kontrollPunkte(t) {
+  const ea = einsatzartListe().find(a => normal(a.name) === normal(t.einsatzart || ''));
+  const extra = String((ea && ea.notiz) || '').split(/\n|;/).map(z => z.match(/^\s*(?:check|prüfen|☐)\s*:?\s*(.+)$/i)).filter(Boolean).map(m => m[1].trim());
+  return [...KONTROLLE_PUNKTE, ...extra];
+}
+const kontrolleHeute = t => { const z = fahrzeugZumKz(t.kennzeichen); return !!z && eintraegeVon(z.id).some(x => x.art === 'KONTROLLE' && x.datum === heute()); };
+function abfahrtsKontrolle(t) {
+  const z = fahrzeugZumKz(t.kennzeichen); if (!z) { toast(T('Kein Fahrzeug an der Tour – bitte in der Disposition eintragen.')); return; }
+  const punkte = kontrollPunkte(t);
+  dialog(`<form id="kontrolle-form"><h2>🔍 ${esc(T('Abfahrtskontrolle'))}</h2><p class="leise">${esc(z.kennzeichen)} · ${esc(tourText(t))}</p>
+    ${punkte.map((p, i) => `<fieldset class="kontrolle-punkt"><legend>${esc(T(p))}</legend><label class="auswahl"><input type="radio" name="p${i}" value="ok" checked> ✓ ${esc(T('in Ordnung'))}</label>
+      <label class="auswahl"><input type="radio" name="p${i}" value="mangel"> ✗ ${esc(T('Mangel'))}</label><input class="feld-eingabe" name="n${i}" aria-label="${esc(T('Was ist nicht in Ordnung?'))}" placeholder="${esc(T('Was ist nicht in Ordnung?'))}" hidden></fieldset>`).join('')}
+    <label class="knopf">📷 ${esc(T('Foto vom Mangel'))}<input type="file" id="kontrolle-foto" accept="image/*" capture="environment" multiple hidden></label> <span class="leise" id="kontrolle-fotos"></span>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">${esc(T('Speichern'))}</button></div></form>`);
+  let fotos = []; const f = $('#kontrolle-form');
+  f.onchange = e => {
+    if (e.target.type === 'radio') { const n = f.querySelector(`[name="n${e.target.name.slice(1)}"]`); n.hidden = e.target.value !== 'mangel'; if (!n.hidden) n.focus(); }
+    if (e.target.id === 'kontrolle-foto') { fotos = fotos.concat([...e.target.files]); $('#kontrolle-fotos').textContent = fotos.length + ' ' + T('Foto(s)'); }
+  };
+  f.onsubmit = async ev => {
+    ev.preventDefault(); const w = Object.fromEntries(new FormData(f));
+    const maengel = punkte.map((p, i) => w['p' + i] === 'mangel' ? p + (String(w['n' + i] || '').trim() ? ': ' + String(w['n' + i]).trim() : '') : null).filter(Boolean);
+    try { for (const d of fotos) await legeAnlage(z.id, d, 'Foto Mangel – '); } catch (x) { toast(T('Nicht gespeichert') + ': ' + (x && x.message || x)); return; }
+    $('#dialog').close();
+    const wer = maName(ichId()) || '';
+    FuhrparkAktionen.eintragSpeichern({ fahrzeugId: z.id, art: 'KONTROLLE', datum: heute(), text: (maengel.length ? 'Mängel: ' + maengel.join('; ') : 'Alles in Ordnung') + (wer ? ' · ' + wer : '') }, true);
+    if (maengel.length) {
+      FuhrparkAktionen.eintragSpeichern({ fahrzeugId: z.id, art: 'SCHADEN', datum: heute(), text: 'Abfahrtskontrolle: ' + maengel.join('; ') + (wer ? ' · ' + wer : '') }, true);
+      AufgabeAktionen.speichern({ titel: `Mangel an ${z.kennzeichen}: ${maengel[0]}`, text: maengel.join('\n'), faelligAm: heute(), prioritaet: 'HOCH', bezugArt: 'fahrzeug', bezugId: z.id });
+    }
+    nachAenderung(); toast(maengel.length ? T('Mangel gemeldet – die Disposition wurde informiert') : T('Kontrolle gespeichert ✓'));
+  };
+}
+
+// ---------- Tankungen prüfen: auffällig hoher Verbrauch gegenüber dem Schnitt des Fahrzeugs ----------
+/** Tankungen mit l/100 km deutlich über dem Schnitt (ab 30 % mehr, mindestens 50 km Strecke). */
+function tankAuffaellig(z) {
+  const tk = eintraegeVon(z.id).filter(x => x.art === 'TANKEN' && x.menge && x.kmStand).sort((a, b) => a.kmStand - b.kmStand);
+  if (tk.length < 3) return [];
+  const km = tk[tk.length - 1].kmStand - tk[0].kmStand, schnitt = km > 0 ? tk.slice(1).reduce((n, x) => n + x.menge, 0) / 100 / km * 100 : 0; if (!schnitt) return [];
+  return tk.slice(1).map((x, i) => { const d = x.kmStand - tk[i].kmStand; return { x, wert: d >= 50 ? x.menge / 100 / d * 100 : 0, schnitt }; }).filter(a => a.wert > schnitt * 1.3);
+}
+const verbrauchText = v => v.toFixed(1).replace('.', ',') + ' l/100 km';
 /** Kosten eines Fahrzeugs (Jahr, gesamt) aus der Fahrzeugakte. */
 function fahrzeugKosten(z) {
   const e = eintraegeVon(z.id), jahr = String(new Date().getFullYear());
@@ -8821,7 +9449,7 @@ function zeichneFahrzeug(id) {
       <div class="zeile" style="margin-top:10px"><span class="marke ${fahrzeugStatus(z)[1]}">${esc(fahrzeugStatus(z)[0])}</span>
         ${z.fahrer ? (maZumNamen(z.fahrer) ? `<button class="knopf text" data-mitarbeiter="${maZumNamen(z.fahrer).id}">👤 ${esc(z.fahrer)}</button>` : `<span class="leise">Fahrer: ${esc(z.fahrer)}</span>`) : ''}${z.leihfahrzeug ? '<span class="marke grau">Leihfahrzeug</span>' : ''}<span class="fuell"></span>${z.kmStand != null ? `<b>${esc(zahlText(z.kmStand, 'km'))}</b>` : ''}</div>
       <div class="zeile" style="margin-top:10px"><button class="knopf voll" data-fz="eintrag">＋ Eintrag (Werkstatt, Tanken, km …)</button>
-        <button class="knopf" data-fz="tanken">⛽ Tanken</button><button class="knopf" data-fz="km">📍 km-Stand</button><button class="knopf" data-neue-aufgabe data-bezug-art="fahrzeug" data-bezug-id="${z.id}">＋ Aufgabe</button></div>
+        <button class="knopf" data-fz="tanken">⛽ Tanken</button><button class="knopf" data-fz="km">📍 km-Stand</button><button class="knopf" data-fz="qr">🏷 QR-Aufkleber</button><button class="knopf" data-neue-aufgabe data-bezug-art="fahrzeug" data-bezug-id="${z.id}">＋ Aufgabe</button></div>
     </div>
     <div class="karte block"><h3>Einsätze (Tourenplanung)</h3><div id="fz-touren">${fahrzeugTourenHtml(z)}</div>
       ${(() => { const fb = tourenVonFahrzeug(z).filter(t => tourKm(t) != null).sort((a, b) => b.datum.localeCompare(a.datum)); return fb.length ? `<details><summary class="leise" style="cursor:pointer;margin:6px 0">Fahrtenbuch (${fb.length} Fahrten, ${fb.reduce((n, t) => n + tourKm(t), 0)} km)</summary>
@@ -8849,6 +9477,7 @@ function zeichneFahrzeug(id) {
       <div class="zeile" style="margin-top:8px"><select id="fz-dok-art" aria-label="Art des Dokuments">${FAHRZEUG_DOKUMENTE.map(d => `<option>${esc(d)}</option>`).join('')}</select>
         <label class="knopf">📎 Datei oder Foto hinzufügen<input type="file" id="fz-datei" multiple hidden></label></div></div>
     <div class="karte block"><h3>Fahrzeugakte${akte.length ? ` (${akte.length})` : ''}</h3>
+      ${tankAuffaellig(z).slice(-3).map(a => `<p class="hinweis-box">⛽ Auffälliger Verbrauch: Tankung am ${esc(datumText(a.x.datum))} – ${verbrauchText(a.wert)} (Schnitt ${verbrauchText(a.schnitt)}). Beleg, Strecke oder Tankkarte prüfen.</p>`).join('')}
       ${akte.length ? `<ul class="verlauf" id="fahrzeugakte">${akte.map(x => `<li><span class="rund">${(FAHRZEUG_EINTRAG[x.art] || FAHRZEUG_EINTRAG.KOSTEN)[1]}</span>
         <button class="vorlage fuell" data-fz-eintrag="${x.id}" style="margin:0"><span class="leise">${esc([(FAHRZEUG_EINTRAG[x.art] || FAHRZEUG_EINTRAG.KOSTEN)[0], datumText(x.datum), x.kmStand != null && zahlText(x.kmStand, 'km')].filter(Boolean).join(' · '))}</span><br>
         <b>${esc([x.betragCent != null && geld(x.betragCent), x.menge && (x.menge / 100).toLocaleString('de-DE') + ' l', x.werkstatt].filter(Boolean).join(' · '))}</b>${x.text ? `<br><span style="white-space:pre-wrap">${esc(x.text)}</span>` : ''}</button></li>`).join('')}</ul>`
@@ -8891,6 +9520,8 @@ function fahrzeugDialog(z) {
     for (const [k] of FRISTEN) w[k] = w[k] || null;
     w.erstzulassung = w.erstzulassung || null;
     w.leihfahrzeug = w.leihfahrzeug === 'ja';
+    const kzNorm = x => String(x || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, '');
+    if (neu && !dubletteFrage(zeige, 'kennzeichen', w.kennzeichen && fahrzeugListe().find(x => kzNorm(x.kennzeichen) === kzNorm(w.kennzeichen)) && w.kennzeichen)) return;
     $('#dialog').close();
     const id = FuhrparkAktionen.speichern({ ...(z || {}), ...w });
     if (neu) gehe('#/fahrzeug/' + id);
@@ -9007,7 +9638,7 @@ $('#detail').addEventListener('click', async e => {
   }
   if (!akt) return;
   ({ bearbeiten: () => fahrzeugDialog(z), eintrag: () => fahrzeugEintragDialog(z, null), tanken: () => fahrzeugEintragDialog(z, null, 'TANKEN'), km: () => fahrzeugEintragDialog(z, null, 'KM'),
-    zusammen: () => fzZusammenDialog(z),
+    zusammen: () => fzZusammenDialog(z), qr: () => fahrzeugQr(z),
     loeschen: () => bestaetige('Fahrzeug löschen?', `${z.kennzeichen} wird mit Fahrzeugakte und Dokumenten gelöscht. Ist es nur verkauft, besser den Status „Abgemeldet / verkauft“ wählen.`, 'Löschen', () => { FuhrparkAktionen.loeschen(z); gehe('#/'); }) })[akt.dataset.fz]();
 });
 
@@ -10000,7 +10631,7 @@ async function zeichneMail(id) {
       ${faden.length ? `<div class="pf-faden"><h3 style="font-size:14px;margin-bottom:6px">${esc(t('Unterhaltung'))} (${faden.length + 1})</h3>${faden.map(x => `<details class="pf-faden-mail" data-faden="${esc(x.id)}">
         <summary>${avatar(x.eingehend ? x.vonName : '', x.eingehend ? x.von : x.an)}<span style="flex:1;min-width:0" translate="no"><b>${esc(x.eingehend ? x.vonName || x.von : t('Ich') + ' → ' + (x.an || ''))}</b><br><span class="leise zwei-zeilen" style="font-size:13px">${esc(String(x.text || '').replace(/\s+/g, ' ').slice(0, 160))}</span></span><span class="leise" style="font-size:12px;white-space:nowrap">${esc(listenZeit(x.zeitpunkt))}</span></summary>
         <div class="pf-text" translate="no">${textMitZitaten(x.text)}</div><div style="padding:6px 12px"><button class="knopf text" data-mail="${esc(encodeURIComponent(x.id))}">${esc(t('Öffnen'))}</button></div></details>`).join('')}</div>` : ''}
-      ${ordnerTyp !== 'JUNK' ? `<div class="pf-schnellantwort"><textarea id="pf-schnell-text" placeholder="${esc(t('Antworten …'))}" aria-label="${esc(t('Schnell antworten'))}" spellcheck="true" lang="de"></textarea>
+      ${ordnerTyp !== 'JUNK' ? `<div class="pf-schnellantwort"><div class="chips" style="margin-bottom:6px">${schnellBausteine().map((b, i) => `<button type="button" class="chip" data-schnell-baustein="${i}" title="${esc(b.text)}">${esc(b.titel)}</button>`).join('')}</div><textarea id="pf-schnell-text" placeholder="${esc(t('Antworten …'))}" aria-label="${esc(t('Schnell antworten'))}" spellcheck="true" lang="de"></textarea>
         <div class="zeile eng" style="justify-content:flex-end"><button class="knopf text" data-mail-akt="antworten">${esc(t('Im Fenster bearbeiten'))}</button><button class="knopf voll" data-mail-akt="schnell-senden" disabled>${esc(t('Senden'))}</button></div></div>` : ''}</div>
     <div class="karte ${istZugeordnet(m) || !m.eingehend ? '' : 'rot'}" id="mail-zuordnung"><b>${esc(t('Zugeordnet'))}: <span ${istZugeordnet(m) ? 'translate="no"' : ''}>${esc(zuordnungText(m))}</span></b>
       <div class="zeile" style="margin-top:8px"><button class="knopf voll" data-mail-zuordnen>${esc(t(istZugeordnet(m) ? 'Umhängen' : 'Zuordnen'))}</button>
@@ -10159,6 +10790,15 @@ function mailGruss() {
 }
 /** Eigene Textbausteine. */
 const textbausteine = () => (Array.isArray(S.einstellungen.textbausteine) ? S.einstellungen.textbausteine : []);
+/** Bausteine für die Schnellantwort: eigene Textbausteine, sonst ein paar übliche Antworten. */
+const schnellBausteine = () => (textbausteine().length ? textbausteine() : [{ titel: 'Danke, erhalten', text: 'vielen Dank, ist bei uns angekommen. Wir kümmern uns darum.' },
+  { titel: 'Melden uns', text: 'vielen Dank für Ihre Nachricht. Wir prüfen das und melden uns bis morgen bei Ihnen.' }, { titel: 'Termin passt', text: 'der Termin passt uns, wir sind pünktlich vor Ort.' },
+  { titel: 'Angebot folgt', text: 'vielen Dank für Ihre Anfrage. Unser Angebot erhalten Sie in Kürze.' }, { titel: 'Rechnung kommt', text: 'die Rechnung geht Ihnen in den nächsten Tagen zu.' }]).slice(0, 8);
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-schnell-baustein]'), ta = $('#pf-schnell-text'); if (!b || !ta) return;
+  const x = schnellBausteine()[Number(b.dataset.schnellBaustein)]; if (!x) return;
+  ta.value = (ta.value.trim() ? ta.value.replace(/\s*$/, '\n\n') : '') + x.text; ta.dispatchEvent(new Event('input')); ta.focus();
+});
 // ---------- Verfassen (wie Outlook) ----------
 const textAlsHtml = t2 => esc(String(t2 || '')).replace(/\n/g, '<br>');
 /** HTML → lesbarer Text (für den Textteil der Mail und für Ablage/Suche). */
@@ -12157,6 +12797,7 @@ document.addEventListener('auxclick', e => { if (e.button !== 1) return; const b
   if (b && fensterNeu(b.dataset.bereich)) e.preventDefault(); else if (a && fensterNeu(ANSICHT.bereich, a.getAttribute('href'))) e.preventDefault(); });
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && (e.ctrlKey || e.metaKey) && fensterNeu(ANSICHT.bereich, a.getAttribute('href'))) e.preventDefault(); }, true);
 document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'n' && fensterNeu(ANSICHT.bereich, location.hash.startsWith('#/') ? location.hash : '')) e.preventDefault(); });
+setTimeout(qrAufruf, 0);
 window.__appBereit = true;
 </script>
 </body>
