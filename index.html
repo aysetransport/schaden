@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796735736; window.WEB_VERSION = '4.24.2';
+window.WEB_STAND = 1796740134; window.WEB_VERSION = '4.24.3';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -875,9 +875,9 @@ tr.im-bild td{background:color-mix(in srgb,var(--primaer) 12%,transparent)}
   background-image:radial-gradient(140% 120% at var(--glanz-x,30%) var(--glanz-y,0%),rgba(255,255,255,.24),rgba(255,255,255,.05) 45%,transparent 70%)}
 /* Große Glasflächen mit viel Text (Plus-Menü, Menüs, Aktionsblätter, Suchtreffer): dichter getönt und stärker weichgezeichnet, damit sie lesbar
    bleiben – Rand bricht trotzdem, Glanz wandert. Kleine Knöpfe und Leisten bleiben klar. */
-:root :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer),:root.lichtbrechung :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer){--glas:rgba(248,248,250,.84);--unschaerfe:blur(18px) saturate(180%)}
-@media (prefers-color-scheme:dark){:root:not([data-thema=hell]) :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer),:root:not([data-thema=hell]).lichtbrechung :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer){--glas:rgba(30,30,32,.84)}}
-:root[data-thema=dunkel] :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer),:root[data-thema=dunkel].lichtbrechung :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer){--glas:rgba(30,30,32,.84)}
+:root :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer,#toast),:root.lichtbrechung :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer,#toast){--glas:rgba(248,248,250,.84);--unschaerfe:blur(18px) saturate(180%)}
+@media (prefers-color-scheme:dark){:root:not([data-thema=hell]) :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer,#toast),:root:not([data-thema=hell]).lichtbrechung :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer,#toast){--glas:rgba(30,30,32,.84)}}
+:root[data-thema=dunkel] :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer,#toast),:root[data-thema=dunkel].lichtbrechung :is(dialog.menue,.ab-gruppe,.ab-abbrechen,#suchtreffer,#toast){--glas:rgba(30,30,32,.84)}
 dialog.aktionsblatt :is(.ab-gruppe,.ab-abbrechen){background:var(--glas)}
 /* Weitere Bedienelemente aus Glas: Suchfeld, Werkzeugknöpfe, Segmente, Mail-Werkzeugleiste, Aktionsblätter, Sheets */
 :is(#globale-suche,.werkzeuge .knopf:not(.voll),.pf-tabs,.chips:not(.ebenen):has(> .chip:nth-child(2)):not(:has(> :nth-child(4)))){position:relative;background-color:var(--glas);border:1px solid var(--glas-rand);
@@ -947,7 +947,7 @@ html.fenster *{scrollbar-width:none}
 :root[data-oberflaeche=neu] :is(#suchtreffer,.kontext-menue){background:color-mix(in srgb,var(--flaeche) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--glas-rand);box-shadow:var(--schatten),inset 0 1px 0 var(--glas-licht)}
 /* Touch-Ziele mindestens 44 px, Kontrast der Kopfzeile im Glas */
 @media (pointer:coarse){:root[data-oberflaeche=neu] :is(.chip,.symbol){min-height:44px}:root[data-oberflaeche=neu] .symbol{min-width:44px}}
-:root[data-oberflaeche=neu] dialog{background:color-mix(in srgb,var(--hoch) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:1px solid var(--glas-rand)}
+:root[data-oberflaeche=neu] dialog{background:color-mix(in srgb,var(--hoch) 94%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:1px solid var(--glas-rand)}
 :root[data-oberflaeche=neu] dialog::backdrop{background:rgba(10,10,20,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 :root[data-oberflaeche=neu] .dialog-knoepfe{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--hoch) 92%,transparent) 14px)}
 :root[data-oberflaeche=neu] .nav-gross .nav-knopf{position:relative;isolation:isolate}
@@ -12233,7 +12233,7 @@ async function anhangVorschau(id, i) {
   const bild = /^image\/(png|jpe?g|gif|webp|bmp)$/.test(typ), pdf = typ === 'application/pdf' && window.desktop && window.desktop.plattform !== 'android';
   // PDF mit festem Typ laden: ein vom Absender gesetzter Typ wie „application/pdf+xml“ würde sonst als Seite mit Skripten dargestellt
   const url = URL.createObjectURL(pdf ? new Blob([blob], { type: 'application/pdf' }) : blob);
-  dialog(`<div style="min-width:min(760px,calc(100vw - 64px))"><h2 style="overflow-wrap:anywhere">${anhangSymbol(a)} ${esc(a.name)}</h2><p class="leise">${esc(groesseText(blob.size))}</p>
+  dialog(`<div class="breit-dialog"><h2 style="overflow-wrap:anywhere">${anhangSymbol(a)} ${esc(a.name)}</h2><p class="leise">${esc(groesseText(blob.size))}</p>
     ${bild ? `<img class="pf-vorschau-bild" src="${url}" alt="${esc(a.name)}">` : pdf ? `<iframe class="pf-vorschau-pdf" src="${url}" title="${esc(a.name)}"></iframe>` : `<p>${esc(t('Für diese Datei gibt es keine Vorschau.'))}</p>`}
     <div class="dialog-knoepfe">${m.fallId ? '' : `<button class="knopf" id="anh-fall">⚠ ${esc(t('Zu einem Fall nehmen'))}</button>`}<button class="knopf" id="anh-speichern">⤓ ${esc(t('Speichern unter …'))}</button>
       <button class="knopf voll" id="anh-oeffnen">↗ ${esc(t('Öffnen'))}</button><button class="knopf text" data-zu>${esc(t('Schließen'))}</button></div></div>`);
