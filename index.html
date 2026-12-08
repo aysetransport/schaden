@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796740134; window.WEB_VERSION = '4.24.3';
+window.WEB_STAND = 1796747053; window.WEB_VERSION = '4.24.4';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -5683,7 +5683,7 @@ function zeichnePersonal(r) {
       ${fr && fr.tage <= FRIST_VORLAUF ? `<div style="margin-top:6px"><span class="marke ${fristFarbe(fr)}">⏱ ${esc(fr.label)}: ${esc(fristText(fr))}</span></div>` : ''}</button>`;
   }).join('');
   return seitenkopf('Personal', `<button class="knopf voll" data-neuer-mitarbeiter>＋ Mitarbeiter</button>`, `<button class="knopf" data-abwesenheiten>Abwesenheiten</button>
-      <button class="knopf" data-gehe-bereich="auswertung">📊 Auswertung</button><button class="knopf" data-anwesenheit>Anwesenheitsliste</button><button class="knopf" data-fristen-matrix>🎓 Fristen-Matrix</button>${rolle() !== 'FAHRER' ? `<button class="knopf" data-ausruestung>🔑 Ausrüstung${ausruestungOffen().length ? ' (' + ausruestungOffen().length + ')' : ''}</button>` : ''}
+      <button class="knopf" data-gehe-bereich="auswertung">📊 Auswertung</button><button class="knopf" data-anwesenheit>Anwesenheitsliste</button><button class="knopf" data-fristen-matrix>🎓 Fristen-Matrix</button>${rolle() !== 'FAHRER' ? '<button class="knopf" data-rundnachricht>💬 Rundnachricht</button>' : ''}${rolle() !== 'FAHRER' ? `<button class="knopf" data-ausruestung>🔑 Ausrüstung${ausruestungOffen().length ? ' (' + ausruestungOffen().length + ')' : ''}</button>` : ''}
       <label class="knopf">⤓ Import (Lohnabrechnungen)<input type="file" id="personal-import" accept=".json,application/json" hidden></label><button class="knopf" data-personal-csv>CSV</button>${rolle() === 'ADMIN' && maDoppelte().length ? `<button class="knopf" data-doppelte>🔁 Doppelte (${maDoppelte().length})</button>` : ''}`)
     + `<div class="kennzahlen vier">
       <button class="kennzahl" data-personal-filter="AKTIV"><b>${aktive.length}</b><span>Aktiv</span></button>
@@ -6200,6 +6200,7 @@ $('#liste').addEventListener('click', e => {
   if (f) { ANSICHT.personalFilter = f.dataset.personalFilter; ANSICHT.personalSuche = ''; zeichneListe(); return; }
   if (e.target.closest('[data-neuer-mitarbeiter]')) { mitarbeiterDialog(null); return; }
   if (e.target.closest('[data-abwesenheiten]')) { abwesenheitenDialog(); return; }
+  if (e.target.closest('[data-rundnachricht]')) { rundnachricht(); return; }
   if (e.target.closest('[data-anwesenheit]')) { monatWaehlen('Anwesenheitsliste drucken', anwesenheitDrucken); return; }
   if (e.target.closest('[data-personal-csv]')) { ladeHerunter(`Personal_${heute()}.csv`, personalCsv()); }
 });
@@ -6948,12 +6949,12 @@ const smsUnterwegs = f => /^noch unterwegs/.test(String(f || ''));
  * WhatsApp der Reihe nach – ohne API (kostenlos, kein Sperr-Risiko für die Nummer): öffnet den Chat der nächsten Person mit fertigem Text.
  * In WhatsApp tippt man „Senden“; kommt man zurück in die App, öffnet sich nach 2 s die nächste. Übersprungen wird, wer schon ✓ hat (💬 oder SMS gesendet).
  */
-function waReihe(eintraege, nachricht) {
-  const b = $('#tp-wa-reihe'); if (!b) return;
+function waReihe(eintraege, nachricht, gewaehlt = () => true) {
+  const b = $('#tp-wa-reihe'); if (!b) return () => {};
   let weg = false, pause = true, uhr = null, zuletzt = null;
-  const offen = () => eintraege.map((x, i) => i).filter(i => eintraege[i].m.telefon && !($(`[data-alle-wa="${i}"]`) || {}).dataset?.erledigt && !document.querySelector(`[data-alle-sms="${i}"] .marke.gruen`));
-  const gesamt = eintraege.filter(x => x.m.telefon).length, vorname = i => eintraege[i].m.name.split(' ')[0];
-  const text = () => { const o = offen(); b.textContent = !o.length ? `✓ Alle ${gesamt} per WhatsApp geöffnet` : `${zuletzt == null ? '💬 Start' : '▶ Weiter'}: ${vorname(o[0])} (${gesamt - o.length + 1}/${gesamt})`; b.disabled = !o.length; };
+  const offen = () => eintraege.map((x, i) => i).filter(i => gewaehlt(i) && eintraege[i].m.telefon && !($(`[data-alle-wa="${i}"]`) || {}).dataset?.erledigt && !document.querySelector(`[data-alle-sms="${i}"] .marke.gruen`));
+  const gesamt = () => eintraege.filter((x, i) => gewaehlt(i) && x.m.telefon).length, vorname = i => eintraege[i].m.name.split(' ')[0];
+  const text = () => { const o = offen(), g = gesamt(); b.textContent = !g ? '💬 Niemand ausgewählt' : !o.length ? `✓ Alle ${g} per WhatsApp geöffnet` : `${zuletzt == null ? '💬 Start' : '▶ Weiter'}: ${vorname(o[0])} (${g - o.length + 1}/${g})`; b.disabled = !o.length; };
   const naechste = () => {
     const o = offen(); if (!o.length) { text(); return; }
     const i = o[0], x = eintraege[i], k = $(`[data-alle-wa="${i}"]`);
@@ -6975,6 +6976,7 @@ function waReihe(eintraege, nachricht) {
   $('#dialog').addEventListener('close', aufraeumen, { once: true });
   b.onclick = () => { if (uhr) { halt(); pause = true; text(); return; } naechste(); };
   text();
+  return text;
 }
 /** Alle Touren eines Tages an alle Fahrer/Beifahrer senden (in der App per Massen-SMS). */
 function alleSenden(tag) {
@@ -7014,6 +7016,34 @@ function alleSenden(tag) {
     const zeilen = eintraege.filter(x => x.m.telefon).map(x => [intNummer(x.m.telefon), x.m.name.replace(/,/g, ' '), ('Hallo {name}, ' + mitBitte(tourNachricht(x.t), kartenBitte(x.m)).split('\n').filter(Boolean).join(' | '))]);
     ladeHerunter(`Touren_${tag}.csv`, ['nummer,name,nachricht', ...zeilen.map(z => z.map((v, i) => (i === 2 ? v : v)).join(','))].join('\r\n'));
   };
+}
+/** Rundnachricht an mehrere (oder alle) aktiven Mitarbeiter: WhatsApp je Person einzeln oder der Reihe nach – wie beim Touren-Versand. */
+function rundnachricht() {
+  const eintraege = mitarbeiterListe().filter(m => maAktiv(m) && m.telefon).map(m => ({ m })), ohneNr = mitarbeiterListe().filter(m => maAktiv(m) && !m.telefon).length;
+  const gewaehlt = i => { const c = $(`[data-rn-wahl="${i}"]`); return !!(c && c.checked); };
+  const nachricht = x => ($('#rn-anrede').checked ? `Hallo ${x.m.name.split(' ')[0]},\n` : '') + $('#rn-text').value.trim();
+  dialog(`<h2>Rundnachricht an Mitarbeiter</h2><p class="leise">WhatsApp öffnet sich für jede ausgewählte Person einzeln mit dem Text.</p>
+    <label class="feld">Nachricht<textarea id="rn-text" rows="5" placeholder="z. B. Morgen Treffpunkt 6:30 Uhr am Lager"></textarea></label>
+    <label class="auswahl"><input type="checkbox" id="rn-anrede" checked> Mit persönlicher Anrede („Hallo Vorname,“)</label>
+    ${eintraege.length ? `<label class="auswahl" style="margin-top:10px"><input type="checkbox" id="rn-alle" checked> <b>Alle (${eintraege.length})</b></label>` : ''}
+    <div id="tp-alle">${eintraege.map((x, i) => `<div class="zeile eng" style="margin:6px 0"><label class="auswahl fuell"><input type="checkbox" data-rn-wahl="${i}" checked> <span><b>${esc(x.m.name)}</b><br><span class="leise">${esc([ROLLE[x.m.rolle], x.m.telefon].filter(Boolean).join(' · '))}</span></span></label>
+      <button class="knopf tonal" data-alle-wa="${i}" aria-label="${esc(x.m.name)} per WhatsApp">💬</button></div>`).join('') || '<p class="leise">Kein aktiver Mitarbeiter mit Telefonnummer.</p>'}</div>
+    ${ohneNr ? `<p class="leise">${ohneNr} aktive(r) Mitarbeiter ohne Telefonnummer.</p>` : ''}
+    ${eintraege.length ? `<div class="zeile" style="margin:10px 0 4px;flex-wrap:wrap;gap:8px"><button class="knopf voll" id="tp-wa-reihe"></button></div>
+      <p class="leise" style="margin:0 0 8px">In WhatsApp „Senden“ tippen und zurück in die App – die nächste Person öffnet sich von selbst. Antippen während des Countdowns = Pause.</p>` : ''}
+    <div class="dialog-knoepfe"><button class="knopf" data-zu>Fertig</button></div>`);
+  const knopfText = waReihe(eintraege, nachricht, gewaehlt);
+  const d = $('#dialog'), ab = new AbortController(), weg = () => !$('#rn-text') && (ab.abort(), true); // #dialog wird wiederverwendet: Listener nur solange die Rundnachricht offen ist
+  d.addEventListener('close', () => ab.abort(), { once: true });
+  // Ohne Text nichts öffnen (fängt vor den Knöpfen ab)
+  d.addEventListener('click', e => { if (weg()) return; if (e.target.closest('[data-alle-wa], #tp-wa-reihe') && !$('#rn-text').value.trim()) { e.stopImmediatePropagation(); e.preventDefault(); toast('Bitte zuerst die Nachricht schreiben'); $('#rn-text').focus(); } }, { capture: true, signal: ab.signal });
+  d.addEventListener('change', e => {
+    if (weg()) return;
+    if (e.target.id === 'rn-alle') d.querySelectorAll('[data-rn-wahl]').forEach(c => { c.checked = e.target.checked; });
+    else if (e.target.matches('[data-rn-wahl]')) { const l = [...d.querySelectorAll('[data-rn-wahl]')]; $('#rn-alle').checked = l.every(c => c.checked); $('#rn-alle').indeterminate = !$('#rn-alle').checked && l.some(c => c.checked); }
+    knopfText();
+  }, { signal: ab.signal });
+  $('#tp-alle').onclick = e => { const b = e.target.closest('[data-alle-wa]'); if (!b) return; const x = eintraege[Number(b.dataset.alleWa)]; whatsapp(x.m.telefon, nachricht(x)); b.textContent = '✓'; b.dataset.erledigt = '1'; knopfText(); };
 }
 
 // ---------- Drucken ----------
