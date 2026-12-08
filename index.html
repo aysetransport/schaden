@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796713992; window.WEB_VERSION = '4.24.0';
+window.WEB_STAND = 1796734592; window.WEB_VERSION = '4.24.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -945,8 +945,6 @@ html.fenster *{scrollbar-width:none}
   background:radial-gradient(60vmax 50vmax at 8% -10%,color-mix(in srgb,var(--primaer) 16%,transparent),transparent 60%),radial-gradient(50vmax 45vmax at 105% 10%,color-mix(in srgb,#5E5CE6 14%,transparent),transparent 60%),radial-gradient(55vmax 45vmax at 40% 115%,color-mix(in srgb,#30B0C7 12%,transparent),transparent 60%)}
 :root[data-oberflaeche=neu] :is(.karte,.kachel,.kennzahl){background:color-mix(in srgb,var(--flaeche) 78%,transparent);border:1px solid var(--glas-rand);box-shadow:var(--schatten),inset 0 1px 0 var(--glas-licht)}
 :root[data-oberflaeche=neu] :is(#suchtreffer,.kontext-menue){background:color-mix(in srgb,var(--flaeche) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--glas-rand);box-shadow:var(--schatten),inset 0 1px 0 var(--glas-licht)}
-/* Blur auf vielen Kacheln kostet Leistung: nur am PC mit Maus */
-@media (hover:hover) and (pointer:fine) and (min-width:900px){:root[data-oberflaeche=neu] :is(.karte,.kachel,.kennzahl){background:color-mix(in srgb,var(--flaeche) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}}
 /* Touch-Ziele mindestens 44 px, Kontrast der Kopfzeile im Glas */
 @media (pointer:coarse){:root[data-oberflaeche=neu] :is(.chip,.symbol){min-height:44px}:root[data-oberflaeche=neu] .symbol{min-width:44px}}
 :root[data-oberflaeche=neu] dialog{background:color-mix(in srgb,var(--hoch) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:1px solid var(--glas-rand)}
@@ -980,24 +978,11 @@ button.nav-gruppe[aria-expanded=false]::after{transform:none}
   @media (hover:hover){:root[data-oberflaeche=neu] :is(.knopf.voll,.knopf.tonal,#neu-knopf):hover{animation:wackel .55s ease}}
 }
 /* Neue Oberfläche – durchgehende Bewegung: Einblenden, Heben, Drücken, Fokus (alles aus bei „Bewegung reduzieren“) */
-@keyframes ein-hoch{from{opacity:0;transform:translateY(12px) scale(.985)}}
-@keyframes ein-zeile{from{opacity:0;transform:translateX(-8px)}}
+/* Kein CSS-Einblenden an Karten/Zeilen: das liefe bei jedem Neuzeichnen (Abgleich, Fensterwechsel) und ließ die Seite „poppen“ – beim Bereichswechsel blendet einblenden() ein */
 @keyframes puls-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--primaer) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
 @media (prefers-reduced-motion:no-preference){
   :root[data-oberflaeche=neu]{--ani:cubic-bezier(.2,.9,.25,1.12)}
   :root[data-oberflaeche=neu] :is(.knopf,.chip,.nav-knopf,.symbol,.anlage,.kachel,.kennzahl,.karte,label.auswahl,select,input,textarea){transition:transform .28s var(--ani),box-shadow .28s,background-color .25s,border-color .25s,color .2s,opacity .2s}
-  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):not(dialog *){animation:ein-hoch .45s var(--ani) backwards}
-  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(2){animation-delay:.04s}
-  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(3){animation-delay:.08s}
-  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(4){animation-delay:.12s}
-  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(n+5){animation-delay:.16s}
-  :root[data-oberflaeche=neu] .tabelle tbody tr{animation:ein-zeile .35s var(--ani) backwards}
-  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(2){animation-delay:.03s}
-  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(3){animation-delay:.06s}
-  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(4){animation-delay:.09s}
-  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(5){animation-delay:.12s}
-  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(n+6){animation-delay:.15s}
-  :root[data-oberflaeche=neu] .seitenkopf{animation:ein-hoch .4s var(--ani) backwards}
   :root[data-oberflaeche=neu] :is(.knopf,.chip,.symbol,.nav-knopf):active{transform:scale(.94)}
   :root[data-oberflaeche=neu] .nav-knopf:hover .nav-symbol{transform:scale(1.15) rotate(-6deg)}
   :root[data-oberflaeche=neu] .nav-symbol{transition:transform .3s var(--ani)}
