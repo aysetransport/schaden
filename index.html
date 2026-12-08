@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796734592; window.WEB_VERSION = '4.24.1';
+window.WEB_STAND = 1796735736; window.WEB_VERSION = '4.24.2';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1398,8 +1398,15 @@ function standLaden() {
     if (typeof zeichne === 'function') zeichne();
   })());
 }
-/** Alle nicht gelöschten Datensätze einer Tabelle. */
-const alle = tabelle => Object.values(S[tabelle]).filter(d => !d.geloescht);
+/** Während zeichne(): Tabellen und Gruppierungen nur einmal je Durchgang lesen – Listen fragen sonst je Zeile den ganzen Bestand ab (quadratisch, bei echten Daten sekundenlang). */
+const ZWISCHEN = { an: 0, m: new Map() };
+const zwischen = (k, f) => { if (!ZWISCHEN.an) return f(); if (!ZWISCHEN.m.has(k)) ZWISCHEN.m.set(k, f()); return ZWISCHEN.m.get(k); };
+/** Alle nicht gelöschten Datensätze einer Tabelle (Kopie: Aufrufer sortieren mitunter direkt). */
+const alle = tabelle => zwischen('a|' + tabelle, () => Object.values(S[tabelle]).filter(d => !d.geloescht)).slice();
+/** Datensätze einer Tabelle mit feld === wert (beim Zeichnen über eine einmal gebaute Gruppierung). */
+const mitFeld = (tabelle, feld, wert) => (zwischen('g|' + tabelle + '|' + feld, () => {
+  const m = new Map(); for (const d of alle(tabelle)) { const k = d[feld]; if (!m.has(k)) m.set(k, []); m.get(k).push(d); } return m;
+}).get(wert) || []).slice();
 /** Alle Fälle. */
 const faelle = () => alle('faelle');
 /** Verlauf eines Falls, neueste zuerst. */
@@ -1582,7 +1589,7 @@ const normal = t => String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
 /** Alle Firmen alphabetisch. */
 const auftraggeberListe = () => alle('auftraggeber').sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
 /** Ansprechpartner einer Firma alphabetisch. */
-const kontakteVon = firmaId => alle('ansprechpartner').filter(k => k.firmaId === firmaId).sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+const kontakteVon = firmaId => mitFeld('ansprechpartner', 'firmaId', firmaId).sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
 /** Bevorzugt der Ansprechpartner für Schäden, sonst der erste. */
 const schadenKontakt = firmaId => { const k = kontakteVon(firmaId); return k.find(x => /sch(a|ä)d/i.test(x.thema || '')) || k[0]; };
 /** Firma zum Namen (gleiche Regeln wie in der Android-App: ohne Groß-/Kleinschreibung, kleinste Kennung gewinnt). */
@@ -2921,6 +2928,8 @@ function glasLinsen(auswahl) {
   document.documentElement.classList.add('lichtbrechung');
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), linsen = new WeakMap(); let nr = 0;
   const aktiv = new Set(); // Elemente mit Linse – neu gezeichnete (entfernte) geben ihren Filter wieder frei
+  // Knöpfe werden bei jedem Zeichnen neu angelegt: gleiche Maße → dieselbe Karte, statt sie jedes Mal Pixel für Pixel neu zu rechnen
+  const karten = new Map(), karte = (...m) => { const k = m.join('|'); if (!karten.has(k)) { if (karten.size > 300) karten.clear(); karten.set(k, linsenKarte(...m)); } return karten.get(k); };
   svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; document.body.append(svg);
   const linse = el => {
     const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight); if (!w || !h) return;
@@ -2934,7 +2943,7 @@ function glasLinsen(auswahl) {
     }
     if (f.w === w && f.h === h && f.r === r) return;
     Object.assign(f, { w, h, r });
-    const bildEl = f.filter.firstChild; bildEl.setAttribute('width', w); bildEl.setAttribute('height', h); bildEl.setAttribute('href', linsenKarte(w, h, r, rand));
+    const bildEl = f.filter.firstChild; bildEl.setAttribute('width', w); bildEl.setAttribute('height', h); bildEl.setAttribute('href', karte(w, h, r, rand));
     f.filter.lastChild.setAttribute('scale', String(Math.round(rand * 2.2)));
   };
   const beob = new ResizeObserver(l => { for (const e of l) linse(e.target); });
@@ -3080,6 +3089,10 @@ const PF_EINSPALTIG = '(max-width:1099px)';
 matchMedia(PF_EINSPALTIG).addEventListener('change', () => { if (ANSICHT.bereich === 'postfach') zeichne(); });
 /** Zeichnet die ganze Ansicht neu: Layoutklassen (Postfach einspaltig, losgekoppeltes Fenster …), Navigation, Liste, Detail, Titel. */
 function zeichne() {
+  ZWISCHEN.an++;
+  try { zeichneJetzt(); } finally { if (!--ZWISCHEN.an) ZWISCHEN.m.clear(); }
+}
+function zeichneJetzt() {
   if (rolle() === 'GESPERRT') { sperrbild(); return; }
   document.body.dataset.rolle = rolle();
   const r = route();
@@ -3781,7 +3794,7 @@ const firmenStatus = e => FIRMEN_STATUS[e.status] || FIRMEN_STATUS.AKTIV;
 /** Name einer Firma mit Rechtsform. */
 const firmaName = e => [e.name, e.rechtsform].filter(Boolean).join(' ');
 /** Einträge einer CRM-Tabelle zu einer Firma. */
-const vonFirma = (tabelle, id) => alle(tabelle).filter(x => x.firmaId === id);
+const vonFirma = (tabelle, id) => mitFeld(tabelle, 'firmaId', id);
 /** Adresse als eine Zeile. */
 const adresseText = a => [a.strasse, [a.plz, a.ort].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
@@ -8344,7 +8357,7 @@ const stdText = min => (min == null ? '–' : `${Math.floor(Math.abs(min) / 60)}
 /** Gesetzlicher Mindestlohn in Cent am Tag „tag“ (Einstellung geht vor; sonst 13,90 € bis Ende 2026, 14,60 € ab 2027). */
 const mindestlohnCent = (tag = heute()) => Math.round((Number(String(S.einstellungen.mindestlohn || '').replace(',', '.')) || (tag < '2027-01-01' ? 13.9 : 14.6)) * 100);
 /** Arbeitszeiten eines Mitarbeiters im Zeitraum. */
-const zeitenVon = (id, von = '0000', bis = '9999') => alle('zeiten').filter(z => z.mitarbeiterId === id && z.datum >= von && z.datum <= bis).sort((a, b) => a.datum.localeCompare(b.datum) || String(a.beginn).localeCompare(String(b.beginn)));
+const zeitenVon = (id, von = '0000', bis = '9999') => mitFeld('zeiten', 'mitarbeiterId', id).filter(z => z.datum >= von && z.datum <= bis).sort((a, b) => a.datum.localeCompare(b.datum) || String(a.beginn).localeCompare(String(b.beginn)));
 /** Dauer eines Eintrags in Minuten (über Mitternacht möglich), ohne Pause. */
 function zeitDauer(z) {
   const b = zeitMin(z.beginn), e = zeitMin(z.ende); if (b == null || e == null) return null;
