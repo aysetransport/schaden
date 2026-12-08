@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796690754; window.WEB_VERSION = '4.23.0';
+window.WEB_STAND = 1796692236; window.WEB_VERSION = '4.24.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -272,7 +272,10 @@ main>section{padding:8px calc(var(--rand-seite) + env(safe-area-inset-right)) 40
 body[data-rolle=GESPERRT] :is(#menue-knopf,#suche-knopf,#suche-global,#neu-knopf,#navi){display:none!important}
 /* Windows-App: Titelleiste gehört dem Fenster (Ziehen; rechts die Fensterknöpfe) */
 .fenster header{-webkit-app-region:drag;app-region:drag;user-select:none;padding-right:max(var(--rand-seite),calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,100vw) + 8px))}
-.fenster header :is(button,input,a,#suchtreffer){-webkit-app-region:no-drag;app-region:no-drag}
+.fenster header :is(button,input,a,select,label,summary,textarea,[role=button],[tabindex],#suchtreffer){-webkit-app-region:no-drag;app-region:no-drag}
+/* Ziehfläche schluckt Klicks auch auf Elementen, die darüber liegen – deshalb alles Aufgelegte (Dialoge, Menüs, Hinweise, Seitenleiste) ausnehmen; solange ein Dialog offen ist, gibt es keine Ziehfläche mehr */
+.fenster :is(dialog,.kontext-menue,#toast,#navi,.aktionsblatt){-webkit-app-region:no-drag;app-region:no-drag}
+.fenster:has(dialog[open]) header,.fenster body.nav-offen header,.fenster.nav-offen header,.fenster:has(.kontext-menue) header{-webkit-app-region:no-drag;app-region:no-drag}
 
 /* ===== Seitenkopf: großer Titel, Hauptaktion; Werkzeuge als Glas-Kapseln ===== */
 .seitenkopf{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 14px}
@@ -946,6 +949,7 @@ html.fenster *{scrollbar-width:none}
 :root[data-oberflaeche=neu] .nav-gross .nav-knopf{position:relative;isolation:isolate}
 :root[data-oberflaeche=neu] .nav-gross .nav-knopf[aria-current=page]{background:transparent}
 .nav-pille{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--primaer) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primaer) 30%,transparent),0 4px 14px color-mix(in srgb,var(--primaer) 18%,transparent)}
+@media (pointer:coarse){#app-titel{min-height:44px}}
 :root[data-oberflaeche=neu] .kennzahl b{transform-origin:left center;transition:transform .3s var(--ani,ease)}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){:root[data-oberflaeche=neu] .kennzahl:hover b{transform:scale(1.07)}}
 @keyframes wackel{0%{transform:rotate(0) scale(1)}18%{transform:rotate(-3.5deg) scale(1.05)}36%{transform:rotate(3deg) scale(1.05)}54%{transform:rotate(-1.8deg) scale(1.04)}72%{transform:rotate(1deg) scale(1.02)}100%{transform:rotate(0) scale(1)}}
