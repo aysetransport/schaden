@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796689763; window.WEB_VERSION = '4.23.0';
+window.WEB_STAND = 1796690754; window.WEB_VERSION = '4.23.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -946,6 +946,8 @@ html.fenster *{scrollbar-width:none}
 :root[data-oberflaeche=neu] .nav-gross .nav-knopf{position:relative;isolation:isolate}
 :root[data-oberflaeche=neu] .nav-gross .nav-knopf[aria-current=page]{background:transparent}
 .nav-pille{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--primaer) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primaer) 30%,transparent),0 4px 14px color-mix(in srgb,var(--primaer) 18%,transparent)}
+:root[data-oberflaeche=neu] .kennzahl b{transform-origin:left center;transition:transform .3s var(--ani,ease)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){:root[data-oberflaeche=neu] .kennzahl:hover b{transform:scale(1.07)}}
 @keyframes wackel{0%{transform:rotate(0) scale(1)}18%{transform:rotate(-3.5deg) scale(1.05)}36%{transform:rotate(3deg) scale(1.05)}54%{transform:rotate(-1.8deg) scale(1.04)}72%{transform:rotate(1deg) scale(1.02)}100%{transform:rotate(0) scale(1)}}
 @media (prefers-reduced-motion:no-preference){
   :root[data-oberflaeche=neu] :is(.knopf.voll,.knopf.tonal,#neu-knopf):active{animation:wackel .5s ease}
@@ -1763,7 +1765,7 @@ async function anmeldung(falsch = false) {
   if (!neu && (stat.pinAus || (ANSICHT.loginArt || (stat.benutzer ? 'BENUTZER' : 'PIN')) === 'BENUTZER')) { loginDialog(falsch); return; }
   dialog(`<form method="dialog" id="pin-form"><h2>${neu ? 'PIN festlegen' : 'Admin-PIN eingeben'}</h2>
     <p class="leise">${neu ? 'Diese PIN schützt die Daten in der Cloud. Sie wird auf jedem Gerät einmal abgefragt (mindestens 8 Zeichen).' : 'Die PIN der Schadensfälle-Cloud.'}</p>
-    <p class="fehlertext" id="pin-fehler" ${falsch ? '' : 'hidden'}>Die PIN war falsch.</p>
+    <p class="fehlertext" role="alert" id="pin-fehler" ${falsch ? '' : 'hidden'}>Die PIN war falsch.</p>
     <label class="feld">PIN<input id="pin1" type="password" autocomplete="${neu ? 'new-password' : 'current-password'}" required minlength="${neu ? 4 : 1}"></label>
     ${neu ? '<label class="feld">PIN wiederholen<input id="pin2" type="password" autocomplete="new-password" required></label>' : ''}
     ${neu ? '' : '<button type="button" class="knopf text" id="zum-login" style="padding-left:0">Mit Benutzername und Passwort anmelden</button>'}
@@ -1830,7 +1832,7 @@ function anmeldelinkLesen() {
 function loginDialog(falsch = false) {
   dialog(`<form method="dialog" id="login-form"><div class="zeile eng"><h2 class="fuell">${esc(t('Anmelden'))}</h2><button type="button" class="knopf text" data-sprache-wahl aria-label="Sprache / Language">🌐 ${esc(SPRACHEN[sprache()][0])}</button></div>
     <p class="leise">${esc(t('Mit den Zugangsdaten, die du vom Büro bekommen hast.'))}</p>
-    <p class="fehlertext" id="login-fehler" ${falsch ? '' : 'hidden'}>${esc(t('Bitte erneut anmelden.'))}</p>
+    <p class="fehlertext" role="alert" id="login-fehler" ${falsch ? '' : 'hidden'}>${esc(t('Bitte erneut anmelden.'))}</p>
     <label class="feld">${esc(t('Benutzername'))}<input id="login-name" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="feld">${esc(t('Passwort'))}<input id="login-pw" type="password" autocomplete="current-password" required></label>
     ${ANSICHT.pinAus ? '' : '<button type="button" class="knopf text" id="zur-pin" style="padding-left:0">Als Admin mit der Cloud-PIN anmelden</button>'}
@@ -1897,7 +1899,7 @@ function benutzerDialog(b, liste) {
     <button type="button" class="knopf text" id="pw-neu" style="padding-left:0">🎲 Passwort erzeugen</button>
     <label class="auswahl"><input type="checkbox" name="aktiv" ${e.aktiv ? 'checked' : ''}> Login aktiv (ausschalten = sofort gesperrt, alle Geräte abgemeldet)</label>
     ${istHauptadmin() ? `<label class="auswahl" id="hauptadmin-wahl"><input type="checkbox" name="hauptadmin" ${e.hauptadmin ? 'checked disabled' : ''}> 👑 Hauptadmin (oberster Admin: verwaltet alle Admins und kann die Anmeldung mit der Cloud-PIN abschalten; es gibt nur einen)</label>` : ''}
-    <p class="fehlertext" id="benutzer-fehler" hidden></p>
+    <p class="fehlertext" role="alert" id="benutzer-fehler" hidden></p>
     <div class="dialog-knoepfe">${neu ? '' : '<button type="button" class="knopf text gefahr" id="benutzer-weg">Löschen</button>'}<span class="fuell"></span>
       <button type="button" class="knopf text" id="benutzer-zurueck">Zurück</button><button class="knopf voll">Speichern</button></div></form>`);
   const f = $('#benutzer-form');
@@ -2079,7 +2081,7 @@ function formularFeld(e, [name, label, art = ''], liste = '') {
   if (typeof art === 'object') return `<label class="feld">${label}<select name="${name}">${Object.entries(art).map(([k, t]) => `<option value="${k}" ${String(e[name] ?? '') === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
   if (art.includes('lang')) return `<label class="feld">${label}<textarea name="${name}" ${pflicht}>${wert}</textarea></label>`;
   const typ = art.includes('date') ? 'type="date"' : art.includes('tel') ? 'type="tel"' : art.includes('email') ? 'type="email"' : art.includes('zahl') ? 'inputmode="numeric"' : art.includes('geld') ? 'inputmode="decimal"' : '';
-  return `<label class="feld">${label}<input name="${name}" ${typ} ${pflicht} ${liste ? `list="${liste}"` : ''} value="${wert}"><span class="fehlertext" data-fehler="${name}" hidden></span></label>`;
+  return `<label class="feld">${label}<input name="${name}" ${typ} ${pflicht} ${liste ? `list="${liste}"` : ''} value="${wert}"><span class="fehlertext" role="alert" data-fehler="${name}" hidden></span></label>`;
 }
 // ---------- Rahmen: Navigation, Suche, „Neu“ ----------
 /** Bereiche der App: Name, Symbol. Am PC als Leiste links, am Handy unten (vier frei wählbar + „Mehr“). */
@@ -2134,6 +2136,28 @@ function einblenden(el, seitlich = false) {
 }
 /** Darf animiert werden (nicht „Bewegung reduzieren“)? */
 const bewegung = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Neue Oberfläche: Kennzahlen zählen beim Erscheinen hoch (oder runter, wenn sich der Wert ändert) und „poppen“ am Ende. */
+const zaehlerMerk = new Map();
+function zaehlen(wurzel = document) {
+  if (document.documentElement.dataset.oberflaeche !== 'neu' || !bewegung()) return;
+  wurzel.querySelectorAll('.kennzahl b:not([data-gezaehlt]),.zaehl:not([data-gezaehlt])').forEach(el => {
+    el.dataset.gezaehlt = '1';
+    const text = el.textContent, m = text.match(/-?\d[\d.]*(,\d+)?/); if (!m) return;
+    const stellen = m[1] ? m[1].length - 1 : 0, ziel = parseFloat(m[0].replace(/\./g, '').replace(',', '.'));
+    const schluessel = location.hash + '|' + (el.nextElementSibling ? el.nextElementSibling.textContent : '') + '|' + [...document.querySelectorAll('.kennzahl b')].indexOf(el);
+    const start = zaehlerMerk.get(schluessel) ?? 0; zaehlerMerk.set(schluessel, ziel);
+    if (!isFinite(ziel) || start === ziel) return;
+    const vor = text.slice(0, m.index), nach = text.slice(m.index + m[0].length), t0 = performance.now(), dauer = 750;
+    const schritt = jetzt => {
+      const p = Math.min(1, (jetzt - t0) / dauer), w = start + (ziel - start) * (1 - Math.pow(1 - p, 3));
+      if (!el.isConnected) return;
+      el.textContent = p < 1 ? vor + w.toLocaleString('de-DE', { minimumFractionDigits: stellen, maximumFractionDigits: stellen }) + nach : text;
+      if (p < 1) requestAnimationFrame(schritt); else el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1.4)' });
+    };
+    requestAnimationFrame(schritt);
+  });
+}
+new MutationObserver(() => zaehlen()).observe($('#detail'), { childList: true, subtree: true });
 /** Tab-Leiste (Handy): eine Glaslinse liegt unter dem aktiven Punkt und gleitet beim Wechsel federnd hinüber (dehnt sich unterwegs wie Flüssigkeit). */
 let linseVorher = null;
 /** Tab-Beschriftungen passen immer ganz in ihre Blase – auch mit breiteren Systemschriften (Android, Windows): Schrift notfalls etwas kleiner, nie „…“. */
@@ -3062,13 +3086,13 @@ function zeichneFormular(r) {
     if (art === 'lang') return `<label class="feld">${label}<textarea name="${name}">${wert}</textarea></label>`;
     const typ = { date: 'type="date"', tel: 'type="tel"', email: 'type="email"', geld: 'inputmode="decimal"' }[art] || '';
     const liste = name === 'fahrzeug' ? 'list="fahrzeug-liste"' : ['fahrer', 'beifahrer1', 'beifahrer2'].includes(name) ? 'list="fahrer-liste"' : '';
-    return `<label class="feld">${label}<input name="${name}" ${typ} ${liste} value="${wert}"><span class="fehlertext" data-fehler="${name}" hidden></span></label>`;
+    return `<label class="feld">${label}<input name="${name}" ${typ} ${liste} value="${wert}"><span class="fehlertext" role="alert" data-fehler="${name}" hidden></span></label>`;
   };
   const el = $('#detail'); el.dataset.id = r.art + r.id;
   el.innerHTML = `<form id="fall-form" novalidate>
     <div class="zeile eng" style="margin-bottom:12px"><h2 class="gross fuell">${alt ? 'Fall bearbeiten' : 'Neuer Schadensfall'}</h2>
       <button type="button" class="knopf text" id="abbrechen">Abbrechen</button><button class="knopf voll">Speichern</button></div>
-    <p class="fehlertext" id="form-fehler" hidden></p>
+    <p class="fehlertext" role="alert" id="form-fehler" hidden></p>
     ${FELDER.map(([titel, felder]) => `<div class="karte block"><h3>${titel}</h3>${titel === 'Auftraggeber' ? auftraggeberAuswahl() : ''}${titel === 'Transport' ? '<button type="button" class="knopf text" id="aus-touren" style="padding-left:0">Aus der Tourenplanung übernehmen (Tag = Schadensdatum)</button>' : ''}${felder.map(feld).join('')}</div>`).join('')}
     ${['tourId', 'fahrerId', 'fahrzeugId'].map(k => `<input type="hidden" name="${k}" value="${esc(f[k] || '')}">`).join('')}
     <datalist id="fahrzeug-liste">${fahrzeugListe().filter(z => z.status !== 'STILLGELEGT').map(z => `<option value="${esc(z.kennzeichen)}">`).join('')}</datalist>
@@ -3867,7 +3891,7 @@ function externeRechnungDialog() {
     <label class="feld">Art<select name="art"><option value="RECHNUNG">Rechnung</option><option value="GV">Gutschrift des Auftraggebers (Gutschriftverfahren)</option></select></label>
     <label class="feld">Firma<select name="firma">${firmen.map(f => `<option value="${f.id}">${esc(firmaName(f))}</option>`).join('')}</select></label>
     <div class="zeile"><label class="feld fuell">Nummer<input name="nummer" required></label><label class="feld fuell">Rechnungsdatum<input type="date" name="datum" value="${heute()}" required></label></div>
-    <div class="zeile"><label class="feld fuell">Betrag netto in Euro<input name="netto" inputmode="decimal" required><span class="fehlertext" id="extern-fehler" hidden>Bitte einen Betrag wie 2500,00 eingeben.</span></label>
+    <div class="zeile"><label class="feld fuell">Betrag netto in Euro<input name="netto" inputmode="decimal" required><span class="fehlertext" role="alert" id="extern-fehler" hidden>Bitte einen Betrag wie 2500,00 eingeben.</span></label>
       <label class="feld" style="width:90px">MwSt. %<input name="mwst" inputmode="numeric" value="${esc(rechnungsDaten().mwst || 19)}"></label></div>
     <div class="zeile"><label class="feld fuell">Leistungszeitraum von<input type="date" name="von"></label><label class="feld fuell">bis<input type="date" name="bis"></label></div>
     <label class="feld">Bezeichnung (z. B. Montagen Oktober)<input name="bez"></label>
@@ -3951,7 +3975,7 @@ function eingangDialog(x) {
       <label class="feld">Art<select name="art"><option value="RECHNUNG">Rechnung</option><option value="GUTSCHRIFT" ${e.art === 'GUTSCHRIFT' ? 'selected' : ''}>Gutschrift</option></select></label></div>
     <datalist id="eingang-lieferanten">${lieferanten.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
     <div class="zeile"><label class="feld fuell">Nummer<input name="nummer" value="${esc(e.nummer || '')}"></label><label class="feld fuell">Datum<input type="date" name="datum" value="${esc(e.datum || '')}" required></label></div>
-    <div class="zeile"><label class="feld fuell">Betrag brutto in Euro<input name="brutto" inputmode="decimal" value="${e.nettoCent != null ? esc(geldOhneSymbol(eingangBrutto(e))) : ''}" required><span class="fehlertext" id="eingang-fehler" hidden>Bitte einen Betrag wie 89,50 eingeben.</span></label>
+    <div class="zeile"><label class="feld fuell">Betrag brutto in Euro<input name="brutto" inputmode="decimal" value="${e.nettoCent != null ? esc(geldOhneSymbol(eingangBrutto(e))) : ''}" required><span class="fehlertext" role="alert" id="eingang-fehler" hidden>Bitte einen Betrag wie 89,50 eingeben.</span></label>
       <label class="feld" style="width:90px">MwSt. %<input name="mwst" inputmode="numeric" value="${p}"></label></div>
     <div class="zeile"><label class="feld fuell">Kategorie<select name="kategorie">${Object.entries(EINGANG_KATEGORIE).map(([k, l]) => `<option value="${k}" ${e.kategorie === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="feld fuell">Fällig am<input type="date" name="faelligAm" value="${esc(e.faelligAm || '')}"></label></div>
@@ -4040,7 +4064,7 @@ function eingangScanDialog(eingereicht = []) {
     <p class="leise">Lieferantenrechnungen, Werkstatt, Versicherung, Maut … Jede Rechnung wird ausgelesen und erscheint unten zum Prüfen. Folgeseiten ohne eigenen Betrag hängen an der Rechnung davor. Gelbe Felder bitte prüfen.</p>
     ${scanner() && scanner().stapel ? `<div class="zeile" style="margin-bottom:8px;flex-wrap:wrap"><button type="button" class="knopf tonal" id="ers-scan">🖨 Scannen</button>${scanModusHtml('ers-modus')}</div>` : ''}
     <div class="beleg-vergleich"><div class="tabelle-rahmen"><table class="tabelle rk-tabelle" id="ers-tabelle"><thead><tr><th></th><th>Lieferant</th><th>Nummer</th><th>Datum</th><th>Fällig</th><th>Brutto €</th><th>MwSt %</th><th>Kategorie</th><th>Bezahlt</th></tr></thead><tbody></tbody></table></div>${VERGLEICH_BILD}</div>
-    <p class="leise" id="ers-leer">Noch nichts gescannt.</p><p class="fehlertext" id="ers-fehler" hidden></p>
+    <p class="leise" id="ers-leer">Noch nichts gescannt.</p><p class="fehlertext" role="alert" id="ers-fehler" hidden></p>
     <div class="dialog-knoepfe"><span class="leise fuell" id="ers-summe"></span><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Speichern</button></div></form>`);
   const d = $('#dialog'), form = $('#ers-form'), tb = $('#ers-tabelle tbody');
   const imBild = belegVergleich(tb, tr => (posten[Number(tr.dataset.ers)] || {}).seiten);
@@ -4292,7 +4316,7 @@ function tankbelegeDialog(eingereicht = []) {
     <datalist id="tank-kz">${fahrzeugListe().map(z => `<option value="${esc(z.kennzeichen)}">`).join('')}</datalist>
     <div class="beleg-vergleich"><div class="tabelle-rahmen"><table class="tabelle rk-tabelle" id="tank-tabelle"><thead><tr><th>Datum</th><th>Kennzeichen</th><th>Liter</th><th>Betrag €</th><th>km-Stand</th><th>Tankstelle</th><th>Beleg-Nr.</th></tr></thead>
       <tbody>${zeile()}</tbody></table></div>${VERGLEICH_BILD}</div>
-    <p class="fehlertext" id="tank-fehler" hidden></p>
+    <p class="fehlertext" role="alert" id="tank-fehler" hidden></p>
     <div class="dialog-knoepfe"><span class="leise fuell" id="tank-summe"></span><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Speichern</button></div></form>`);
   const d = $('#dialog'), form = $('#tank-form'), tb = $('#tank-tabelle tbody');
   const imBild = belegVergleich(tb, tr => (tr.dataset.scan != null ? [scans[Number(tr.dataset.scan)]] : null));
@@ -4612,7 +4636,7 @@ function belegNeuDialog(art) {
 /** Zahlung zu einer Rechnung erfassen (Teil- oder Vollzahlung). */
 function zahlungDialog(b) {
   dialog(`<form method="dialog" id="zahlung-form"><h2>Zahlung zu ${esc(b.nummer)}</h2><p class="leise">Offen: ${geld(offenCent(b))}</p>
-    <label class="feld">Betrag (€)<input name="betrag" inputmode="decimal" value="${esc(geldOhneSymbol(offenCent(b)))}"><span class="fehlertext" id="zahlung-fehler" hidden>Bitte einen Betrag wie 89,50 eingeben.</span></label>
+    <label class="feld">Betrag (€)<input name="betrag" inputmode="decimal" value="${esc(geldOhneSymbol(offenCent(b)))}"><span class="fehlertext" role="alert" id="zahlung-fehler" hidden>Bitte einen Betrag wie 89,50 eingeben.</span></label>
     <label class="feld">Eingegangen am<input type="date" name="am" value="${heute()}"></label>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Erfassen</button></div></form>`);
   $('#zahlung-form').onsubmit = ev => {
@@ -4643,7 +4667,7 @@ function belegBerichtigenDialog(b) {
     ${ersetzt ? `<p class="leise">⚠ Diese Rechnung wurde ersetzt durch die Korrekturrechnung <a href="#/beleg/${ersetzt.id}">${esc(ersetzt.nummer)}</a>. Um sie wieder gültig zu machen, zuerst die Korrekturrechnung stornieren.</p>` : ''}
     <label class="feld">Status<select name="status" ${ersetzt ? 'disabled' : ''}>${liste.map(([w, l]) => `<option value="${w}" ${w === aktuell ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
     ${rechnung ? `<div id="br-zahlung"><h3>Zahlung</h3>
-      <div class="zeile"><label class="feld fuell">Bereits bezahlt (€)<input name="bezahlt" inputmode="decimal" value="${esc(geldOhneSymbol(b.bezahltCent || 0))}"><span class="fehlertext" id="br-fehler" hidden>Bitte einen Betrag wie 89,50 eingeben.</span></label>
+      <div class="zeile"><label class="feld fuell">Bereits bezahlt (€)<input name="bezahlt" inputmode="decimal" value="${esc(geldOhneSymbol(b.bezahltCent || 0))}"><span class="fehlertext" role="alert" id="br-fehler" hidden>Bitte einen Betrag wie 89,50 eingeben.</span></label>
         <label class="feld fuell">Bezahlt am<input type="date" name="am" value="${esc(b.bezahltAm || '')}"></label></div>
       <div class="zeile"><button type="button" class="knopf" data-br-betrag="0">Als unbezahlt markieren</button><button type="button" class="knopf" data-br-betrag="${soll}">Voll bezahlt (${geld(soll)})</button></div>
       <p class="leise">Zu zahlen: ${geld(soll)}${gutgeschriebenCent(b) ? ` (nach Gutschriften über ${geld(gutgeschriebenCent(b))})` : ''}</p></div>
@@ -5024,7 +5048,7 @@ function zeichneMitarbeiter(id) {
         ['Deckungsbeitrag', (() => { const l = einsaetzeVon(m.id, zr.von, zr.bis).filter(tourGefahren); if (!l.length) return ''; const db = l.reduce((n, t) => n + tourRechnung(t).db / Math.max(1, teamVon(t).length), 0); return `${geld(Math.round(db))} (Anteil an den Touren) · ${geld(Math.round(db / Math.max(1, a.tage)))} je Arbeitstag`; })()]])}</div>
     ${(() => { const mon = zr.von.slice(0, 7), z = zeitMonat(m, heute().slice(0, 7)); return `<div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">Arbeitszeit ${esc(ZEIT_DIMS.monat[2](heute().slice(0, 7)))}</h3>
       <button class="knopf text" data-ma="zeiten">Zeiterfassung →</button></div><p>${stdText(z.summe)} an ${z.arbeitstage} Tagen${z.soll != null ? ` · Soll ${stdText(z.soll)} · Saldo ${stdText(z.ueber)}` : ''}</p>
-      ${z.verstoesse ? `<p class="fehlertext">${z.verstoesse} Verstöße gegen das Arbeitszeitgesetz</p>` : ''}${z.entwuerfe ? `<p class="leise">${z.entwuerfe} Entwürfe noch nicht bestätigt</p>` : ''}${z.ohneZeit ? `<p class="leise">${z.ohneZeit} Einsatztage ohne erfasste Zeit</p>` : ''}</div>`; })()}
+      ${z.verstoesse ? `<p class="fehlertext" role="alert">${z.verstoesse} Verstöße gegen das Arbeitszeitgesetz</p>` : ''}${z.entwuerfe ? `<p class="leise">${z.entwuerfe} Entwürfe noch nicht bestätigt</p>` : ''}${z.ohneZeit ? `<p class="leise">${z.ohneZeit} Einsatztage ohne erfasste Zeit</p>` : ''}</div>`; })()}
     ${m.fahrerkarteNr || tachotageVon(m.id).length ? `<div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">💳 Fahrerkarte · ${esc(zr.text)}</h3>
       <button class="knopf text" data-ma="tacho">Einlesen</button><button class="knopf text" data-ma="tacho-xlsx">⤓ Excel</button></div>
       <p class="leise">${m.fahrerkarteNr ? 'Karte ' + esc(m.fahrerkarteNr) : ''}${letzteAuslesung(m) ? ' · zuletzt ausgelesen ' + esc(datumText(letzteAuslesung(m))) : ' · noch nie ausgelesen'}</p>${tachoBerichtHtml(m, zr.von, zr.bis)}</div>` : ''}
@@ -5113,7 +5137,7 @@ function abwesenheitDialog(m, a, vorgabeTag) {
     <div class="zeile"><label class="feld fuell">${esc(T('Von'))}<input name="von" type="date" value="${esc(e.von)}" required></label><label class="feld fuell">${esc(T('Bis'))}<input name="bis" type="date" value="${esc(e.bis || e.von)}" required></label></div>
     <label class="feld">${esc(T('Grund'))}<input name="grund" list="abw-gruende" value="${esc(e.grund || '')}"></label><datalist id="abw-gruende">${ABWESENHEIT_GRUENDE.map(g => `<option value="${g}">`).join('')}</datalist>
     <label class="feld">${esc(T('Notiz'))}<input name="notiz" value="${esc(e.notiz || '')}"></label>
-    <p class="fehlertext" id="abw-fehler" hidden></p><p class="leise" id="abw-hinweis"></p>
+    <p class="fehlertext" role="alert" id="abw-fehler" hidden></p><p class="leise" id="abw-hinweis"></p>
     ${!neu && grundArt(a.grund) === 'Urlaub' && m ? `<button type="button" class="knopf text" style="padding-left:0" data-brief="URLAUB" data-abwesenheit="${a.id}">✉ Urlaubsbestätigung drucken</button>` : ''}
     <div class="dialog-knoepfe">${neu ? '' : '<button type="button" class="knopf text gefahr" id="abw-weg">Löschen</button>'}<span class="fuell"></span>
       <button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">${esc(T('Speichern'))}</button></div></form>`);
@@ -5219,7 +5243,7 @@ function personalImportDialog(text) {
   const leute = d.mitarbeiter || [], alleMa = mitarbeiterListe();
   const zeilen = leute.map((x, i) => {
     const sicher = personalFinde(x), vorschlag = sicher ? null : personalVorschlag(x), wahl = (sicher || vorschlag || {}).id || 'NEU';
-    return [vorschlag ? 0 : sicher ? 2 : 1, `<div class="imp-zeile${vorschlag ? ' pruefen' : ''}"><span class="fuell"><b>${esc(x.name || '')}</b>${x.personalnummer ? ` <span class="leise">Nr. ${esc(x.personalnummer)}</span>` : ''}${vorschlag ? '<br><span class="fehlertext">ähnlicher Name – bitte prüfen</span>' : ''}</span>
+    return [vorschlag ? 0 : sicher ? 2 : 1, `<div class="imp-zeile${vorschlag ? ' pruefen' : ''}"><span class="fuell"><b>${esc(x.name || '')}</b>${x.personalnummer ? ` <span class="leise">Nr. ${esc(x.personalnummer)}</span>` : ''}${vorschlag ? '<br><span class="fehlertext" role="alert">ähnlicher Name – bitte prüfen</span>' : ''}</span>
       <select name="z${i}" aria-label="Zuordnung für ${esc(x.name || '')}"><option value="NEU" ${wahl === 'NEU' ? 'selected' : ''}>＋ neu anlegen</option><option value="WEG">– nicht importieren –</option>
       ${alleMa.map(m => `<option value="${m.id}" ${m.id === wahl ? 'selected' : ''}>${esc(m.name)}${m.personalnummer ? ' (' + esc(m.personalnummer) + ')' : ''}</option>`).join('')}</select></div>`];
   }).sort((a, b) => a[0] - b[0]).map(z => z[1]);
@@ -6128,7 +6152,7 @@ function rollkarteVorschau(r, zielTour, dateiname) {
       <div class="zeile"><label class="feld fuell">Datum<input type="date" name="datum" value="${esc(r.datum || heute())}" required></label><label class="feld" style="width:110px">Abfahrt<input name="abfahrt" value="${esc(r.abfahrt || '')}" placeholder="07:00"></label></div>`}
     <div class="matrix-rahmen" tabindex="0"><table class="rk-tabelle"><thead><tr><th></th><th>#</th><th>Name</th><th>Adresse</th><th>Telefon</th><th>Zeitfenster</th><th>Auftrag</th><th>Betrag</th></tr></thead><tbody>
       ${r.stopps.map((s, n) => { const h = pruefen(s); return `<tr data-rk="${n}" class="${h.length ? 'pruefen' : ''}"><td><input type="checkbox" name="an" ${vorhanden.has(s.auftragNr) ? '' : 'checked'} aria-label="Stopp ${n + 1} übernehmen"></td><td>${n + 1}</td>
-        <td><input name="kundeName" value="${esc(s.kundeName)}"></td><td><input name="adresse" value="${esc(s.adresse)}" style="min-width:220px">${h.length ? `<br><span class="fehlertext">${esc(h.join(' · '))}</span>` : ''}</td>
+        <td><input name="kundeName" value="${esc(s.kundeName)}"></td><td><input name="adresse" value="${esc(s.adresse)}" style="min-width:220px">${h.length ? `<br><span class="fehlertext" role="alert">${esc(h.join(' · '))}</span>` : ''}</td>
         <td><input name="kundeTelefon" value="${esc(s.kundeTelefon)}"></td><td><input name="zeitfenster" value="${esc(s.zeitfenster)}" style="width:110px">${s.eta ? `<br><span class="leise">→ ca. ${esc(s.eta)}</span>` : ''}</td>
         <td><input name="auftragNr" value="${esc(s.auftragNr)}" style="width:100px"></td><td><input name="betrag" value="${s.betragCent != null ? esc(geldOhneSymbol(s.betragCent)) : ''}" inputmode="decimal" style="width:90px"></td></tr>`; }).join('')}</tbody></table></div>
     ${r.hinweis ? `<p class="leise">Route laut PDF: ${esc(r.hinweis)}</p>` : ''}
@@ -6586,7 +6610,7 @@ function rechnungAusTouren(firmaId, von, bis) {
     <label class="feld">Firma<select name="firma">${firmen.map(f => `<option value="${f.id}" ${f.id === firmaId ? 'selected' : ''}>${esc(firmaName(f))} (${tourenVonFirma(f).filter(t => tourGefahren(t) && !t.belegId).length} offen)</option>`).join('')}</select></label>
     <div class="zeile"><label class="feld fuell">Von<input name="von" type="date" value="${von || zr.von}" required></label><label class="feld fuell">Bis<input name="bis" type="date" value="${bis || zr.bis}" required></label></div>
     <label class="feld">Positionen<select name="aufteilung"><option value="ART">je Einsatzart (Anzahl × Preis)</option><option value="TOUR">je Tour (mit Tagen)</option><option value="EINZELN">jede Tour einzeln (mit Datum)</option></select></label>
-    <p class="fehlertext" id="tpr-fehler" hidden></p>
+    <p class="fehlertext" role="alert" id="tpr-fehler" hidden></p>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Weiter</button></div></form>`);
   $('#tpr-form').onsubmit = ev => {
     ev.preventDefault();
@@ -7679,7 +7703,7 @@ function zeichneZeiten() {
         <button class="knopf" data-zeit-plan="${gewaehlt.id}">Entwürfe aus Tourenplan</button><button class="knopf" data-zeit-druck="${gewaehlt.id}">🖨 Stundenzettel</button><button class="knopf" data-zeit-xlsx-ma="${gewaehlt.id}">⤓ Excel</button></div>
       <p class="leise" style="margin:6px 0">Ist ${stdText(d.summe)}${d.soll != null ? ` · Soll ${stdText(d.soll)} · ${d.ueber >= 0 ? 'Überstunden' : 'Minusstunden'} ${stdText(d.ueber)}` : ''} · Sonntag ${stdText(d.sonntag)} · Feiertag ${stdText(d.feiertag)} · Nacht (23–6 Uhr) ${stdText(d.nacht)}
         ${d.lohn ? ` · Lohn laut Stundenlohn ${geld(d.lohn)}` : ''}${d.wochenUeber48.length ? ` · <b style="color:var(--rot-t)">über 48 h in ${d.wochenUeber48.map(([w]) => w.slice(5)).join(', ')}</b>` : ''}</p>
-      ${d.entwuerfe ? '<p class="fehlertext">Entwürfe aus dem Plan sind kein Nachweis: bitte die tatsächlichen Zeiten eintragen bzw. bestätigen (Zeile antippen).</p>' : ''}
+      ${d.entwuerfe ? '<p class="fehlertext" role="alert">Entwürfe aus dem Plan sind kein Nachweis: bitte die tatsächlichen Zeiten eintragen bzw. bestätigen (Zeile antippen).</p>' : ''}
       <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="zeiten-tage"><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th class="r">Pause</th><th class="r">Arbeit</th><th>Herkunft / Hinweise</th></tr>
       ${d.tage.filter(t => t.eintraege.length || t.tour || t.abw).map(t => t.eintraege.length ? t.eintraege.map((z, i) => `<tr class="klickbar ${z.quelle === 'PLAN' && !z.bestaetigt ? 'entwurf' : ''}" data-zeit="${z.id}">
           <td>${i ? '' : esc(datumMitTag(t.datum))}${!i && feiertagAm(t.datum) ? ` <span class="leise">${esc(feiertagAm(t.datum))}</span>` : ''}</td><td>${esc(z.beginn || '')}</td><td>${esc(z.ende || '')}</td><td class="r">${z.pauseMin || 0} min</td><td class="r">${stdText(zeitDauer(z))}</td>
@@ -7692,7 +7716,7 @@ function zeitDialog(z, vorgabe = {}) {
   const neu = !z, e = z || { datum: heute(), beginn: S.einstellungen.tagesbeginn || '07:00', ende: '', pauseMin: 30, art: 'ARBEIT', ...vorgabe };
   const entwurf = z && z.quelle === 'PLAN' && !z.bestaetigt;
   dialog(`<form method="dialog" id="zeit-form"><h2>${neu ? 'Arbeitszeit erfassen' : entwurf ? 'Entwurf bestätigen' : 'Arbeitszeit'}</h2>
-    ${entwurf ? '<p class="fehlertext">Entwurf aus dem Tourenplan. Bitte die tatsächlichen Zeiten eintragen und dann bestätigen.</p>' : ''}
+    ${entwurf ? '<p class="fehlertext" role="alert">Entwurf aus dem Tourenplan. Bitte die tatsächlichen Zeiten eintragen und dann bestätigen.</p>' : ''}
     <label class="feld">Mitarbeiter<select name="mitarbeiterId">${mitarbeiterListe().filter(m => rolle() !== 'FAHRER' || m.id === ichId()).map(m => `<option value="${m.id}" ${(e.mitarbeiterId || ANSICHT.zeitMa || ichId()) === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
     <label class="feld">Tag<input type="date" name="datum" value="${esc(e.datum)}" required></label>
     <div class="zeile"><label class="feld fuell">Beginn<input type="time" name="beginn" value="${esc(e.beginn || '')}" required></label><label class="feld fuell">Ende<input type="time" name="ende" value="${esc(e.ende || '')}" required></label>
@@ -7929,7 +7953,7 @@ function tachoImportDialog() {
       try { const daten = await datei.arrayBuffer(); gelesen.push({ datei, daten, ...tachoLesen(daten) }); }
       catch (x) { gelesen.push({ datei, fehler: x.message }); }
     }
-    $('#tacho-vorschau').innerHTML = gelesen.map((g, i) => g.fehler ? `<p class="fehlertext">${esc(g.datei.name)}: ${esc(g.fehler)}</p>` : (() => {
+    $('#tacho-vorschau').innerHTML = gelesen.map((g, i) => g.fehler ? `<p class="fehlertext" role="alert">${esc(g.datei.name)}: ${esc(g.fehler)}</p>` : (() => {
       const m = maZurKarte(g.karte), unbekannt = [...new Set(g.fahrzeuge.map(f => f.kennzeichen))].filter(kz => !fahrzeugZumKz(kz));
       return `<div class="karte block" style="margin:8px 0"><b>${esc(g.karte.vorname)} ${esc(g.karte.nachname)}</b> <span class="leise">Karte ${esc(g.karte.kartenNr)} · gültig bis ${esc(datumText(g.karte.gueltigBis))} · Generation ${g.karte.generation}</span>
         <p class="leise">${g.tage.length} Tage (${esc(datumText((g.tage[0] || {}).datum || ''))} – ${esc(datumText((g.tage[g.tage.length - 1] || {}).datum || ''))}) · ${g.fahrzeuge.length} Fahrzeugnutzungen</p>
@@ -8335,7 +8359,7 @@ function monatsabrechnungDialog() {
     const l = zeichneListe2(f.von.value, f.bis.value);
     $('#sammel-liste').innerHTML = l.length ? l.map(x => { const summe = x.g.reduce((n, g) => n + g.pos.menge * g.pos.einzelCent, 0), fehlt = x.g.filter(g => !g.preis).length;
       return `<label class="auswahl"><input type="checkbox" name="f" value="${x.f.id}" checked> <span class="fuell"><b>${esc(x.f.name)}</b> · ${x.l.length} Touren · <b>${geld(summe)}</b> netto
-        ${fehlt ? `<br><span class="fehlertext">${fehlt} Einsatzart(en) ohne Preis – Preis in der Rechnung nachtragen</span>` : ''}<br><span class="leise">${esc(x.g.map(g => `${g.pos.menge}× ${g.art || 'ohne Einsatzart'}`).join(', '))}</span></span></label>`; }).join('')
+        ${fehlt ? `<br><span class="fehlertext" role="alert">${fehlt} Einsatzart(en) ohne Preis – Preis in der Rechnung nachtragen</span>` : ''}<br><span class="leise">${esc(x.g.map(g => `${g.pos.menge}× ${g.art || 'ohne Einsatzart'}`).join(', '))}</span></span></label>`; }).join('')
       : '<p class="leise">Keine offenen Touren im Zeitraum – alles abgerechnet.</p>';
     $('#sammel-los').disabled = !l.length;
   };
@@ -8734,9 +8758,9 @@ function fahrzeugEintragDialog(z, x, vorgabeArt = 'WARTUNG') {
   dialog(`<form method="dialog" id="fz-eintrag-form"><h2>${neu ? 'Neuer Eintrag' : 'Eintrag'} · ${esc(z.kennzeichen)}</h2>
     <label class="feld">Art<select name="art">${Object.entries(FAHRZEUG_EINTRAG).map(([k, [l]]) => `<option value="${k}" ${e.art === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
     <label class="feld">Datum<input name="datum" type="date" value="${esc(e.datum || '')}" required></label>
-    <label class="feld">Kilometerstand<input name="kmStand" inputmode="numeric" value="${esc(e.kmStand ?? '')}"><span class="fehlertext" data-fehler="kmStand" hidden></span></label>
-    <label class="feld">Betrag in Euro (brutto)<input name="betrag" inputmode="decimal" value="${esc(v.betrag)}"><span class="fehlertext" data-fehler="betrag" hidden></span></label>
-    <label class="feld" id="fz-menge">Liter (beim Tanken)<input name="menge" inputmode="decimal" value="${esc(v.menge)}"><span class="fehlertext" data-fehler="menge" hidden></span></label>
+    <label class="feld">Kilometerstand<input name="kmStand" inputmode="numeric" value="${esc(e.kmStand ?? '')}"><span class="fehlertext" role="alert" data-fehler="kmStand" hidden></span></label>
+    <label class="feld">Betrag in Euro (brutto)<input name="betrag" inputmode="decimal" value="${esc(v.betrag)}"><span class="fehlertext" role="alert" data-fehler="betrag" hidden></span></label>
+    <label class="feld" id="fz-menge">Liter (beim Tanken)<input name="menge" inputmode="decimal" value="${esc(v.menge)}"><span class="fehlertext" role="alert" data-fehler="menge" hidden></span></label>
     <label class="feld">Werkstatt / Tankstelle / neuer Fahrer<input name="werkstatt" value="${esc(e.werkstatt || '')}"></label>
     <label class="feld">Was wurde gemacht?<textarea name="text">${esc(e.text || '')}</textarea></label>
     <div class="dialog-knoepfe">${neu ? '' : '<button type="button" class="knopf text gefahr" id="fz-eintrag-loeschen">Löschen</button>'}<span class="fuell"></span>
@@ -10113,7 +10137,7 @@ function mailAnFirma({ firmaId = '', an = '', cc = '', antwortAuf = '', allen = 
       ${v2 ? `<button type="button" class="knopf" id="vf-wichtig" aria-pressed="${wichtig.wert === 'HOCH'}" title="${esc(t('Wichtigkeit: hoch'))}">❗</button><button type="button" class="knopf" id="vf-unwichtig" aria-pressed="${wichtig.wert === 'NIEDRIG'}" title="${esc(t('Wichtigkeit: niedrig'))}">↓</button>
         <button type="button" class="knopf" id="vf-lese" aria-pressed="${lese.wert}" title="${esc(t('Lesebestätigung anfordern'))}">📨</button>` : ''}
       <span class="fuell"></span><button type="button" class="knopf text" id="mail-verwerfen">🗑 ${esc(t('Verwerfen'))}</button></div>
-    <p class="fehlertext" id="mail-fehler" hidden></p>
+    <p class="fehlertext" role="alert" id="mail-fehler" hidden></p>
     <div class="feld vf-zeile"><span class="vf-label">${esc(t('Von'))}</span>${konten.length > 1 ? `<select name="konto">${konten.map(a => `<option value="${a}" ${a === art ? 'selected' : ''}>${esc(MAIL.konten[a].adresse)} (${MAIL_KONTEN[a]})</option>`).join('')}</select>` : `<span>${esc(MAIL.konten[art].adresse)}</span><input type="hidden" name="konto" value="${art}">`}</div>
     ${adressFeld('an', empf, 'An')}
     <div class="vf-ccbcc" ${kopie.length || bcc.length ? 'hidden' : ''}>${v2 ? `<button type="button" class="knopf text" id="vf-cc">Cc</button>` : ''}<button type="button" class="knopf text" id="vf-bcc">Bcc</button></div>
@@ -10345,7 +10369,7 @@ function serienmailDialog(firmenIds) {
     <div class="zeile eng"><b class="fuell">Empfänger</b><button type="button" class="knopf text" id="serie-alle">alle</button><button type="button" class="knopf text" id="serie-keine">keine</button></div>
     <div id="serie-liste" style="max-height:240px;overflow:auto">${['INTERESSENT', 'AKTIV', 'PAUSIERT', 'EHEMALIG'].map(st => firmen.filter(f => (f.status || 'AKTIV') === st).map(f =>
       `<label class="auswahl"><input type="checkbox" name="f" value="${f.id}" ${adresse(f) ? '' : 'disabled'}> ${esc(f.name)} <span class="leise">${esc(FIRMEN_STATUS[st][0])} · ${esc(adresse(f) || 'keine E-Mail')}</span></label>`).join('')).join('')}</div>
-    <p class="fehlertext" id="serie-fehler" hidden></p><progress id="serie-fortschritt" hidden style="width:100%"></progress>
+    <p class="fehlertext" role="alert" id="serie-fehler" hidden></p><progress id="serie-fortschritt" hidden style="width:100%"></progress>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll" id="serie-los">Senden</button></div></form>`);
   const f = $('#serie-form');
   const vorlage = () => { const [, b, t] = FIRMEN_VORLAGEN[f.vorlage.value]; f.betreff.value = b; f.text.value = t; };
@@ -11327,7 +11351,7 @@ function mailSchreiben(f, { vorlage, empfaenger, antwortAufVerlauf } = {}) {
   const anlageZeile = (a, an = false) => `<label class="auswahl"><input type="checkbox" name="anlage" value="${a.id}"${an ? ' checked' : ''}> ${esc(a.anzeigename)}</label>`;
   const konten = Object.keys(MAIL.konten).filter(x => MAIL.konten[x]), kontoVorgabe = kontoFuer((alt && alt.konto) || 'SCHADEN');
   dialog(`<form method="dialog" id="mail-form"><h2>E-Mail · Fall ${esc(f.fallnummer)}</h2>
-    <p class="fehlertext" id="mail-fehler" hidden></p>
+    <p class="fehlertext" role="alert" id="mail-fehler" hidden></p>
     ${konten.length > 1 ? `<label class="feld">Von<select name="konto">${konten.map(x => `<option value="${x}" ${x === kontoVorgabe ? 'selected' : ''}>${esc(MAIL.konten[x].adresse)} (${MAIL_KONTEN[x]})</option>`).join('')}</select></label>`
       : `<input type="hidden" name="konto" value="${kontoVorgabe || 'SCHADEN'}">`}
     <label class="feld">An<input name="an" value="${esc(an)}"></label>
@@ -11443,7 +11467,7 @@ function mailKontoDialog(art = 'SCHADEN') {
         <label class="auswahl"><input type="checkbox" name="starttls" ${k.smtpSicherheit === 'STARTTLS' ? 'checked' : ''}> SMTP mit STARTTLS (sonst SSL)</label>`
         : `<p class="leise">Server: ${esc(a.imapHost)} (IMAP) · ${esc(a.smtpHost)} (SMTP)</p>`}
       <p class="leise">Das Passwort wird verschlüsselt und nur auf diesem ${window.desktop && window.desktop.plattform === 'android' ? 'Gerät' : 'Rechner (mit deinem Windows-Konto)'} gespeichert. Die App liest den Posteingang und verändert im Postfach nichts.</p>
-      <p class="fehlertext" id="konto-fehler" hidden></p>
+      <p class="fehlertext" role="alert" id="konto-fehler" hidden></p>
       <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll" id="konto-verbinden">Verbinden</button></div></form>`);
     $('#konto-form').onclick = e => { const c = e.target.closest('[data-anbieter]'); if (c) { wahl = c.dataset.anbieter; male(); } };
     $('#konto-form').onsubmit = async ev => {
