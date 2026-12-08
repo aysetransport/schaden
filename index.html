@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796660481; window.WEB_VERSION = '4.22.1';
+window.WEB_STAND = 1796689234; window.WEB_VERSION = '4.23.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -605,14 +605,16 @@ pre.vorschau{white-space:pre-wrap;font:inherit;background:var(--flaeche2);paddin
 .imp-liste{max-height:55vh;overflow:auto}.imp-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 4px;border-bottom:.5px solid var(--linie)}.imp-zeile select{flex:1 1 200px;max-width:100%}.imp-zeile.pruefen{background:var(--gelb-f)}
 
 /* ===== Sheets, Hinweise, Menüs, Aktionsblätter, Meldung ===== */
-dialog{border:0;border-radius:var(--r-sheet);padding:24px;background:var(--hoch);color:var(--text);width:min(580px,calc(100vw - 32px));max-height:calc(100vh - 40px);overflow:auto;box-shadow:var(--schatten-gross)}
+dialog{border:0;border-radius:var(--r-sheet);padding:24px;background:var(--hoch);color:var(--text);width:min(580px,calc(100vw - 32px));max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;box-shadow:var(--schatten-gross)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog:is(:focus,:focus-visible){outline:0}
 @media (min-width:700px){dialog:has(.breit-dialog){width:min(1100px,calc(100vw - 32px))}}
 dialog h2{font-size:var(--t-titel2);font-weight:700;letter-spacing:-.02em;margin-bottom:14px}
 .dialog-knoepfe{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:22px;flex-wrap:wrap}
 .dialog-knoepfe .knopf{min-height:44px;padding:0 20px}
-dialog.gross{width:min(980px,calc(100vw - 32px));max-height:calc(100vh - 24px)}
+/* Knöpfe bleiben beim Scrollen sichtbar – auch bei hohem Inhalt (PDF, Bild) */
+.dialog-knoepfe{position:sticky;bottom:-24px;z-index:2;padding:12px 0 2px;background:linear-gradient(to bottom,transparent,var(--hoch) 14px)}
+dialog.gross{width:min(980px,calc(100vw - 32px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
 dialog.gross.mit-bild{width:min(1480px,calc(100vw - 32px))}
 dialog.klein{width:min(420px,calc(100vw - 32px));z-index:60}
 @media (max-width:700px){
@@ -790,8 +792,8 @@ body.postfach #liste{padding-left:0;padding-right:0}
 .pf-schnellantwort{margin-top:16px;border-radius:var(--r-kachel);padding:10px 12px;background:var(--flaeche)}
 .pf-schnellantwort textarea{width:100%;border:0;background:transparent;resize:vertical;min-height:44px;font:inherit;color:var(--text);outline:0}
 .pf-personenkarte .pf-avatar{width:72px;height:72px;font-size:26px}
-.pf-vorschau-bild{max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:12px}
-.pf-vorschau-pdf{width:100%;height:70vh;border:0;border-radius:12px}
+.pf-vorschau-bild{max-width:100%;max-height:calc(100vh - 240px);max-height:calc(100dvh - 240px);display:block;margin:0 auto;border-radius:12px}
+.pf-vorschau-pdf{width:100%;height:max(260px,calc(100vh - 240px));height:max(260px,calc(100dvh - 240px));border:0;border-radius:12px}
 /* Schmalere Fenster (z. B. halbe Bildschirmbreite): Postfächer klappen über dem Posteingang zusammen (Tippen auf den Ordner öffnet die Liste),
    darunter Liste und Lesebereich; unter 1100 px eine Spalte – Mail öffnet ganz, „Zurück“ führt zur Liste (siehe PF_EINSPALTIG). */
 @media (max-width:1499px){
@@ -926,6 +928,53 @@ html.fenster *{scrollbar-width:none}
   ::-webkit-scrollbar-track{background:transparent}
   ::-webkit-scrollbar-thumb{background:var(--leise3);border-radius:6px;border:3px solid transparent;background-clip:content-box}
   ::-webkit-scrollbar-thumb:hover{background:var(--leise);background-clip:content-box}
+}
+
+/* ===== Neue Oberfläche (umschaltbar: Einstellungen › Oberfläche oder Seitenleiste „Oberfläche“) – gleiche Farben, Glas über sanftem Hintergrund, Wackel-Knöpfe, gleitende Tabs ===== */
+:root[data-oberflaeche=neu] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60vmax 50vmax at 8% -10%,color-mix(in srgb,var(--primaer) 16%,transparent),transparent 60%),radial-gradient(50vmax 45vmax at 105% 10%,color-mix(in srgb,#5E5CE6 14%,transparent),transparent 60%),radial-gradient(55vmax 45vmax at 40% 115%,color-mix(in srgb,#30B0C7 12%,transparent),transparent 60%)}
+:root[data-oberflaeche=neu] :is(.karte,.kachel,.kennzahl,#suchtreffer,.kontext-menue){background:color-mix(in srgb,var(--flaeche) 62%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--glas-rand);box-shadow:var(--schatten),inset 0 1px 0 var(--glas-licht)}
+:root[data-oberflaeche=neu] dialog{background:color-mix(in srgb,var(--hoch) 80%,transparent);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);border:1px solid var(--glas-rand)}
+:root[data-oberflaeche=neu] dialog::backdrop{background:rgba(10,10,20,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+:root[data-oberflaeche=neu] .dialog-knoepfe{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--hoch) 92%,transparent) 14px)}
+:root[data-oberflaeche=neu] .nav-gross .nav-knopf{position:relative;isolation:isolate}
+:root[data-oberflaeche=neu] .nav-gross .nav-knopf[aria-current=page]{background:transparent}
+.nav-pille{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:color-mix(in srgb,var(--primaer) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primaer) 30%,transparent),0 4px 14px color-mix(in srgb,var(--primaer) 18%,transparent)}
+@keyframes wackel{0%{transform:rotate(0) scale(1)}18%{transform:rotate(-3.5deg) scale(1.05)}36%{transform:rotate(3deg) scale(1.05)}54%{transform:rotate(-1.8deg) scale(1.04)}72%{transform:rotate(1deg) scale(1.02)}100%{transform:rotate(0) scale(1)}}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-oberflaeche=neu] :is(.knopf.voll,.knopf.tonal,#neu-knopf):active{animation:wackel .5s ease}
+  @media (hover:hover){:root[data-oberflaeche=neu] :is(.knopf.voll,.knopf.tonal,#neu-knopf):hover{animation:wackel .55s ease}}
+}
+/* Neue Oberfläche – durchgehende Bewegung: Einblenden, Heben, Drücken, Fokus (alles aus bei „Bewegung reduzieren“) */
+@keyframes ein-hoch{from{opacity:0;transform:translateY(12px) scale(.985)}}
+@keyframes ein-zeile{from{opacity:0;transform:translateX(-8px)}}
+@keyframes puls-ring{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--primaer) 45%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+@media (prefers-reduced-motion:no-preference){
+  :root[data-oberflaeche=neu]{--ani:cubic-bezier(.2,.9,.25,1.12)}
+  :root[data-oberflaeche=neu] :is(.knopf,.chip,.nav-knopf,.symbol,.anlage,.kachel,.kennzahl,.karte,label.auswahl,select,input,textarea){transition:transform .28s var(--ani),box-shadow .28s,background-color .25s,border-color .25s,color .2s,opacity .2s}
+  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte,.anlage):not(dialog *){animation:ein-hoch .45s var(--ani) backwards}
+  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(2){animation-delay:.04s}
+  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(3){animation-delay:.08s}
+  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(4){animation-delay:.12s}
+  :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte):nth-child(n+5){animation-delay:.16s}
+  :root[data-oberflaeche=neu] .tabelle tbody tr{animation:ein-zeile .35s var(--ani) backwards}
+  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(2){animation-delay:.03s}
+  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(3){animation-delay:.06s}
+  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(4){animation-delay:.09s}
+  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(5){animation-delay:.12s}
+  :root[data-oberflaeche=neu] .tabelle tbody tr:nth-child(n+6){animation-delay:.15s}
+  :root[data-oberflaeche=neu] .chips .chip{animation:ein-hoch .35s var(--ani) backwards}
+  :root[data-oberflaeche=neu] .seitenkopf{animation:ein-hoch .4s var(--ani) backwards}
+  :root[data-oberflaeche=neu] :is(.knopf,.chip,.symbol,.nav-knopf):active{transform:scale(.94)}
+  :root[data-oberflaeche=neu] .nav-knopf:hover .nav-symbol{transform:scale(1.15) rotate(-6deg)}
+  :root[data-oberflaeche=neu] .nav-symbol{transition:transform .3s var(--ani)}
+  :root[data-oberflaeche=neu] .tabelle tr.klickbar td{transition:background-color .2s}
+  :root[data-oberflaeche=neu] :is(input,select,textarea):focus-visible{animation:puls-ring .6s ease-out}
+  @media (hover:hover){
+    :root[data-oberflaeche=neu] :is(.kachel,.kennzahl,.karte,.anlage):not(dialog *):hover{transform:translateY(-3px);box-shadow:var(--schatten-gross),inset 0 1px 0 var(--glas-licht)}
+    :root[data-oberflaeche=neu] .chip:hover{transform:translateY(-1px) scale(1.04)}
+  }
+  :root[data-oberflaeche=neu] #toast{animation:toast-auf .45s var(--ani)}
 }
 </style>
 </head>
@@ -2062,6 +2111,7 @@ function zeichneNaviInhalt() {
       <div class="nav-gruppe"></div><button class="nav-knopf" data-nav-einstellungen><span class="nav-symbol" aria-hidden="true">${winSymbol('einstellungen', '⚙')}</span><span class="nav-text">Einstellungen</span></button>
       <button class="nav-knopf" data-nav-thema><span class="nav-symbol" aria-hidden="true">${winSymbol('thema', { hell: '☀', dunkel: '🌙' }[S.einstellungen.thema] || '🌓')}</span><span class="nav-text">Darstellung: ${{ hell: 'hell', dunkel: 'dunkel' }[S.einstellungen.thema] || THEMA_STANDARD()}</span></button>
       ${window.desktop && window.desktop.fenster && window.desktop.fenster.neu ? `<button class="nav-knopf" data-nav-fenster title="Aktuelle Ansicht in einem eigenen Fenster (Strg+Umschalt+N) – Strg-Klick auf einen Bereich öffnet ihn dort"><span class="nav-symbol" aria-hidden="true">🗗</span><span class="nav-text">Neues Fenster</span></button>` : ''}
+      <button class="nav-knopf" data-nav-ui title="Zwischen neuer und klassischer Oberfläche wechseln"><span class="nav-symbol" aria-hidden="true">${winSymbol('ui', '✨')}</span><span class="nav-text">Oberfläche: ${S.einstellungen.oberflaeche === 'klassisch' ? 'klassisch' : 'neu'}</span></button>
       <button class="nav-knopf" data-nav-hilfe><span class="nav-symbol" aria-hidden="true">${winSymbol('hilfe', '⌨')}</span><span class="nav-text">Tastenkürzel</span></button></div>
     <div class="nav-klein">${unten.filter(bereichSichtbar).map(k => knopf(k, '', true)).join('')}
       <button class="nav-knopf" data-nav-mehr aria-current="${mehrAktiv ? 'page' : 'false'}"><span class="nav-symbol" aria-hidden="true">${mehrAktiv ? winSymbol(aktiv, '☰') : winSymbol('mehr', '☰')}</span><span class="nav-text">${mehrAktiv ? esc(tabName(aktiv)) : 'Mehr'}</span>
@@ -2088,8 +2138,16 @@ function tabsEinpassen() {
 addEventListener('resize', () => tabsEinpassen());
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => tabsEinpassen()); // nach dem Laden der Schriften neu einpassen
 /** Glas-Blase unter dem aktiven Tab (Handy); gleitet beim Wechsel federnd zum neuen Tab. */
+let pilleVorher = null;
+function navPille() {
+  const leiste = $('#navi .nav-gross'), a = leiste && leiste.offsetParent && document.documentElement.dataset.oberflaeche === 'neu' && leiste.querySelector('.nav-knopf[aria-current=page]');
+  if (!a) { pilleVorher = null; return; }
+  const p = a.insertBefore(Object.assign(document.createElement('span'), { className: 'nav-pille' }), a.firstChild), y = a.getBoundingClientRect().top - leiste.getBoundingClientRect().top;
+  if (pilleVorher != null && pilleVorher !== y && p.animate && bewegung()) p.animate([{ transform: `translateY(${pilleVorher - y}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.9,.25,1.12)' });
+  pilleVorher = y;
+}
 function navLinse() {
-  tabsEinpassen();
+  navPille(); tabsEinpassen();
   const leiste = $('#navi .nav-klein'); if (!leiste || !leiste.offsetParent) return;
   const aktiv = leiste.querySelector('.nav-knopf[aria-current=page]'); if (!aktiv) { linseVorher = null; return; }
   // liegt im aktiven Knopf: folgt so jeder Größenänderung (z. B. wenn die Leiste beim Scrollen zurücktritt)
@@ -2179,6 +2237,7 @@ $('#navi').addEventListener('click', e => {
   if (e.target.closest('[data-nav-mehr]')) { document.body.classList.add('nav-offen'); return; }
   if (e.target.closest('[data-nav-einstellungen]')) { document.body.classList.remove('nav-offen'); gehe('#/einstellungen'); return; }
   if (e.target.closest('[data-nav-thema]')) { S.einstellungen.thema = { auto: 'hell', hell: 'dunkel', dunkel: 'auto' }[S.einstellungen.thema || 'auto']; speichere(); themaSetzen(); zeichneNavi(); return; }
+  if (e.target.closest('[data-nav-ui]')) { S.einstellungen.oberflaeche = S.einstellungen.oberflaeche === 'klassisch' ? 'neu' : 'klassisch'; speichere(); oberflaecheSetzen(); zeichneNavi(); return; }
   if (e.target.closest('[data-nav-hilfe]')) { document.body.classList.remove('nav-offen'); hilfeTasten(); }
 });
 /** ☰: am PC Leiste schmal/breit, am Handy Seitenleiste ein/aus. */
@@ -2193,7 +2252,8 @@ try { if (localStorage.getItem('nav-schmal')) document.body.classList.add('nav-s
 // Wie bei Apple: Darstellung folgt dem Gerät (hell/dunkel), auf Wunsch fest hell oder dunkel.
 const THEMA_STANDARD = () => 'automatisch';
 /** Hell/Dunkel nach Einstellung (sonst wie das Gerät) und Fensterfarben anpassen. */
-function themaSetzen() { const t = S.einstellungen.thema; if (t === 'hell' || t === 'dunkel') document.documentElement.dataset.thema = t; else delete document.documentElement.dataset.thema;  if (typeof titelleisteFarben === 'function') titelleisteFarben(); }
+function oberflaecheSetzen() { document.documentElement.dataset.oberflaeche = S.einstellungen.oberflaeche === 'klassisch' ? 'klassisch' : 'neu'; }
+function themaSetzen() { oberflaecheSetzen(); const t = S.einstellungen.thema; if (t === 'hell' || t === 'dunkel') document.documentElement.dataset.thema = t; else delete document.documentElement.dataset.thema;  if (typeof titelleisteFarben === 'function') titelleisteFarben(); }
 themaSetzen();
 /** Werkzeugleiste: am Handy nur die ersten Knöpfe, der Rest hinter „⋯ Mehr“. */
 document.addEventListener('click', e => {
@@ -3128,6 +3188,7 @@ function zeichneEinstellungenVoll() {
     <div class="karte block"><h3>Bedienung</h3>
       <label class="feld">Wer nutzt dieses Gerät? (für „Meine Touren“, Stempeluhr und „Meine Aufgaben“)<select data-einst-wahl="ichId"><option value="">– niemand Bestimmtes –</option>${mitarbeiterListe(true).map(m => `<option value="${m.id}" ${e.ichId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
       <label class="feld">Sprache der Bedienung (für Fahrer und Helfer; Kunden-Nachrichten, Belege und PDFs bleiben deutsch)<select data-einst-wahl="sprache">${Object.entries(SPRACHEN).map(([k, [n]]) => `<option value="${k}" ${sprache() === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="feld">Oberfläche<select data-einst-wahl="oberflaeche">${[['neu', 'neu (Glas, Animationen)'], ['klassisch', 'klassisch']].map(([k, l]) => `<option value="${k}" ${(e.oberflaeche || 'neu') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
       <div class="chips">${Object.entries(BEREICHE).map(([k, [l, sy]]) => `<button class="chip" data-nav-unten="${k}" aria-pressed="${navUnten().includes(k)}">${sy} ${l}</button>`).join('')}</div></div>
     <div class="karte block"><h3>Daten</h3><button class="knopf" id="csv">Fallliste für Excel exportieren (CSV)</button>
@@ -6087,24 +6148,13 @@ function rollkarteVorschau(r, zielTour, dateiname) {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-rollkarte]')) rollkarteImport(); });
 
-/** Hinweis in der Tour-Nachricht, wenn die Fahrerkarte bis so viele Tage nach der Tour ausgelesen werden muss. */
-const AUSLESEN_VORLAUF = 7;
-/** Tour mit Fahrzeug über 3,5 t (7,5-Tonner – Fahrerkarte Pflicht)? Gewicht = Zul. Gesamtmasse (F.2) im Fuhrpark. */
-const lkwTour = t => ((fahrzeugZumKz(t.kennzeichen) || {}).zgg || 0) > 3500;
-/** Fährt der Mitarbeiter regelmäßig 7,5-Tonner: mind. 2 solche Touren in den 28 Tagen vor dem Datum. */
-const faehrtLkw = (id, datum) => alle('touren').filter(x => x.datum < datum && x.datum >= plusTage(datum, -28) && teamVon(x).includes(id) && lkwTour(x)).length >= 2;
-/** „💳 Fahrerkarte … auslesen“-Zeilen für alle im Tour-Team, die 7,5-Tonner fahren (diese Tour oder regelmäßig)
- *  und deren 28-Tage-Frist bald (oder schon) fällig ist. */
-const auslesenHinweise = t => teamVon(t).map(maVon).filter(m => m && (lkwTour(t) || faehrtLkw(m.id, t.datum)))
-  .map(m => [m, personalFristen(m).find(f => f.feld === 'auslesen')]).filter(([, f]) => f && f.datum <= plusTage(t.datum, AUSLESEN_VORLAUF))
-  .map(([m, f]) => `💳 Fahrerkarte ${m.name}: bitte ${f.datum <= t.datum ? 'sofort' : 'bis ' + datumMitTag(f.datum)} im Büro auslesen lassen${f.datum < heute() ? ' (überfällig)' : ''}`);
 /** Text einer Tour für WhatsApp/SMS. */
 function tourNachricht(t) {
   const ag = S.auftraggeber[t.auftraggeberId], adr = ag ? rechnungsAdresse(ag.id) : null;
   const mitNr = id => { const m = maVon(id); return m ? m.name + (m.telefon ? ' – ' + m.telefon : '') : maName(id); };
   return [`Tour am ${datumMitTag(t.datum)}${t.tourNr ? ' – ' + t.tourNr : ''}`, tourAuftraggeberName(t) && 'Auftraggeber: ' + tourAuftraggeberName(t),
     adr && 'Adresse: ' + adresseText(adr), t.name && 'Tour: ' + t.name, t.kennzeichen && 'Fahrzeug: ' + t.kennzeichen, t.uhrzeit && 'Ladezeit: ' + t.uhrzeit,
-    t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz, ...auslesenHinweise(t),
+    t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz,
     stoppsVon(t.id).length && 'Stopps:\n' + stoppsVon(t.id).map(s => `${s.reihenfolge}. ${STOPP_ART[s.art] ? STOPP_ART[s.art][0] + ': ' : ''}${stoppText(s)}${s.zeitfenster ? ' (' + s.zeitfenster + ')' : ''}${s.kundeTelefon ? ' ☎ ' + s.kundeTelefon : ''}${s.betragCent ? ' 💶 ' + geld(s.betragCent) : ''}${s.notiz ? ' – ' + s.notiz : ''}`).join('\n')].filter(Boolean).join('\n');
 }
 /** 💬 an der Tour: WhatsApp direkt mit dem Tourtext öffnen – dort Fahrer und Beifahrer gleichzeitig auswählen (wie in der alten Tourenplanung). */
@@ -7858,35 +7908,17 @@ const letzteAuslesung = m => (personalakteVon(m.id).filter(x => x.art === 'FAHRE
 
 /** Mitarbeiter zur Karte: Kartennummer, dann Name (auch „Nachname, Vorname“) und Aliase. */
 const maZurKarte = k => alle('mitarbeiter').find(m => m.fahrerkarteNr && m.fahrerkarteNr.replace(/\s/g, '') === k.kartenNr.replace(/\s/g, '')) || maZumNamen(`${k.vorname} ${k.nachname}`);
-/** Hilfsprogramm fahrerkarte.py --dienst auf dem PC mit dem USB-Kartenleser. */
-const KARTENLESER = 'http://127.0.0.1:47811';
 /** Fahrerkarten-Dateien (.ddd …) einlesen und Mitarbeitern zuordnen. */
 function tachoImportDialog() {
   dialog(`<form method="dialog" id="tacho-form"><h2>💳 Fahrerkarte einlesen</h2>
     <p class="leise">Dateien aus dem Kartenleser bzw. der Download-Software (.ddd, .c1b, .tgd, .esm). Es können mehrere Dateien gleichzeitig gewählt werden.</p>
-    <div class="zeile"><label class="knopf voll">Dateien wählen<input type="file" id="tacho-datei" multiple accept=".ddd,.DDD,.c1b,.C1B,.tgd,.esm,.v1b,application/octet-stream" hidden></label>
-    <button type="button" class="knopf" id="tacho-leser">💳 Vom Kartenleser lesen</button></div>
+    <label class="knopf voll">Dateien wählen<input type="file" id="tacho-datei" multiple accept=".ddd,.DDD,.c1b,.C1B,.tgd,.esm,.v1b,application/octet-stream" hidden></label>
     <div id="tacho-vorschau"></div>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button><button class="knopf voll" id="tacho-los" disabled>Übernehmen</button></div></form>`);
   let gelesen = [];
-  // Karte direkt aus dem USB-Kartenleser: über das Hilfsprogramm fahrerkarte.py --dienst auf diesem PC
-  $('#tacho-leser').onclick = async () => {
-    const k = $('#tacho-leser'); k.disabled = true; k.textContent = '💳 Karte wird gelesen …';
-    try {
-      const r = await fetch(`${KARTENLESER}/lesen`, { cache: 'no-store' });
-      if (r.status === 403) throw new Error(`Das Kartenleser-Programm kennt diese App noch nicht. Auf dem PC einmal so starten: Fahrerkarte-Dienst.bat --origin=${location.origin}`);
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).fehler || 'Kartenleser antwortet nicht (' + r.status + ')');
-      const hinweis = r.headers.get('X-Warnung') || (r.headers.get('X-Download-Vermerkt') === '1' ? '💳 Karte gelesen – „letzter Download“ auf der Karte vermerkt' : '');
-      if (hinweis) toast(hinweis, 8000);
-      await zeigeVorschau([new File([await r.arrayBuffer()], r.headers.get('X-Dateiname') || 'Fahrerkarte.ddd', { type: 'application/octet-stream' })]);
-    } catch (x) {
-      $('#tacho-vorschau').innerHTML = `<p class="fehlertext">${esc(x instanceof TypeError ? 'Kartenleser-Programm nicht erreichbar – auf dem PC „python fahrerkarte.py --dienst“ starten.' : x.message)}</p>`;
-    } finally { k.disabled = false; k.textContent = '💳 Vom Kartenleser lesen'; }
-  };
-  $('#tacho-datei').onchange = ev => zeigeVorschau(ev.target.files);
-  const zeigeVorschau = async dateien => {
+  $('#tacho-datei').onchange = async ev => {
     gelesen = [];
-    for (const datei of dateien) {
+    for (const datei of ev.target.files) {
       try { const daten = await datei.arrayBuffer(); gelesen.push({ datei, daten, ...tachoLesen(daten) }); }
       catch (x) { gelesen.push({ datei, fehler: x.message }); }
     }
@@ -11463,7 +11495,7 @@ document.addEventListener('click', e => {
 // ausgewählter Tab gefüllt. Quelle: Lucide (ISC-Lizenz) – Apples SF Symbols dürfen außerhalb von Apple-Plattformen nicht verwendet werden.
 // Die Sammlung (#symbole) erzeugt tools/symbole.js aus diesen beiden Listen. Windows behält seine Fluent-Symbole.
 // SYMBOLE-ANFANG
-const SYMBOL_BEREICH = { uebersicht: 'house', fahrer: 'navigation', kalender: 'calendar', termine: 'calendar-clock', aufgaben: 'circle-check-big', touren: 'truck', personal: 'users', zeiten: 'timer', fuhrpark: 'van', firmen: 'building-2', faelle: 'triangle-alert', postfach: 'mail', finanzen: 'euro', auswertung: 'chart-column', einstellungen: 'settings', thema: 'sun-moon', hilfe: 'circle-help', menue: 'menu', zurueck: 'chevron-left', suche: 'search', neu: 'plus', sync: 'refresh-cw', mehr: 'ellipsis' };
+const SYMBOL_BEREICH = { ui: 'sparkles', uebersicht: 'house', fahrer: 'navigation', kalender: 'calendar', termine: 'calendar-clock', aufgaben: 'circle-check-big', touren: 'truck', personal: 'users', zeiten: 'timer', fuhrpark: 'van', firmen: 'building-2', faelle: 'triangle-alert', postfach: 'mail', finanzen: 'euro', auswertung: 'chart-column', einstellungen: 'settings', thema: 'sun-moon', hilfe: 'circle-help', menue: 'menu', zurueck: 'chevron-left', suche: 'search', neu: 'plus', sync: 'refresh-cw', mehr: 'ellipsis' };
 const SYMBOL_EMOJI = { '＋': 'plus', '✉': 'mail', '✓': 'check', '⚙': 'settings', '⚠': 'triangle-alert', '✎': 'pencil', '💬': 'message-circle', '📄': 'file-text', '🖨': 'printer', '⏱': 'timer', '🗑': 'trash-2', '🚚': 'truck', '📎': 'paperclip', '✕': 'x', '🧾': 'receipt-euro', '€': 'euro', '🚩': 'flag', '☎': 'phone', '📅': 'calendar', '✅': 'circle-check', '👤': 'user', '↩': 'reply', '🏢': 'building-2', '🔁': 'repeat', '🚐': 'van', '↗': 'external-link', '📨': 'mail-open', '📊': 'chart-column', '⧉': 'copy', '📞': 'phone', '⛽': 'fuel', '✍': 'signature', '🔗': 'link', '🕓': 'clock', '⛔': 'ban', '🔍': 'search', '🌐': 'globe', '🧭': 'navigation', '💳': 'credit-card', '🖼': 'image', '📥': 'inbox', '↔': 'arrow-left-right', '📍': 'map-pin', '🗄': 'archive', '📁': 'folder', '📌': 'pin', '👑': 'crown', '🏖': 'tree-palm', '📋': 'clipboard-list', '📱': 'smartphone', '💶': 'banknote', '↪': 'forward', '❗': 'circle-alert', '✔': 'check', '🏷': 'tag', '⚡': 'zap', '☰': 'menu', '👥': 'users', '⋯': 'ellipsis', '🎯': 'target', '🧮': 'calculator', '📒': 'notebook', '🎓': 'graduation-cap', '🔑': 'key-round', '📦': 'package', '🔧': 'wrench', '⏲': 'alarm-clock', '📭': 'mailbox', '💾': 'save', '👍': 'thumbs-up', '🩺': 'stethoscope', '🛠': 'hammer', '🏆': 'trophy', '📚': 'library', '📷': 'camera', '⏵': 'play', '➤': 'send', '🔎': 'search', '🧹': 'eraser', '📤': 'upload', '⚑': 'flag', '🎲': 'dices', '🏠': 'house', '📆': 'calendar-days', '☀': 'sun', '🌙': 'moon', '🌓': 'sun-moon', '⌨': 'keyboard', '🔐': 'lock-keyhole', '⏎': 'corner-down-left', '🪪': 'id-card', '📝': 'notebook-pen', '⭐': 'star', '🎂': 'cake', '✨': 'sparkles', '↶': 'undo-2', '★': 'star', '☆': 'star', '⏳': 'hourglass', '↺': 'rotate-ccw', '💰': 'coins', '📉': 'trending-down', '🧩': 'puzzle', '🎉': 'party-popper', '⏸': 'pause', '⏹': 'square', '🤒': 'thermometer', '❔': 'circle-help', '⏰': 'alarm-clock', '👁': 'eye', '☑': 'square-check', '📕': 'book', '🗜': 'file-archive', '📘': 'book', '📗': 'book', '📰': 'newspaper', '🛡': 'shield', '🏳': 'flag', '🕗': 'clock', '🚫': 'ban', '🔕': 'bell-off', '◀': 'chevron-left', '▶': 'chevron-right', '▲': 'chevron-up', '▼': 'chevron-down', '⋮': 'ellipsis-vertical', '⤓': 'download', '🗗': 'picture-in-picture-2' };
 // SYMBOLE-ENDE
 const ico = (name, klasse = '') => `<svg class="ico ${klasse}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
