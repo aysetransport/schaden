@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796696351; window.WEB_VERSION = '4.24.0';
+window.WEB_STAND = 1796709338; window.WEB_VERSION = '4.24.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -598,7 +598,7 @@ pre.vorschau{white-space:pre-wrap;font:inherit;background:var(--flaeche2);paddin
 .kal-wt{font-size:var(--t-klein);font-weight:600;color:var(--leise);text-align:center;padding:2px 0}
 .kal-zelle{background:var(--flaeche);border-radius:14px;min-height:100px;padding:6px;cursor:pointer;overflow:hidden;min-width:0;border:0;text-align:left}
 .kal-gitter.woche .kal-zelle{min-height:260px}
-.kal-zelle.fremd{opacity:.55}.kal-zelle.we{background:color-mix(in srgb,var(--flaeche) 70%,var(--bg))}
+.kal-zelle.fremd{background:transparent;box-shadow:inset 0 0 0 1px var(--linie)}.kal-zelle.fremd .kal-kopf b{color:var(--leise);font-weight:500}.kal-zelle.we{background:color-mix(in srgb,var(--flaeche) 70%,var(--bg))}
 .kal-zelle.heute .kal-kopf b{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:999px;background:var(--primaer);color:#fff}
 .kal-zelle:hover{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--primaer) 35%,transparent)}
 .kal-kopf{font-size:var(--t-fuss);margin-bottom:4px;text-align:center} /* wie der Apple-Kalender: Tageszahl mittig, „heute“ als Kreis frei von der Ecke */
@@ -1457,7 +1457,7 @@ function dubletteFrage(zeige, feld, name) {
 /** Speichern-Knopf zeigt „Speichert …“ und sperrt sich kurz: kein doppeltes Absenden, sichtbarer Zustand bei langsamen Speichern. */
 document.addEventListener('submit', e => {
   const f = e.target, d = f.closest && f.closest('dialog#dialog'); if (!d) return;
-  const b = e.submitter || f.querySelector('.dialog-knoepfe .voll:not([type=button])'); if (!b || b.disabled) return;
+  const b = e.submitter || f.querySelector('.dialog-knoepfe .voll:not([type=button])'); if (!b || b.disabled || !/speicher|anlegen|übernehm|eintragen/i.test(b.textContent)) return; // nicht bei Anmelden, Senden …
   setTimeout(() => { // schließt sich der Dialog sofort oder zeigt er einen Fehler, bleibt alles wie es ist
     if (!d.open || !b.isConnected || d.querySelector('[data-fehler]:not([hidden])')) return;
     const alt = b.textContent; b.disabled = true; b.textContent = t('Speichert …'); b.setAttribute('aria-busy', 'true');
@@ -5028,10 +5028,11 @@ function csvZeilenLesen(text) {
 }
 /** Bankumsätze aus CSV: [{ datum, cent, text }] – erkennt die Spalten am Kopf (Buchungstag, Betrag, Verwendungszweck, Name). */
 function bankUmsaetze(text) {
-  const z = csvZeilenLesen(text), k = z.findIndex(r => r.some(x => /betrag|umsatz|amount/i.test(x)) && r.some(x => /datum|buchung|valuta|date/i.test(x)));
+  const z = csvZeilenLesen(text), k = z.findIndex(r => r.some(x => /betrag|^\s*umsatz\s*$|\bamount\b/i.test(x)) && r.some(x => /datum|buchung|valuta|\bdate\b/i.test(x)));
   if (k < 0) return [];
   const kopf = z[k].map(x => x.toLowerCase()), spalte = re => kopf.findIndex(x => re.test(x));
-  const d = spalte(/buchungstag|buchungsdatum|^datum|date/) >= 0 ? spalte(/buchungstag|buchungsdatum|^datum|date/) : spalte(/datum|valuta/), b = spalte(/betrag|umsatz|amount/);
+  const erste = (...l) => l.map(spalte).find(i => i >= 0) ?? -1; // „Umsatzart“/„Umsatztyp“ (Commerzbank, DKB) sind Text – „Betrag“ geht vor
+  const d = erste(/buchungstag|buchungsdatum|^buchung$|^datum|\bdate\b/, /datum|valuta|wertstellung/), b = erste(/betrag/, /^umsatz$|amount/);
   const txt = kopf.map((x, i) => (/verwendung|zweck|buchungstext|beschreibung|empf|auftraggeber|name|zahlungspflicht|beguenst|begünst/.test(x) ? i : -1)).filter(i => i >= 0);
   return z.slice(k + 1).map(r => {
     const roh = String(r[b] || '').replace(/[^\d,.-]/g, ''), cent = Math.round(Number(/,\d{1,2}$/.test(roh) ? roh.replace(/\./g, '').replace(',', '.') : roh.replace(/,/g, '')) * 100);
