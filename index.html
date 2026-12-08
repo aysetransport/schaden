@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796692236; window.WEB_VERSION = '4.24.0';
+window.WEB_STAND = 1796693269; window.WEB_VERSION = '4.24.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -150,9 +150,10 @@ header .symbol .ico,#suche-knopf .ico{width:21px;height:21px;margin:0}
 /* Status: Punkt (grün = aktuell); Text nur, wenn etwas zu tun ist */
 #sync{display:inline-flex;align-items:center;gap:6px;border:0;cursor:pointer;white-space:nowrap;font-size:var(--t-fuss);font-weight:500;padding:6px 12px;border-radius:999px;min-height:32px;background:var(--flaeche2);color:var(--text)}
 #sync:not([data-zustand=anmelden]):not([data-zustand=fehler]){position:relative;overflow:hidden;color:transparent;text-indent:200%;white-space:nowrap;width:44px;height:44px;padding:0;justify-content:center;background:var(--glas);border:1px solid var(--glas-rand);-webkit-backdrop-filter:var(--linse,) var(--unschaerfe);backdrop-filter:var(--linse,) var(--unschaerfe);box-shadow:inset 0 1px 0 var(--glas-licht),var(--schatten)}
-#sync:not([data-zustand=anmelden]):not([data-zustand=fehler])::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--sys-grau)} /* genau mittig, unabhängig vom versteckten Text */
-#sync[data-zustand=aktuell]::before{background:var(--sys-gruen)!important}
-#sync[data-zustand=beschaeftigt]::before{background:var(--sys-orange)!important}
+#sync:not([data-zustand=anmelden]):not([data-zustand=fehler])::before{content:"–";position:absolute;inset:0;display:grid;place-items:center;text-indent:0;font:700 19px/1 var(--schrift-rund,inherit);color:var(--sys-grau)} /* Form + Farbe: – lokal, ✓ aktuell, ↻ gleicht ab; mittig, unabhängig vom versteckten Text */
+#sync[data-zustand=aktuell]::before{content:"✓";color:var(--sys-gruen)!important}
+#sync[data-zustand=beschaeftigt]::before{content:"↻";color:var(--sys-orange)!important}
+@media (prefers-reduced-motion:no-preference){#sync[data-zustand=beschaeftigt]::before{animation:dreht 1.2s linear infinite}}
 #sync[data-zustand=fehler]{background:var(--rot-f);color:var(--rot-t)}
 #sync[data-zustand=anmelden]{background:var(--primaer);color:#fff}
 /* Suche (iPad/PC in der Leiste; Handy: eigener Knopf unten, Feld schwebt oben) */
@@ -952,6 +953,22 @@ html.fenster *{scrollbar-width:none}
 @media (pointer:coarse){#app-titel{min-height:44px}}
 :root[data-oberflaeche=neu] .kennzahl b{transform-origin:left center;transition:transform .3s var(--ani,ease)}
 @media (hover:hover) and (prefers-reduced-motion:no-preference){:root[data-oberflaeche=neu] .kennzahl:hover b{transform:scale(1.07)}}
+/* Navigation: Gruppen einklappbar, Suchfeld im „Mehr“-Menü (Handy) */
+button.nav-gruppe{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:transparent;cursor:pointer;text-align:left;min-height:32px}
+button.nav-gruppe:not(:empty)::after{content:"›";font-size:15px;transition:transform .2s;transform:rotate(90deg)}
+button.nav-gruppe[aria-expanded=false]::after{transform:none}
+.nav-filter{display:none}
+@media (min-width:1181px){body:not(.nav-schmal) .nav-gross .nav-knopf.gruppe-zu{display:none}}
+@media (max-width:899px){
+  body.nav-offen .nav-gross .nav-knopf.gruppe-zu{display:none}
+  body.nav-offen .nav-filter{display:block;width:calc(100% - 16px);margin:6px 8px 2px;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--flaeche2);color:var(--text);font-size:16px}
+  .nav-gross .nav-knopf[hidden]{display:none}
+  /* Neue Oberfläche: nur der aktive Tab zeigt seinen Namen (groß genug zum Lesen), die übrigen nur ihr Symbol */
+  :root[data-oberflaeche=neu] .nav-klein{display:flex}
+  :root[data-oberflaeche=neu] .nav-klein .nav-knopf{flex:1 1 0}
+  :root[data-oberflaeche=neu] .nav-klein .nav-knopf[aria-current=page]{flex:2.7 1 0}
+  :root[data-oberflaeche=neu] .nav-klein .nav-knopf:not([aria-current=page]) .nav-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
 @keyframes wackel{0%{transform:rotate(0) scale(1)}18%{transform:rotate(-3.5deg) scale(1.05)}36%{transform:rotate(3deg) scale(1.05)}54%{transform:rotate(-1.8deg) scale(1.04)}72%{transform:rotate(1deg) scale(1.02)}100%{transform:rotate(0) scale(1)}}
 @media (prefers-reduced-motion:no-preference){
   :root[data-oberflaeche=neu] :is(.knopf.voll,.knopf.tonal,#neu-knopf):active{animation:wackel .5s ease}
@@ -1750,7 +1767,7 @@ function zeichneSync() {
   else if (SYNC.fehler) { text = SYNC.fehler; farbe = 'rot'; }
   else if (wartend || !SYNC.zuletzt) text = 'Speichere …';
   else { text = 'Cloud aktuell'; farbe = 'gruen'; }
-  el.textContent = text; el.className = farbe; if (window.WIN) setTimeout(statusleisteZeichnen, 0); el.dataset.zustand = !mitCloud() ? 'lokal' : !PIN ? 'anmelden' : SYNC.laeuft || wartend || !SYNC.zuletzt ? 'beschaeftigt' : SYNC.fehler ? 'fehler' : 'aktuell';
+  el.textContent = text; el.title = el.ariaLabel = text; el.className = farbe; if (window.WIN) setTimeout(statusleisteZeichnen, 0); el.dataset.zustand = !mitCloud() ? 'lokal' : !PIN ? 'anmelden' : SYNC.laeuft || wartend || !SYNC.zuletzt ? 'beschaeftigt' : SYNC.fehler ? 'fehler' : 'aktuell';
 }
 
 // ---------- Anmeldung ----------
@@ -2106,6 +2123,11 @@ function navZahlen() {
   return { termine: w.ueberfaellig.length + w.heute.length, postfach: Object.values(mails()).filter(ungelesen).length,
     faelle: kennzahlen(faelle()).faellig, personal: mitarbeiterListe(true).filter(m => personalFristen(m).some(f => f.tage < 0)).length };
 }
+document.addEventListener('input', e => {
+  if (!e.target.matches('.nav-filter')) return;
+  const q = e.target.value.trim().toLowerCase();
+  for (const b of document.querySelectorAll('#navi .nav-gross .nav-knopf[data-bereich]')) b.hidden = !!q && !b.textContent.toLowerCase().includes(q);
+});
 /** Zeichnet die Navigation (Seitenleiste bzw. Tab-Leiste) neu. */
 function zeichneNavi() {
   if (rolle() === 'GESPERRT') return;
@@ -2120,7 +2142,7 @@ function zeichneNaviInhalt() {
     <span class="nav-symbol" aria-hidden="true">${winSymbol(k, BEREICHE[k][1])}</span><span class="nav-text">${esc(tab ? tabName(k) : t(BEREICHE[k][0]))}</span>${z[k] ? `<span class="zahl">${z[k] > 99 ? '99+' : z[k]}</span>` : ''}</button>`;
   const unten = navUnten(), mehrAktiv = !unten.includes(aktiv);
   const gruppen = [...new Set(Object.values(BEREICHE).map(b => b[2]))];
-  $('#navi').innerHTML = `<div class="nav-gross">${gruppen.map(g => `<div class="nav-gruppe">${esc(g)}</div>${Object.keys(BEREICHE).filter(k => BEREICHE[k][2] === g && bereichSichtbar(k)).map(k => knopf(k)).join('')}`).join('')}
+  $('#navi').innerHTML = `<div class="nav-gross"><input class="nav-filter" type="search" placeholder="Bereich suchen …" aria-label="Bereich suchen" autocomplete="off">${gruppen.map(g => { const zu = (S.einstellungen.navZu || []).includes(g); return `<button class="nav-gruppe" data-nav-gruppe="${esc(g)}" aria-expanded="${!zu}">${esc(g)}</button>${Object.keys(BEREICHE).filter(k => BEREICHE[k][2] === g && bereichSichtbar(k)).map(k => knopf(k, zu && aktiv !== k ? 'gruppe-zu' : '')).join('')}`; }).join('')}
       <div class="nav-gruppe"></div><button class="nav-knopf" data-nav-einstellungen><span class="nav-symbol" aria-hidden="true">${winSymbol('einstellungen', '⚙')}</span><span class="nav-text">Einstellungen</span></button>
       <button class="nav-knopf" data-nav-thema><span class="nav-symbol" aria-hidden="true">${winSymbol('thema', { hell: '☀', dunkel: '🌙' }[S.einstellungen.thema] || '🌓')}</span><span class="nav-text">Darstellung: ${{ hell: 'hell', dunkel: 'dunkel' }[S.einstellungen.thema] || THEMA_STANDARD()}</span></button>
       ${window.desktop && window.desktop.fenster && window.desktop.fenster.neu ? `<button class="nav-knopf" data-nav-fenster title="Aktuelle Ansicht in einem eigenen Fenster (Strg+Umschalt+N) – Strg-Klick auf einen Bereich öffnet ihn dort"><span class="nav-symbol" aria-hidden="true">🗗</span><span class="nav-text">Neues Fenster</span></button>` : ''}
@@ -2269,7 +2291,9 @@ $('#navi').addEventListener('click', e => {
   if (b && b.dataset.bereich === ANSICHT.bereich && !route().art && scrollY > 0) { // Apple: aktiven Tab nochmal tippen → nach oben
     window.scrollTo({ top: 0, behavior: bewegung() ? 'smooth' : 'auto' }); return; }
   if (b) { document.body.classList.remove('nav-offen'); bereichWechseln(b.dataset.bereich); return; }
-  if (e.target.closest('[data-nav-mehr]')) { document.body.classList.add('nav-offen'); return; }
+  const ng = e.target.closest('[data-nav-gruppe]');
+  if (ng) { const l = new Set(S.einstellungen.navZu || []), g = ng.dataset.navGruppe; l.has(g) ? l.delete(g) : l.add(g); S.einstellungen.navZu = [...l]; speichere(); zeichneNavi(); return; }
+  if (e.target.closest('[data-nav-mehr]')) { document.body.classList.add('nav-offen'); const f = $('#navi .nav-filter'); if (f) { f.value = ''; f.dispatchEvent(new Event('input')); } return; }
   if (e.target.closest('[data-nav-einstellungen]')) { document.body.classList.remove('nav-offen'); gehe('#/einstellungen'); return; }
   if (e.target.closest('[data-nav-thema]')) { S.einstellungen.thema = { auto: 'hell', hell: 'dunkel', dunkel: 'auto' }[S.einstellungen.thema || 'auto']; speichere(); themaSetzen(); zeichneNavi(); return; }
   if (e.target.closest('[data-nav-ui]')) { S.einstellungen.oberflaeche = S.einstellungen.oberflaeche === 'klassisch' ? 'neu' : 'klassisch'; speichere(); oberflaecheSetzen(); zeichneNavi(); return; }
@@ -2407,6 +2431,8 @@ function neuMenue() {
   const eintraege = [['fall', '⚠', 'Schadensfall'], ['tour', '🚚', 'Tour (heute)'], ['firma', '🏢', 'Firma'], ['interessent', '🎯', 'Interessent'], ['mitarbeiter', '👤', 'Mitarbeiter'],
     ['abwesenheit', '🏖', 'Abwesenheit'], ['fahrzeug', '🚐', 'Fahrzeug'], ['rechnung', '€', 'Rechnung'], ['angebot', '📄', 'Angebot'], ['rechnung-touren', '🧾', 'Rechnung aus Touren'],
     ...(MAIL.konto ? [['mail', '✉', 'E-Mail']] : []), ['anruf', '📞', 'Anrufliste (Akquise)'], ['aufgabe', '✅', 'Aufgabe'], ['zeit', '⏱', 'Arbeitszeit'], ['tacho', '💳', 'Fahrerkarte einlesen'], ['kalk', '🧮', 'Preis kalkulieren'], ['brief', '✉', 'Brief'], ['monat', '🧾', 'Monatsabrechnung'], ['rollkarte', '📄', 'Tour aus Rollkarte (PDF)']];
+  const passend = { faelle: 'fall', touren: 'tour', firmen: 'firma', personal: 'mitarbeiter', zeiten: 'zeit', fuhrpark: 'fahrzeug', finanzen: 'rechnung', aufgaben: 'aufgabe', termine: 'aufgabe', kalender: 'aufgabe', postfach: 'mail' }[ANSICHT.bereich]; // Aktion zum aktuellen Bereich steht oben
+  const vorn = eintraege.findIndex(([k]) => k === passend); if (vorn > 0) eintraege.unshift(...eintraege.splice(vorn, 1));
   const fuerFahrer = new Set(['fall', 'aufgabe', 'zeit', 'abwesenheit']);
   if (rolle() === 'FAHRER') eintraege.splice(0, eintraege.length, ...eintraege.filter(([k]) => fuerFahrer.has(k)));
   { // Apple-Menü, mittleres Layout: drei Hauptaktionen oben (Symbol über Text), darunter Gruppen als Liste
@@ -2427,9 +2453,92 @@ function neuMenue() {
   };
 }
 $('#neu-knopf').onclick = neuMenue;
+document.addEventListener('click', e => { if (e.target.closest('[data-neu-menue]')) neuMenue(); });
 $('#app-titel').onclick = () => bereichWechseln('uebersicht');
 
 // ---------- Übersicht ----------
+
+// ---------- Vorschläge aus vorhandenen Daten (nur abgeleitet – es wird nichts zusätzlich gespeichert) ----------
+let VORSCHLAEGE = [];
+/** Fristen (Fahrzeuge, Personal), überfällige Rechnungen je Firma und Häufungen von Schäden: was als Nächstes zu tun ist. */
+function autoVorschlaege() {
+  const l = [], t = heute(), vor = plusTage(t, 30), tage = d => tageZwischen(t, d);
+  for (const z of alle('fahrzeuge')) for (const f of fristenVon(z)) if (f.datum <= vor) l.push({ art: 'fahrzeug', bezugId: z.id, titel: `${f.label}: ${z.kennzeichen}`, datum: f.datum, text: fristText(f), tage: f.tage });
+  for (const m of mitarbeiterListe(true)) for (const f of personalFristen(m)) if (f.datum <= vor) l.push({ art: 'mitarbeiter', bezugId: m.id, titel: `${f.label}: ${m.name}`, datum: f.datum, text: fristText(f), tage: f.tage });
+  const proFirma = {};
+  for (const b of alle('belege')) if (b.art === 'RECHNUNG' && istUeberfaellig(b)) (proFirma[b.firmaId] = proFirma[b.firmaId] || []).push(b);
+  for (const [fid, bs] of Object.entries(proFirma)) {
+    const fa = S.auftraggeber[fid]; if (!fa || fa.geloescht) continue;
+    const summe = bs.reduce((n, b) => n + offenCent(b), 0), stufe = Math.max(...bs.map(b => b.mahnstufe || 0)), ab = bs.map(b => b.faelligAm).sort()[0];
+    l.push({ art: 'firma', bezugId: fid, titel: `Mahnen: ${firmaName(fa)} – ${bs.length} Rechnung${bs.length === 1 ? '' : 'en'}, ${geld(summe)}`, datum: ab, text: `seit ${datumText(ab)} überfällig · nächster Schritt: ${MAHNSTUFEN[Math.min(stufe, 3)]}`, tage: tageZwischen(t, ab) });
+  }
+  const ab = plusTage(t, -365), haeufig = (feld, art, name) => {
+    const n = {}; for (const f of faelle()) { const d = f.schadensdatum || f.meldedatum; if (f[feld] && d && d >= ab) n[f[feld]] = (n[f[feld]] || 0) + 1; }
+    for (const [id, c] of Object.entries(n)) if (c >= 3 && name(id)) l.push({ art, bezugId: id, titel: `${name(id)}: ${c} Schäden in 12 Monaten`, datum: t, text: art === 'mitarbeiter' ? 'Gespräch oder Schulung prüfen' : 'Zustand, Technik und Einsatz prüfen', tage: 0 });
+  };
+  haeufig('fahrerId', 'mitarbeiter', id => (maVon(id) || {}).name); haeufig('fahrzeugId', 'fahrzeug', id => (S.fahrzeuge[id] && !S.fahrzeuge[id].geloescht ? S.fahrzeuge[id].kennzeichen : ''));
+  return l.sort((a, b) => a.datum.localeCompare(b.datum));
+}
+/** Block „Vorschläge“ mit Knopf „Aufgabe anlegen“ (max = wie viele zeigen). */
+function vorschlaegeHtml(max = 6) {
+  VORSCHLAEGE = autoVorschlaege(); if (!VORSCHLAEGE.length) return '';
+  return `<div class="karte block" id="vorschlaege"><h3>💡 Vorschläge aus deinen Daten (${VORSCHLAEGE.length})</h3>${VORSCHLAEGE.slice(0, max).map((v, i) => `<div class="zeile eng" style="padding:6px 0;border-bottom:.5px solid var(--linie)">
+    <div class="fuell"><b>${esc(v.titel)}</b><br><span class="leise" style="${v.tage < 0 ? 'color:var(--rot-t)' : ''}">${esc(v.text)}</span></div>
+    <a class="knopf text" href="${bezugLink(v.art, v.bezugId)}">Öffnen</a><button class="knopf tonal" data-vorschlag="${i}">＋ Aufgabe</button></div>`).join('')}
+    ${VORSCHLAEGE.length > max ? `<p class="leise" style="margin-top:8px">… und ${VORSCHLAEGE.length - max} weitere im Bereich „Aufgaben“.</p>` : ''}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-vorschlag]'); if (!b) return;
+  const v = VORSCHLAEGE[Number(b.dataset.vorschlag)]; if (v) aufgabeDialog(null, { titel: v.titel, faelligAm: v.datum < heute() ? heute() : v.datum, bezugArt: v.art, bezugId: v.bezugId });
+});
+/** Wie zahlt diese Firma? (Ø Tage bis Zahlung gegenüber dem Zahlungsziel) – als Hinweis in der Firma. */
+function zahlungsHinweis(firmaId) {
+  const bs = alle('belege').filter(b => b.firmaId === firmaId && b.art === 'RECHNUNG' && b.status === 'BEZAHLT' && b.bezahltAm && b.datum);
+  if (bs.length < 2) return '';
+  const tage = bs.map(b => tageZwischen(b.datum, b.bezahltAm)), schnitt = Math.round(tage.reduce((a, c) => a + c, 0) / tage.length), ziel = zahlungsziel(S.auftraggeber[firmaId]), spaet = tage.filter(x => x > ziel).length;
+  const farbe = schnitt > ziel + 14 ? 'rot' : schnitt > ziel ? 'gelb' : 'gruen';
+  return `<div class="karte"><span class="marke ${farbe}">${farbe === 'gruen' ? '✓' : '⚠'} Zahlungsverhalten</span> <span class="leise">Zahlt im Schnitt nach ${schnitt} Tagen (Ziel ${ziel}); ${spaet} von ${bs.length} Rechnungen zu spät.${farbe === 'rot' ? ' Bei neuen Angeboten kürzeres Ziel oder Vorkasse erwägen.' : ''}</span></div>`;
+}
+/** Touren, die an diesem Wochentag in den letzten Wochen mindestens zweimal gleich gefahren wurden und für den Tag noch fehlen. */
+let TOUR_VORSCHLAEGE = [];
+function tourVorschlaege(tag) {
+  const bekannt = tourenAm(tag), m = {};
+  for (let i = 1; i <= 8; i++) { const d = plusTage(tag, -7 * i); for (const t of tourenAm(d)) {
+    if (t.status === 'STORNIERT') continue;
+    const k = [t.kennzeichen, t.auftraggeberId || t.auftraggeber, t.einsatzart, t.tourNr, t.uhrzeit].join('|');
+    (m[k] = m[k] || { t, tage: new Set() }).tage.add(d); } }
+  return Object.values(m).filter(x => x.tage.size >= 2 && !bekannt.some(b => b.kennzeichen === x.t.kennzeichen && (b.auftraggeberId || b.auftraggeber) === (x.t.auftraggeberId || x.t.auftraggeber) && b.einsatzart === x.t.einsatzart))
+    .sort((a, b) => b.tage.size - a.tage.size).slice(0, 8);
+}
+function tourVorschlaegeHtml(tag) {
+  TOUR_VORSCHLAEGE = tourVorschlaege(tag); if (!TOUR_VORSCHLAEGE.length || tag < heute()) return '';
+  return `<div class="karte block"><h3>🔁 Wiederkehrend (${esc(wochentag(tag))})</h3><p class="leise">Diese Touren liefen an diesem Wochentag in den letzten Wochen mehrfach gleich:</p>
+    ${TOUR_VORSCHLAEGE.map((x, i) => `<div class="zeile eng" style="padding:4px 0"><div class="fuell"><b>${esc([x.t.kennzeichen, x.t.auftraggeber || x.t.name].filter(Boolean).join(' · ') || 'Tour')}</b><br><span class="leise">${esc([x.t.einsatzart, x.t.uhrzeit].filter(Boolean).join(' · '))} · ${x.tage.size}× in 8 Wochen</span></div>
+    <button class="knopf tonal" data-tour-vorschlag="${i}" data-tag="${tag}">＋ Übernehmen</button></div>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tour-vorschlag]'); if (!b) return;
+  const x = TOUR_VORSCHLAEGE[Number(b.dataset.tourVorschlag)]; if (!x) return;
+  const t = x.t; TourAktionen.neu(b.dataset.tag, { kennzeichen: t.kennzeichen, tourNr: t.tourNr, auftraggeberId: t.auftraggeberId, auftraggeber: t.auftraggeber, name: t.name, uhrzeit: t.uhrzeit, einsatzart: t.einsatzart });
+  toast('Tour übernommen');
+});
+/** Geld in den nächsten 8 Wochen: offene Rechnungen (Eingang) gegen offene Eingangsrechnungen und Löhne (Ausgang) – nur eine Schätzung. */
+function liquiditaetHtml() {
+  const t = heute(), W = 8, wo = Array.from({ length: W }, (_, i) => ({ von: plusTage(t, i * 7), ein: 0, aus: 0 }));
+  const platz = d => { const i = d < t ? 0 : Math.floor(tageZwischen(t, d) / 7); return i < W ? wo[i] : null; };
+  for (const b of alle('belege')) if (istRechnungOffen(b)) { const w = platz(b.faelligAm || b.datum); if (w) w.ein += offenCent(b); }
+  for (const x of alle('eingangsrechnungen')) if (x.status !== 'BEZAHLT' && x.art !== 'GUTSCHRIFT') { const w = platz(x.faelligAm || x.datum); if (w) w.aus += (x.nettoCent || 0) + (x.mwstCent || 0); }
+  const monate = [1, 2, 3].map(i => plusTage(t.slice(0, 7) + '-01', -28 * i).slice(0, 7)).filter((m, i, a) => a.indexOf(m) === i);
+  const lohn = alle('personaleintraege').filter(x => x.art === 'LOHN' && monate.includes(String(x.datum).slice(0, 7))).reduce((n, x) => n + (x.kostenCent ?? x.bruttoCent ?? 0), 0) / Math.max(1, monate.length);
+  if (lohn > 0) for (let i = 0; i < 3; i++) { const d = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)) + i, 0), w = platz(isoTag(d)); if (w && isoTag(d) >= t) w.aus += Math.round(lohn); }
+  if (!wo.some(w => w.ein || w.aus)) return '';
+  let saldo = 0; const max = Math.max(...wo.flatMap(w => [w.ein, w.aus]), 1);
+  return `<details class="karte block" style="margin-bottom:14px"><summary style="cursor:pointer"><b>💶 Geld in den nächsten 8 Wochen (Vorschau)</b></summary>
+    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle"><tr><th>Woche ab</th><th class="r">Eingang</th><th class="r">Ausgang</th><th class="r">Verlauf</th><th>Verhältnis</th></tr>
+    ${wo.map(w => { saldo += w.ein - w.aus; return `<tr><td>${esc(datumText(w.von))}</td><td class="r">${geld(w.ein)}</td><td class="r">${geld(w.aus)}</td><td class="r ${saldo < 0 ? 'rot' : ''}"><b>${geld(saldo)}</b></td>
+      <td><span style="display:inline-block;height:8px;width:${Math.round(w.ein / max * 80)}px;background:var(--sys-gruen);border-radius:4px"></span><span style="display:inline-block;height:8px;width:${Math.round(w.aus / max * 80)}px;background:var(--sys-rot);border-radius:4px;margin-left:2px"></span></td></tr>`; }).join('')}</table></div>
+    <p class="leise">Annahmen: offene Rechnungen werden am Fälligkeitstag bezahlt (überfällige in der ersten Woche); Löhne = Durchschnitt der letzten Monate, jeweils zum Monatsende. Keine Umsätze aus noch nicht geschriebenen Rechnungen.</p></details>`;
+}
 function zeichneUebersicht() {
   const k = finanzKennzahlen(), w = wiedervorlagen(), kz = kennzahlen(faelle()), t = heute();
   const lage = tagesLage(t), heuteTouren = lage.touren.filter(x => x.kennzeichen || x.fahrerId), fr = freiAm(t);
@@ -2448,6 +2557,7 @@ function zeichneUebersicht() {
           ${kachel(fr.weg.length, 'abwesend', 'personal', fr.weg.length ? 'gelb' : '')}${kachel(probleme, 'Probleme im Plan', 'touren', probleme ? 'rot' : '')}</div>
         <p class="leise" style="margin-top:8px">${fr.frei.length} ${fr.frei.length === 1 ? 'Person' : 'Leute'} und ${fr.fahrzeuge.length} ${fr.fahrzeuge.length === 1 ? 'Fahrzeug' : 'Fahrzeuge'} frei · morgen ${morgen.length ? morgen.length + ' Touren geplant' : '<b>noch nichts geplant</b>'}</p>
         <div class="zeile" style="margin-top:8px"><button class="knopf voll" data-gehe-bereich="touren">Tagesplan öffnen</button>${!morgen.length ? `<button class="knopf" data-tour-tag="${plusTage(t, 1)}">Morgen planen</button>` : ''}</div></div>
+      ${vorschlaegeHtml(4)}
       <div class="karte block"><h3>⏱ Heute zu tun (${w.ueberfaellig.length + w.heute.length})</h3>
         ${[...w.ueberfaellig, ...w.heute].slice(0, 7).map(x => terminEintrag(x)).join('') || '<p class="leise">Nichts fällig. 👍</p>'}
         ${w.ueberfaellig.length + w.heute.length > 7 ? '<button class="knopf text" data-gehe-bereich="termine">Alle Termine →</button>' : ''}</div>
@@ -2475,7 +2585,7 @@ $('#liste').addEventListener('click', e => {
 /** Kontextmenüs (Rechtsklick): Anbieter der Bereiche, siehe kontextAnbieter(). */
 const KONTEXT = [];
 const ANSICHT = { filter: 'OFFEN', suche: '', notiz: '', bereich: 'firmen', firmenSuche: '', firmenStatus: '', firmaFuerNeuenFall: '' };
-try { const b = localStorage.getItem('crm-bereich'); if (b && b in BEREICHE) ANSICHT.bereich = b; } catch {}
+try { const b = localStorage.getItem('crm-bereich'), st = S.einstellungen.startseite; ANSICHT.bereich = st && st in BEREICHE ? st : b && b in BEREICHE ? b : 'uebersicht'; } catch {} // Einstellung „Startseite“, sonst zuletzt geöffnet, sonst Übersicht
 try { const b = new URLSearchParams(location.search).get('bereich'); if (NEBENFENSTER && b && b in BEREICHE) ANSICHT.bereich = b; } catch {}
 /** Aktuelle Route aus der Adresse (#/art/id), z. B. #/fall/… oder #/mail/…. */
 function route() {
@@ -2869,7 +2979,8 @@ function zeichneDetail(r = route()) {
   const f = r.art === 'fall' ? S.faelle[r.id] : null;
   if (!f || f.geloescht) {
     if (r.art === 'fall') { gehe('#/'); return; } // Fall wurde gelöscht (hier oder auf einem anderen Gerät)
-    el.innerHTML = '<div class="leer"><b>Nichts ausgewählt</b>Links etwas auswählen – oder oben suchen bzw. mit „＋ Neu“ anlegen.</div>';
+    const nz = navZahlen(), hinweis = [[nz.termine, 'fällige Termine', 'termine'], [nz.faelle, 'fällige Schäden', 'faelle'], [nz.postfach, 'ungelesene Mails', 'postfach']].filter(([n]) => n);
+    el.innerHTML = `<div class="leer"><b>Nichts ausgewählt</b>Links etwas auswählen – oder oben suchen bzw. neu anlegen.<br><br><button class="knopf voll" data-neu-menue>＋ Neu anlegen</button>${hinweis.length ? `<div class="chips" style="justify-content:center;margin-top:14px">${hinweis.map(([n, l, k]) => `<button class="chip" data-gehe-bereich="${k}">${n} ${esc(l)}</button>`).join('')}</div>` : ''}</div>`;
     return;
   }
   const fk = faelligkeit(f), anl = anlagenVon(f.id);
@@ -3223,6 +3334,7 @@ function zeichneEinstellungenVoll() {
     <div class="karte block"><h3>Bedienung</h3>
       <label class="feld">Wer nutzt dieses Gerät? (für „Meine Touren“, Stempeluhr und „Meine Aufgaben“)<select data-einst-wahl="ichId"><option value="">– niemand Bestimmtes –</option>${mitarbeiterListe(true).map(m => `<option value="${m.id}" ${e.ichId === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
       <label class="feld">Sprache der Bedienung (für Fahrer und Helfer; Kunden-Nachrichten, Belege und PDFs bleiben deutsch)<select data-einst-wahl="sprache">${Object.entries(SPRACHEN).map(([k, [n]]) => `<option value="${k}" ${sprache() === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="feld">Startseite<select data-einst-wahl="startseite">${[['', 'zuletzt geöffneter Bereich'], ...Object.entries(BEREICHE).map(([k, b]) => [k, b[0]])].map(([k, l]) => `<option value="${k}" ${(e.startseite || '') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="feld">Oberfläche<select data-einst-wahl="oberflaeche">${[['neu', 'neu (Glas, Animationen)'], ['klassisch', 'klassisch']].map(([k, l]) => `<option value="${k}" ${(e.oberflaeche || 'neu') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
       <div class="chips">${Object.entries(BEREICHE).map(([k, [l, sy]]) => `<button class="chip" data-nav-unten="${k}" aria-pressed="${navUnten().includes(k)}">${sy} ${l}</button>`).join('')}</div></div>
@@ -3394,7 +3506,7 @@ function zeichneFirmenliste(r) {
   }).join('');
   const faelleTreffer = such ? filtereUndSortiere(faelle(), 'ALLE', such) : [];
   const leer = !alle('auftraggeber').length
-    ? '<div class="leer">🏢<b>Noch keine Auftraggeber</b>Lege die erste Firma an oder importiere eine Liste (CSV/Excel). Auftraggeber aus Schadensfällen kommen automatisch dazu.</div>'
+    ? '<div class="leer">🏢<b>Noch keine Auftraggeber</b>Lege die erste Firma an oder importiere eine Liste (CSV/Excel). Auftraggeber aus Schadensfällen kommen automatisch dazu.<br><br><button class="knopf voll" data-neu-menue>Firma anlegen</button></div>'
     : `<div class="leer"><b>Keine Treffer</b>${such ? `Zu „${esc(ANSICHT.firmenSuche.trim())}“ wurde nichts gefunden.` : 'In dieser Ansicht gibt es keine Firmen.'}</div>`;
   return seitenkopf('Firmen', '<button class="knopf voll" data-neue-firma>＋ Firma</button>', `<button class="knopf" data-firmen-akt="interessent">🎯 Interessent</button>
       <button class="knopf" data-firmen-akt="anrufliste">📞 Anrufliste</button><button class="knopf" data-firmen-akt="serienmail">✉ Serienmail</button>
@@ -3541,6 +3653,7 @@ function zeichneFirma(id) {
       </div></div>
     ${info.length ? `<div class="karte"><dl>${info.map(([l, w]) => `<dt>${esc(l)}</dt><dd>${w}</dd>`).join('')}</dl></div>` : '<p class="leise" style="text-align:center;margin:-4px 0 16px">Telefon, E-Mail, Website und Notizen über „Bearbeiten“ eintragen.</p>'}
     <div class="karte" id="kennzahlen"><dl>${kennzahlen.map(([l, w]) => `<dt>${esc(l)}</dt><dd>${esc(w)}</dd>`).join('')}</dl></div>
+    ${zahlungsHinweis(id)}
     ${akquiseHtml(e)}
     ${gruppe('Touren', `<div id="firma-touren">${firmaTourenHtml(e)}</div>`, `<button class="knopf text" data-rechnung-touren="${id}">🧾 Rechnung aus Touren</button>`)}
     ${bereich('Verkaufschancen', 'chancen', chancen)}
@@ -4516,7 +4629,7 @@ function zeichneFinanzen(r) {
   const faelligeEingaenge = alle('eingangsrechnungen').filter(eingangFaellig).length;
   return seitenkopf('Finanzen', '<button class="knopf voll" data-neuer-beleg="RECHNUNG">＋ Rechnung</button>', `<button class="knopf" data-neuer-beleg="ANGEBOT">＋ Angebot</button>
       <button class="knopf" data-monatsabrechnung>🧾 Monatsabrechnung</button><button class="knopf" data-rechnung-touren="">Rechnung aus Touren</button><button class="knopf" data-externe-rechnung>＋ Externe Rechnung / Gutschrift</button><button class="knopf" data-neue-eingangsrechnung>＋ Eingangsrechnung</button>${window.desktop && window.desktop.scan ? '<button class="knopf" data-rechnungen-scannen>🖨 Rechnungen scannen</button>' : ''}<button class="knopf" data-tankbelege>⛽ Tankbelege</button><button class="knopf" data-erechnung-oeffnen>📥 E-Rechnung öffnen</button><input type="file" id="er-datei" accept=".xml,.pdf,application/xml,text/xml,application/pdf" hidden><button class="knopf" data-kalkulator>🧮 Kalkulator</button><button class="knopf" data-belege-csv>CSV</button>
-      <button class="knopf" data-buchhaltung>📒 Buchhaltung (CSV)</button>`) + `<div class="kennzahlen" style="grid-template-columns:1fr 1fr">
+      <button class="knopf" data-buchhaltung>📒 Buchhaltung (CSV)</button>`) + liquiditaetHtml() + `<div class="kennzahlen" style="grid-template-columns:1fr 1fr">
       <button class="kennzahl" data-beleg-filter="OFFEN"><b>${geld(k.offen)}</b><span>Offen (${k.offenAnzahl} Rechnungen)</span></button>
       <button class="kennzahl ${k.ueberfaelligAnzahl ? 'rot' : ''}" data-beleg-filter="UEBERFAELLIG"><b>${geld(k.ueberfaellig)}</b><span>Überfällig (${k.ueberfaelligAnzahl})</span></button>
       <div class="kennzahl"><b>${geld(k.monat)}</b><span>Umsatz diesen Monat (netto)</span></div><div class="kennzahl"><b>${geld(k.jahr)}</b><span>Umsatz ${heute().slice(0, 4)} (netto)</span></div></div>
@@ -4998,7 +5111,7 @@ function zeichnePersonal(r) {
     <input class="suche" id="personal-suche" type="search" placeholder="Name, Telefon, Nummer …" aria-label="Personal durchsuchen" value="${esc(ANSICHT.personalSuche || '')}">
     <div class="chips" role="group" aria-label="Ansicht">${Object.entries(PERSONAL_FILTER).map(([k, l]) => `<button class="chip" data-personal-filter="${k}" aria-pressed="${f === k && !such}">${l}</button>`).join('')}</div>
     <div id="personal">${karten || (alleMa.length ? '<div class="leer"><b>Keine Treffer</b>In dieser Ansicht gibt es niemanden.</div>'
-      : '<div class="leer">👥<b>Noch kein Personal</b>Lege Mitarbeiter an oder importiere die Lohnabrechnungen.</div>')}</div>`;
+      : '<div class="leer">👥<b>Noch kein Personal</b>Lege Mitarbeiter an oder importiere die Lohnabrechnungen.<br><br><button class="knopf voll" data-neu-menue>Mitarbeiter anlegen</button></div>')}</div>`;
 }
 
 // ---------- Mitarbeiter ----------
@@ -5151,7 +5264,18 @@ function abwesenheitDialog(m, a, vorgabeTag) {
     const touren = w.von && w.bis ? alle('touren').filter(t => t.datum >= w.von && t.datum <= w.bis && teamVon(t).includes(id)) : [];
     $('#abw-hinweis').textContent = (w.von && w.bis && w.bis >= w.von ? `${arbeitstage(w.von, w.bis)} Arbeitstage. ` : '') + (touren.length ? `Achtung: im Zeitraum ${touren.length} Tour(en) eingeplant (${[...new Set(touren.map(t => datumText(t.datum)))].join(', ')}) – die Tourenplanung zeigt einen Hinweis.` : '');
   };
-  f.oninput = hinweis; hinweis();
+  const kapazitaet = () => {
+    const w = Object.fromEntries(new FormData(f)), id = m ? m.id : w.mitarbeiterId, fahrer = mitarbeiterListe(true).filter(p => p.rolle === 'FAHRER');
+    if (!w.von || !w.bis || w.bis < w.von || fahrer.length < 2 || !fahrer.some(p => p.id === id)) return '';
+    let schlimm = null;
+    for (let d = w.von, n = 0; d <= w.bis && n < 62; d = plusTage(d, 1), n++) {
+      const wt = alsTag(d).getDay(); if (wt === 0 || wt === 6) continue;
+      const weg = fahrer.filter(p => p.id === id || alle('abwesenheiten').some(x => x.mitarbeiterId === p.id && (!a || x.id !== a.id) && x.von <= d && (x.bis || x.von) >= d)).length;
+      if (!schlimm || weg > schlimm.weg) schlimm = { d, weg };
+    }
+    return schlimm && schlimm.weg * 2 >= fahrer.length ? ` Am ${datumText(schlimm.d)} wären ${schlimm.weg} von ${fahrer.length} Fahrern weg${tourenAm(schlimm.d).length ? ` (${tourenAm(schlimm.d).length} Tour(en) geplant)` : ''}.` : '';
+  };
+  f.oninput = () => { hinweis(); $('#abw-hinweis').textContent += kapazitaet(); }; f.oninput();
   if (!neu) $('#abw-weg').onclick = () => { $('#dialog').close(); PersonalAktionen.abwesenheitLoeschen(a); };
   f.onsubmit = ev => {
     ev.preventDefault();
@@ -5807,6 +5931,7 @@ function zeichneTouren() {
       <div class="zeile" style="justify-content:center;margin-top:12px"><button class="knopf voll" data-tp="neu">＋ Erste Tour</button>
       ${letzterTag ? `<button class="knopf" data-tp-kopie="${letzterTag}">⧉ Vom ${esc(datumText(letzterTag))} übernehmen (mit Team)</button>` : ''}</div></div>`}</div>
     ${touren.length ? '<button class="knopf" data-tp="neu" style="margin:4px 0 12px">＋ Tour</button>' : ''}
+    ${tourVorschlaegeHtml(tag)}
     <div class="tp-frei karte">
       <div><h3>Freies Personal</h3>${gruppe('Fahrer', fr.frei.filter(m => m.rolle === 'FAHRER').map(m => m.name)) + gruppe('Fahrer/Beifahrer', fr.frei.filter(m => m.rolle === 'BEIDES').map(m => m.name))
         + gruppe('Beifahrer', fr.frei.filter(m => m.rolle === 'BEIFAHRER').map(m => m.name)) || '<p class="leise">Niemand frei.</p>'}
@@ -6184,6 +6309,15 @@ function rollkarteVorschau(r, zielTour, dateiname) {
 document.addEventListener('click', e => { if (e.target.closest('[data-rollkarte]')) rollkarteImport(); });
 
 /** Text einer Tour für WhatsApp/SMS. */
+/** Bitte, die Fahrerkarte auslesen zu lassen – hängt an den Tournachrichten, sobald die 28 Tage fast um (oder die Karte noch nie ausgelesen) sind. */
+function kartenBitte(m) {
+  if (!m || !m.fahrerkarteNr || !maAktiv(m)) return '';
+  const f = personalFristen(m).find(x => x.feld === 'auslesen'); if (!f || f.tage > 3) return '';
+  const l = letzteAuslesung(m);
+  return `Bitte auch deine Fahrerkarte auslesen lassen (${l ? 'zuletzt am ' + datumText(l) : 'noch nie ausgelesen'}) – gib sie kurz im Büro ab bzw. melde dich dafür.`;
+}
+const kartenBitteGruppe = ms => { const n = ms.filter(m => kartenBitte(m)).map(m => m.name.split(' ')[0]); return n.length ? `Fahrerkarte auslesen lassen: ${n.join(', ')}.` : ''; };
+const mitBitte = (text, ...zusatz) => [text, ...zusatz].filter(Boolean).join('\n\n');
 function tourNachricht(t) {
   const ag = S.auftraggeber[t.auftraggeberId], adr = ag ? rechnungsAdresse(ag.id) : null;
   const mitNr = id => { const m = maVon(id); return m ? m.name + (m.telefon ? ' – ' + m.telefon : '') : maName(id); };
@@ -6193,10 +6327,10 @@ function tourNachricht(t) {
     stoppsVon(t.id).length && 'Stopps:\n' + stoppsVon(t.id).map(s => `${s.reihenfolge}. ${STOPP_ART[s.art] ? STOPP_ART[s.art][0] + ': ' : ''}${stoppText(s)}${s.zeitfenster ? ' (' + s.zeitfenster + ')' : ''}${s.kundeTelefon ? ' ☎ ' + s.kundeTelefon : ''}${s.betragCent ? ' 💶 ' + geld(s.betragCent) : ''}${s.notiz ? ' – ' + s.notiz : ''}`).join('\n')].filter(Boolean).join('\n');
 }
 /** 💬 an der Tour: WhatsApp direkt mit dem Tourtext öffnen – dort Fahrer und Beifahrer gleichzeitig auswählen (wie in der alten Tourenplanung). */
-const tourWhatsapp = t => oeffneLink(`https://wa.me/?text=${encodeURIComponent(tourNachricht(t))}`);
+const tourWhatsapp = t => oeffneLink(`https://wa.me/?text=${encodeURIComponent(mitBitte(tourNachricht(t), kartenBitteGruppe(teamVon(t).map(maVon))))}`);
 /** Tour an das Team senden (SMS/WhatsApp/Mail). */
 function tourSenden(t) {
-  const text = tourNachricht(t), team = teamVon(t).map(maVon).filter(Boolean);
+  const text0 = tourNachricht(t), team = teamVon(t).map(maVon).filter(Boolean), text = mitBitte(text0, kartenBitteGruppe(team)), fuer = m => mitBitte(text0, kartenBitte(m));
   const mitNr = team.filter(m => m.telefon);
   dialog(`<h2>Tour senden</h2><pre class="vorschau">${esc(text)}</pre>
     ${team.length > 1 ? `<div class="zeile" style="margin:8px 0;flex-wrap:wrap;gap:8px"><button class="knopf voll" id="tp-wa-alle">💬 WhatsApp an alle ${team.length}</button>${mitNr.length > 1 ? `<button class="knopf" id="tp-sms-alle">SMS an alle</button>` : ''}</div>
@@ -6206,8 +6340,8 @@ function tourSenden(t) {
     <div class="dialog-knoepfe"><button class="knopf" id="tp-teilen">Text teilen / kopieren</button><button class="knopf voll" data-zu>Fertig</button></div>`);
   $('#tp-senden').onclick = e => {
     const wa = e.target.closest('[data-wa]'), sms = e.target.closest('[data-sms]');
-    if (wa) whatsapp(maVon(wa.dataset.wa).telefon, text);
-    if (sms) oeffne(`sms:${intNummer(maVon(sms.dataset.sms).telefon)}?body=${encodeURIComponent(text)}`);
+    if (wa) whatsapp(maVon(wa.dataset.wa).telefon, fuer(maVon(wa.dataset.wa)));
+    if (sms) oeffne(`sms:${intNummer(maVon(sms.dataset.sms).telefon)}?body=${encodeURIComponent(fuer(maVon(sms.dataset.sms)))}`);
   };
   $('#tp-teilen').onclick = () => teile('Tour', text);
   if ($('#tp-wa-alle')) $('#tp-wa-alle').onclick = () => oeffneLink(`https://wa.me/?text=${encodeURIComponent(text)}`);
@@ -6255,7 +6389,7 @@ function waReihe(eintraege, nachricht) {
 function alleSenden(tag) {
   const eintraege = tourenAm(tag).filter(t => t.kennzeichen).flatMap(t => teamVon(t).map(id => ({ m: maVon(id), t }))).filter(x => x.m);
   const smsMassen = window.desktop && window.desktop.sms && window.desktop.sms.massen, mitNr = eintraege.filter(x => x.m.telefon);
-  const nachricht = x => `Hallo ${x.m.name.split(' ')[0]},\n${tourNachricht(x.t)}`;
+  const nachricht = x => mitBitte(`Hallo ${x.m.name.split(' ')[0]},\n${tourNachricht(x.t)}`, kartenBitte(x.m));
   dialog(`<h2>Touren ${esc(datumText(tag))} an alle</h2><p class="leise">Je Person die eigene Tour. ${smsMassen ? 'Per SMS an alle auf einmal; wo die SMS nicht rausgeht, bitte per WhatsApp kontaktieren.' : 'WhatsApp öffnet sich für jede Person einzeln.'}</p>
     <div id="tp-alle">${eintraege.map((x, i) => `<div class="zeile eng" style="margin:6px 0"><span class="fuell"><b>${esc(x.m.name)}</b><br><span class="leise">${esc(x.t.kennzeichen)} · ${esc(tourText(x.t))}</span><span data-alle-sms="${i}"></span></span>
       ${x.m.telefon ? `<button class="knopf tonal" data-alle-wa="${i}" aria-label="${esc(x.m.name)} per WhatsApp">💬</button>` : '<span class="leise">keine Nr.</span>'}</div>`).join('') || '<p class="leise">Noch kein Team eingeplant.</p>'}</div>
@@ -6286,7 +6420,7 @@ function alleSenden(tag) {
   };
   $('#tp-alle').onclick = e => { const b = e.target.closest('[data-alle-wa]'); if (!b) return; const x = eintraege[Number(b.dataset.alleWa)]; whatsapp(x.m.telefon, nachricht(x)); b.textContent = '✓'; b.dataset.erledigt = '1'; };
   $('#tp-csv').onclick = () => {
-    const zeilen = eintraege.filter(x => x.m.telefon).map(x => [intNummer(x.m.telefon), x.m.name.replace(/,/g, ' '), ('Hallo {name}, ' + tourNachricht(x.t).split('\n').join(' | '))]);
+    const zeilen = eintraege.filter(x => x.m.telefon).map(x => [intNummer(x.m.telefon), x.m.name.replace(/,/g, ' '), ('Hallo {name}, ' + mitBitte(tourNachricht(x.t), kartenBitte(x.m)).split('\n').filter(Boolean).join(' | '))]);
     ladeHerunter(`Touren_${tag}.csv`, ['nummer,name,nachricht', ...zeilen.map(z => z.map((v, i) => (i === 2 ? v : v)).join(','))].join('\r\n'));
   };
 }
@@ -7420,7 +7554,7 @@ function zeichneAufgaben() {
   const liste = aufgabenListe().filter(passt), n = k => aufgabenListe().filter(a => ({ ...ANSICHT, aufgabenFilter: k }) && ({ OFFEN: !a.erledigt, UEBERFAELLIG: !a.erledigt && a.faelligAm && a.faelligAm < t })[k]).length;
   const gruppen = f === 'ERLEDIGT' || f === 'ALLE' ? [['', liste]] : Object.entries(liste.reduce((o, a) => { const k = a.zustaendigId ? maName(a.zustaendigId) : 'Ohne Zuständige'; (o[k] = o[k] || []).push(a); return o; }, {}));
   return seitenkopf('Aufgaben', '<button class="knopf voll" data-neue-aufgabe>＋ Aufgabe</button>', '<button class="knopf" data-aufgaben-csv>CSV</button>')
-    + `<form id="aufgabe-schnell" class="zeile eng" style="margin-bottom:10px"><input class="feld-eingabe fuell" style="margin:0" name="titel" placeholder="Neue Aufgabe …" title="Eintippen und Enter – z. B. „TÜV RS-AT 100 morgen @Ali“" aria-label="Neue Aufgabe" autocomplete="off"></form>
+    + vorschlaegeHtml(30) + `<form id="aufgabe-schnell" class="zeile eng" style="margin-bottom:10px"><input class="feld-eingabe fuell" style="margin:0" name="titel" placeholder="Neue Aufgabe …" title="Eintippen und Enter – z. B. „TÜV RS-AT 100 morgen @Ali“" aria-label="Neue Aufgabe" autocomplete="off"></form>
     <div class="chips">${Object.entries(AUFGABEN_FILTER).map(([k, l]) => `<button class="chip" data-aufgaben-filter="${k}" aria-pressed="${f === k}">${l}${k === 'OFFEN' || k === 'UEBERFAELLIG' ? ` (${n(k)})` : ''}</button>`).join('')}</div>
     ${f === 'MEINE' && !ichId() ? '<p class="leise">Unter ⚙ → Bedienung festlegen, wer dieses Gerät nutzt („Ich bin …“).</p>' : ''}
     <div id="aufgaben">${liste.length ? gruppen.map(([g, l]) => `${g ? `<h3 class="abschnitt">${esc(g)} (${l.length})</h3>` : ''}${l.map(aufgabeZeile).join('')}`).join('') : '<div class="leer">✅<b>Nichts zu tun</b>Aufgaben für dich und das Team – mit Zuständigen, Fälligkeit, Priorität und Bezug zu Fall, Tour, Fahrzeug, Firma oder Mitarbeiter.</div>'}</div>`;
@@ -8008,15 +8142,21 @@ function tachoImportDialog() {
   };
 }
 /** Bericht aus Fahrerkarten-Daten (Lenk-/Ruhezeiten, Verstöße) für einen Zeitraum. */
+/** Zellen „Gebucht“ und „Abgleich“: Lenken + Arbeit laut Fahrerkarte gegen die erfassten Arbeitszeiten desselben Tages. */
+function tachoAbgleich(id, t) {
+  const gebucht = zeitenVon(id, t.datum, t.datum).filter(zeitZaehlt).reduce((n, z) => n + (zeitDauer(z) || 0), 0), tacho = (t.fahrMin || 0) + (t.arbeitMin || 0), diff = tacho - gebucht;
+  const text = Math.abs(diff) < 30 ? '✓' : `<span class="marke ${diff > 0 ? 'gelb' : 'grau'}">${diff > 0 ? `Tacho ${stdText(diff)} mehr` : `gebucht ${stdText(-diff)} mehr`}</span>`;
+  return `<td class="r">${gebucht ? stdText(gebucht) : '–'}</td><td>${text}</td>`;
+}
 function tachoBerichtHtml(m, von, bis) {
   const tage = tachotageVon(m.id, von, bis), h = lenkzeitPruefung(tachotageVon(m.id, plusTage(von, -14), bis));
   if (!tage.length) return '<p class="leise">Keine Fahrerkarten-Daten im Zeitraum.</p>';
   const s = k => tage.reduce((n, t) => n + (t[k] || 0), 0), verstoesse = Object.entries(h).filter(([d]) => d >= von && d <= bis).flatMap(([, l]) => l).filter(([f]) => f === 'rot').length;
   return `<div class="kennzahlen vier" style="margin:0 0 8px">${[[stdText(s('fahrMin')), 'Lenkzeit'], [stdText(s('arbeitMin')), 'Arbeit'], [stdText(s('bereitMin')), 'Bereitschaft'], [verstoesse, 'Verstöße 561/2006', verstoesse ? 'rot' : '']]
     .map(([w, l, f]) => `<div class="kennzahl ${f || ''}"><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle"><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th class="r">Lenken</th><th class="r">Arbeit</th><th class="r">Bereit</th><th class="r">km</th><th>Fahrzeuge</th><th>Hinweise</th></tr>
+    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle"><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th class="r">Lenken</th><th class="r">Arbeit</th><th class="r">Bereit</th><th class="r">km</th><th>Fahrzeuge</th><th class="r">Gebucht</th><th>Abgleich Zeiten</th><th>Hinweise</th></tr>
     ${tage.map(t => `<tr><td>${esc(datumMitTag(t.datum))}</td><td>${esc(t.beginn)}</td><td>${esc(t.ende)}</td><td class="r">${stdText(t.fahrMin)}</td><td class="r">${stdText(t.arbeitMin)}</td><td class="r">${stdText(t.bereitMin)}</td>
-      <td class="r">${t.km || ''}</td><td>${esc(t.fahrzeuge || '')}</td><td>${(h[t.datum] || []).map(([f, x]) => `<span class="marke ${f}">${esc(x)}</span>`).join(' ')}</td></tr>`).join('')}</table></div>`;
+      <td class="r">${t.km || ''}</td><td>${esc(t.fahrzeuge || '')}</td>${tachoAbgleich(m.id, t)}<td>${(h[t.datum] || []).map(([f, x]) => `<span class="marke ${f}">${esc(x)}</span>`).join(' ')}</td></tr>`).join('')}</table></div>`;
 }
 /** Excel: Fahrerkarten-Stundenzettel je Fahrer und Monat (mit Tätigkeiten, km, Fahrzeugen und Verstößen). */
 function tachoXlsx(personen, monat) {
@@ -8528,8 +8668,10 @@ function fahrzeugKosten(z) {
     const km = tanken[tanken.length - 1].kmStand - tanken[0].kmStand, liter = tanken.slice(1).reduce((n, x) => n + x.menge, 0) / 100;
     if (km > 0) verbrauch = liter / km * 100;
   }
-  const kmWerte = e.filter(x => x.kmStand).map(x => x.kmStand);
-  return { jahr: summe(e.filter(x => String(x.datum).startsWith(jahr))), gesamt: summe(e), tankenJahr: summe(e.filter(x => x.art === 'TANKEN' && String(x.datum).startsWith(jahr))),
+  const kmWerte = e.filter(x => x.kmStand).map(x => x.kmStand), t0 = plusTage(heute(), -90), kz = s => String(s || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+  const stand90 = e.filter(x => x.kmStand && x.datum >= t0).map(x => x.kmStand);
+  const kmTouren90 = alle('touren').filter(x => x.datum >= t0 && x.datum <= heute() && kz(x.kennzeichen) === kz(z.kennzeichen) && tourGefahren(x)).reduce((n, x) => n + (tourKm(x) || 0), 0);
+  return { kmTouren90, kmStand90: stand90.length >= 2 ? Math.max(...stand90) - Math.min(...stand90) : null, jahr: summe(e.filter(x => String(x.datum).startsWith(jahr))), gesamt: summe(e), tankenJahr: summe(e.filter(x => x.art === 'TANKEN' && String(x.datum).startsWith(jahr))),
     werkstattJahr: summe(e.filter(x => ['WARTUNG', 'REPARATUR', 'REIFEN', 'PRUEFUNG'].includes(x.art) && String(x.datum).startsWith(jahr))), verbrauch,
     proKm: kmWerte.length >= 2 && Math.max(...kmWerte) > Math.min(...kmWerte) ? summe(e) / (Math.max(...kmWerte) - Math.min(...kmWerte)) : null };
 }
@@ -8663,7 +8805,7 @@ function zeichneFuhrpark(r) {
     <div class="chips" role="group" aria-label="Status"><button class="chip" data-fuhrpark-status="" aria-pressed="${!st}">Alle</button>
       <button class="chip" data-fuhrpark-status="FRIST" aria-pressed="${st === 'FRIST'}">Frist fällig</button>${Object.entries(FAHRZEUG_STATUS).map(([k, [l]]) =>
       `<button class="chip" data-fuhrpark-status="${k}" aria-pressed="${st === k}">${l}</button>`).join('')}</div>
-    <div id="fahrzeuge">${karten || `<div class="leer">🚐<b>${alle('fahrzeuge').length ? 'Keine Treffer' : 'Noch keine Fahrzeuge'}</b>${alle('fahrzeuge').length ? 'In dieser Ansicht gibt es keine Fahrzeuge.' : 'Lege deine Fahrzeuge an – mit Fahrzeugschein, TÜV-, SP- und UVV-Fristen, Werkstatt, Tanken und Kosten.'}</div>`}</div>`;
+    <div id="fahrzeuge">${karten || `<div class="leer">🚐<b>${alle('fahrzeuge').length ? 'Keine Treffer' : 'Noch keine Fahrzeuge'}</b>${alle('fahrzeuge').length ? 'In dieser Ansicht gibt es keine Fahrzeuge.' : 'Lege deine Fahrzeuge an – mit Fahrzeugschein, TÜV-, SP- und UVV-Fristen, Werkstatt, Tanken und Kosten.'}${alle('fahrzeuge').length ? '' : '<br><br><button class="knopf voll" data-neu-menue>Fahrzeug anlegen</button>'}</div>`}</div>`;
 }
 
 /** Detailansicht eines Fahrzeugs: Daten, Fristen, Akte, Kosten, Touren. */
@@ -8692,7 +8834,7 @@ function zeichneFahrzeug(id) {
     <div class="karte block"><h3>Kosten</h3>
       <div class="kennzahlen" style="margin:0"><div class="kennzahl"><b>${geld(k.jahr)}</b><span>dieses Jahr</span></div><div class="kennzahl"><b>${geld(k.tankenJahr)}</b><span>Tanken (Jahr)</span></div>
         <div class="kennzahl"><b>${geld(k.werkstattJahr)}</b><span>Werkstatt (Jahr)</span></div></div>
-      ${dl([['Kosten gesamt', geld(k.gesamt)], ['Kosten pro km', k.proKm != null ? geld(Math.round(k.proKm)) : ''], ['Ø Verbrauch', k.verbrauch != null ? k.verbrauch.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' l / 100 km' : ''],
+      ${dl([['Kosten gesamt', geld(k.gesamt)], ['Kosten pro km', k.proKm != null ? geld(Math.round(k.proKm)) : ''], ['Kilometer (90 Tage)', k.kmStand90 != null && (k.kmTouren90 || k.kmStand90) ? `${k.kmTouren90} laut Touren · ${k.kmStand90} laut km-Stand${k.kmStand90 > k.kmTouren90 * 1.3 + 200 ? ' – Fahrten ohne Tour?' : ''}` : ''], ['Ø Verbrauch', k.verbrauch != null ? k.verbrauch.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' l / 100 km' : ''],
         ['Leasing-/Kreditrate', z.leasingRateCent != null ? geld(z.leasingRateCent) + ' im Monat' : ''],
         ['Kosten pro Einsatz', z.einsatzKostenCent != null ? geld(z.einsatzKostenCent) : ''], ['Versicherungsbeitrag', z.versicherungCent != null ? geld(z.versicherungCent) + ' im Jahr' : ''], ['Kfz-Steuer', z.kfzSteuerCent != null ? geld(z.kfzSteuerCent) + ' im Jahr' : ''], ['Kfz-Steuernummer', z.kfzSteuerNr]])}</div>
     <div class="karte block"><h3>Fahrzeugschein</h3>
