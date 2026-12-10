@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796915824; window.WEB_VERSION = '4.24.7';
+window.WEB_STAND = 1796916513; window.WEB_VERSION = '4.24.8';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -6716,6 +6716,29 @@ const StoppAktionen = {
 const stoppText = s => [s.kundeName, s.adresse].filter(Boolean).join(' – ') || 'Stopp';
 /** Summe der Beträge aller Stopps einer Tour. */
 const stoppSumme = tourId => stoppsVon(tourId).reduce((n, s) => n + (s.betragCent || 0), 0);
+/** Kassierbetrag eines Stopps: Nachnahme im Auftrag des Auftraggebers – fremdes Geld, kein Umsatz von uns. */
+const nachnahmeText = (t, cent) => `Nachnahme${t && tourAuftraggeberName(t) ? ' für ' + tourAuftraggeberName(t) : ''}${cent != null ? ': ' + geld(cent) : ''}`;
+/** Quittung: Auftraggeber hat die kassierte Nachnahme erhalten (Unterschrift als Anlage der Tour). */
+const nachnahmeQuittung = t => anlagenVon(t.id).find(a => /^Nachnahme abgegeben/.test(a.anzeigename || ''));
+function nachnahmeUebergabeDialog(t) {
+  const summe = stoppSumme(t.id);
+  dialog(`<form method="dialog" id="nn-form"><h2>💶 ${esc(T('Nachnahme abgeben'))}</h2><p class="leise">${esc(nachnahmeText(t, summe))} · ${esc(tourText(t))}</p>
+    <label class="feld">${esc(T('Name (Auftraggeber)'))}<input name="unterzeichner" required autocomplete="off"></label>
+    <p class="leise" style="margin:6px 0 2px">${esc(T('Unterschrift: Betrag erhalten'))}</p><canvas id="nn-sig" width="600" height="220" class="unterschrift-feld" dir="ltr"></canvas>
+    <button type="button" class="knopf text" id="nn-sig-weg">${esc(T('Unterschrift löschen'))}</button>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">✓ ${esc(T('Abgegeben'))}</button></div></form>`);
+  const sig = unterschriftFeld($('#nn-sig'));
+  $('#nn-sig-weg').onclick = () => sig.loeschen();
+  $('#nn-form').onsubmit = async ev => {
+    ev.preventDefault();
+    if (sig.leer()) { toast(T('Bitte unterschreiben lassen.')); return; }
+    const knopf = ev.submitter; if (knopf) { if (knopf.disabled) return; knopf.disabled = true; } // Doppeltippen würde die Quittung doppelt speichern
+    const name = ev.target.elements.unterzeichner.value.trim();
+    try { await legeAnlage(t.id, new File([await sig.blob()], `${name} ${heute()} ${geldOhneSymbol(summe)} EUR.png`, { type: 'image/png' }), 'Nachnahme abgegeben – '); }
+    catch (fehler) { if (knopf) knopf.disabled = false; toast(T('Nicht gespeichert') + ': ' + (fehler && fehler.message || fehler)); return; }
+    $('#dialog').close(); nachAenderung(); toast(T('Nachnahme-Übergabe gespeichert') + ' ✓');
+  };
+}
 /** Route über alle offenen Stopps in Google Maps (Reihenfolge wie in der Liste). */
 function stoppRoute(tourId) {
   const a = stoppsVon(tourId).filter(s => s.status !== 'ERLEDIGT' && s.adresse).map(s => s.adresse);
@@ -6730,10 +6753,10 @@ function stoppListeDialog(t) {
   if (!stoppsVon(tn.id).length && (tn.kundeName || tn.kundeAdresse))
     StoppAktionen.speichern({ tourId: tn.id, reihenfolge: 1, kundeName: tn.kundeName || '', kundeTelefon: tn.kundeTelefon || '', kundeEmail: tn.kundeEmail || '', adresse: tn.kundeAdresse || '', zeitfenster: tn.zeitfenster || '' });
   const l = stoppsVon(tn.id), offen = l.filter(s => s.status !== 'ERLEDIGT').length;
-  dialog(`<div><h2>📍 Stoppliste</h2><p class="leise">${esc(datumText(tn.datum))} · ${esc(tourText(tn))}${l.length ? ` · ${l.length} Stopps, ${offen} offen` : ''}${stoppSumme(tn.id) ? ' · Summe ' + geld(stoppSumme(tn.id)) : ''}</p>
+  dialog(`<div><h2>📍 Stoppliste</h2><p class="leise">${esc(datumText(tn.datum))} · ${esc(tourText(tn))}${l.length ? ` · ${l.length} Stopps, ${offen} offen` : ''}${stoppSumme(tn.id) ? ' · ' + esc(nachnahmeText(tn, stoppSumme(tn.id))) + (nachnahmeQuittung(tn) ? ' ✓ abgegeben' : ' (an Auftraggeber weiterleiten)') : ''}</p>
     <div id="stopp-liste">${l.map((s, i) => `<div class="stopp ${s.status === 'ERLEDIGT' ? 'fertig' : ''}" data-stopp="${s.id}">
       <b class="stopp-nr">${i + 1}</b><span class="fuell"><b>${STOPP_ART[s.art] ? STOPP_ART[s.art][1] + ' ' : ''}${esc(s.kundeName || '(ohne Name)')}</b>${s.zeitfenster ? ` <span class="leise">· ${esc(s.zeitfenster)}</span>` : ''}<br>
-        <span class="leise">${esc(s.adresse || 'keine Adresse')}${s.auftragNr ? ' · Auftrag ' + esc(s.auftragNr) : ''}${s.betragCent != null ? ' · ' + geld(s.betragCent) : ''}</span>${s.status === 'ERLEDIGT' ? `<br><span class="marke gruen">✓ ${esc(uhrText(s.erledigtAm))}${s.empfaenger ? ' · ' + esc(s.empfaenger) : ''}</span>` : ''}${s.bewertung ? ` <span style="color:#b8860b">${sterne(s.bewertung)}</span>` : ''}</span>
+        <span class="leise">${esc(s.adresse || 'keine Adresse')}${s.auftragNr ? ' · Auftrag ' + esc(s.auftragNr) : ''}${s.betragCent != null ? ' · ' + esc(nachnahmeText(tn, s.betragCent)) : ''}</span>${s.status === 'ERLEDIGT' ? `<br><span class="marke gruen">✓ ${esc(uhrText(s.erledigtAm))}${s.empfaenger ? ' · ' + esc(s.empfaenger) : ''}</span>` : ''}${s.bewertung ? ` <span style="color:#b8860b">${sterne(s.bewertung)}</span>` : ''}</span>
       <span class="stopp-knoepfe"><button type="button" class="symbol" data-stopp-akt="hoch" aria-label="Stopp ${i + 1} nach oben" ${i ? '' : 'disabled'}>▲</button><button type="button" class="symbol" data-stopp-akt="runter" aria-label="Stopp ${i + 1} nach unten" ${i < l.length - 1 ? '' : 'disabled'}>▼</button>
         <button type="button" class="symbol" data-stopp-akt="bearbeiten" aria-label="Stopp ${i + 1} bearbeiten">✎</button></span></div>`).join('') || '<p class="leise">Noch keine Stopps. Für Touren mit mehreren Kunden oder Adressen – sonst reicht „Endkunde“ an der Tour.</p>'}</div>
     <div class="zeile" style="flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="knopf voll" id="stopp-neu">＋ Stopp</button><button type="button" class="knopf" id="stopp-pdf">📄 Aus PDF (Rollkarte)</button>
@@ -6770,7 +6793,7 @@ function stoppDialog(t, s) {
     <div class="zeile"><label class="feld fuell">Telefon<input name="kundeTelefon" type="tel" value="${esc(e.kundeTelefon || '')}"></label><label class="feld fuell">E-Mail<input name="kundeEmail" type="email" value="${esc(e.kundeEmail || '')}"></label></div>
     <div class="zeile"><label class="feld fuell">Zeitfenster<input name="zeitfenster" value="${esc(e.zeitfenster || '')}" placeholder="z. B. 10–12 Uhr"></label>
       <label class="feld fuell">Status<select name="status">${[['OFFEN', 'offen'], ['ERLEDIGT', 'erledigt'], ['PROBLEM', 'Problem']].map(([k, l]) => `<option value="${k}" ${(e.status || 'OFFEN') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <div class="zeile"><label class="feld fuell">Auftragsnummer<input name="auftragNr" value="${esc(e.auftragNr || '')}"></label><label class="feld fuell">Betrag (€, z. B. bar zu kassieren)<input name="betrag" inputmode="decimal" value="${e.betragCent != null ? esc(geldOhneSymbol(e.betragCent)) : ''}"></label></div>
+    <div class="zeile"><label class="feld fuell">Auftragsnummer<input name="auftragNr" value="${esc(e.auftragNr || '')}"></label><label class="feld fuell">${esc(nachnahmeText(t))} (€, beim Kunden kassieren)<input name="betrag" inputmode="decimal" value="${e.betragCent != null ? esc(geldOhneSymbol(e.betragCent)) : ''}"></label></div>
     <label class="feld">Hinweis (Ware, Etage, Ansprechpartner …)<textarea name="notiz">${esc(e.notiz || '')}</textarea></label>
     ${neu ? '' : `<div class="zeile" style="flex-wrap:wrap;gap:8px"><button type="button" class="knopf tonal" data-savis="sms">SMS</button><button type="button" class="knopf tonal" data-savis="wa">💬 WhatsApp</button><button type="button" class="knopf tonal" data-savis="mail">✉ E-Mail</button>${mitCloud() ? '<button type="button" class="knopf" data-savis="link">🔗 Statuslink</button>' : ''}</div>
       <p class="leise">${e.status === 'ERLEDIGT' ? 'Sendet die Bitte um eine Bewertung.' : 'Sendet das Lieferavis für diesen Stopp mit eigenem Statuslink.'}</p>`}
@@ -6814,7 +6837,7 @@ function fahrerStoppsHtml(x) {
   const l = stoppsVon(x.id); if (!l.length) return '';
   const naechster = l.find(s => s.status !== 'ERLEDIGT');
   return `<div class="fahrer-stopps">${l.map(s => `<div class="stopp ${s.status === 'ERLEDIGT' ? 'fertig' : ''} ${s === naechster ? 'naechster' : ''}" data-fstopp="${s.id}">
-    <b class="stopp-nr">${s.reihenfolge}</b><span class="fuell"><b>${STOPP_ART[s.art] ? STOPP_ART[s.art][1] + ' ' : ''}${esc(s.kundeName || '')}</b>${s.zeitfenster ? ` · ${esc(s.zeitfenster)}` : ''}<br><span class="leise">${esc(s.adresse || '')}</span>${s.notiz ? `<br><span class="leise">ℹ ${esc(s.notiz)}</span>` : ''}${s.auftragNr ? `<br><span class="leise">${esc(T('Auftrag'))} ${esc(s.auftragNr)}</span>` : ''}${s.betragCent ? ` <span class="marke gelb">💶 ${geld(s.betragCent)}</span>` : ''}
+    <b class="stopp-nr">${s.reihenfolge}</b><span class="fuell"><b>${STOPP_ART[s.art] ? STOPP_ART[s.art][1] + ' ' : ''}${esc(s.kundeName || '')}</b>${s.zeitfenster ? ` · ${esc(s.zeitfenster)}` : ''}<br><span class="leise">${esc(s.adresse || '')}</span>${s.notiz ? `<br><span class="leise">ℹ ${esc(s.notiz)}</span>` : ''}${s.auftragNr ? `<br><span class="leise">${esc(T('Auftrag'))} ${esc(s.auftragNr)}</span>` : ''}${s.betragCent ? ` <span class="marke gelb">💶 ${esc(nachnahmeText(x, s.betragCent))}</span>` : ''}
       ${s.status === 'ERLEDIGT' ? `<br><span class="marke gruen">✓ ${esc(uhrText(s.erledigtAm))}${s.empfaenger ? ' · ' + esc(s.empfaenger) : ''}</span>` : ''}</span>
     ${s.status !== 'ERLEDIGT' && x.datum === heute() ? `<span class="stopp-knoepfe">${s.adresse ? `<button class="symbol" data-fs="navi" aria-label="${esc(T('Navigation'))}">🧭</button>` : ''}${s.kundeTelefon ? `<a class="symbol" href="tel:${esc(intNummer(s.kundeTelefon))}" aria-label="Anrufen">☎</a>` : ''}<button class="knopf tonal" data-fs="fertig">✓</button></span>` : ''}</div>`).join('')}</div>`;
 }
@@ -6913,10 +6936,10 @@ function rollkarteImport(zielTour = null) {
 function rollkarteVorschau(r, zielTour, dateiname) {
   const ziel = zielTour && S.touren[zielTour.id], vorhanden = new Set(ziel ? stoppsVon(ziel.id).map(s => s.auftragNr).filter(Boolean) : []);
   const pruefen = s => [!/\b\d{5}\b/.test(s.adresse) && 'PLZ prüfen', !s.kundeTelefon && 'kein Telefon', vorhanden.has(s.auftragNr) && 'schon in der Tour'].filter(Boolean);
-  dialog(`<form method="dialog" id="rk-form" class="breit-dialog"><h2>📄 Stoppliste aus PDF</h2><p class="leise">${esc(dateiname)} · ${r.stopps.length} Stopps erkannt${r.summeCent != null ? ' · Summe ' + geld(r.summeCent) : ''}. Bitte prüfen und bei Bedarf korrigieren.</p>
+  dialog(`<form method="dialog" id="rk-form" class="breit-dialog"><h2>📄 Stoppliste aus PDF</h2><p class="leise">${esc(dateiname)} · ${r.stopps.length} Stopps erkannt${r.summeCent != null ? ' · ' + esc(nachnahmeText(ziel, r.summeCent)) : ''}. Bitte prüfen und bei Bedarf korrigieren.</p>
     ${ziel ? `<p>Ziel: <b>${esc(datumText(ziel.datum))} · ${esc(tourText(ziel) || ziel.kennzeichen || 'Tour')}</b></p>` : `<label class="feld">Tour<input name="titel" value="${esc(r.titel || 'Rollkarte')}"></label>
       <div class="zeile"><label class="feld fuell">Datum<input type="date" name="datum" value="${esc(r.datum || heute())}" required></label><label class="feld" style="width:110px">Abfahrt<input name="abfahrt" value="${esc(r.abfahrt || '')}" placeholder="07:00"></label></div>`}
-    <div class="matrix-rahmen" tabindex="0"><table class="rk-tabelle"><thead><tr><th></th><th>#</th><th>Name</th><th>Adresse</th><th>Telefon</th><th>Zeitfenster</th><th>Auftrag</th><th>Betrag</th></tr></thead><tbody>
+    <div class="matrix-rahmen" tabindex="0"><table class="rk-tabelle"><thead><tr><th></th><th>#</th><th>Name</th><th>Adresse</th><th>Telefon</th><th>Zeitfenster</th><th>Auftrag</th><th>Nachnahme</th></tr></thead><tbody>
       ${r.stopps.map((s, n) => { const h = pruefen(s); return `<tr data-rk="${n}" class="${h.length ? 'pruefen' : ''}"><td><input type="checkbox" name="an" ${vorhanden.has(s.auftragNr) ? '' : 'checked'} aria-label="Stopp ${n + 1} übernehmen"></td><td>${n + 1}</td>
         <td><input name="kundeName" value="${esc(s.kundeName)}"></td><td><input name="adresse" value="${esc(s.adresse)}" style="min-width:220px">${h.length ? `<br><span class="fehlertext" role="alert">${esc(h.join(' · '))}</span>` : ''}</td>
         <td><input name="kundeTelefon" value="${esc(s.kundeTelefon)}"></td><td><input name="zeitfenster" value="${esc(s.zeitfenster)}" style="width:110px">${s.eta ? `<br><span class="leise">→ ca. ${esc(s.eta)}</span>` : ''}</td>
@@ -6961,7 +6984,7 @@ function tourNachricht(t) {
   return [`Tour am ${datumMitTag(t.datum)}${t.tourNr ? ' – ' + t.tourNr : ''}`, tourAuftraggeberName(t) && 'Auftraggeber: ' + tourAuftraggeberName(t),
     adr && 'Adresse: ' + adresseText(adr), t.name && 'Tour: ' + t.name, t.kennzeichen && 'Fahrzeug: ' + t.kennzeichen, t.uhrzeit && 'Ladezeit: ' + t.uhrzeit,
     t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz,
-    stoppsVon(t.id).length && 'Stopps:\n' + stoppsVon(t.id).map(s => `${s.reihenfolge}. ${STOPP_ART[s.art] ? STOPP_ART[s.art][0] + ': ' : ''}${stoppText(s)}${s.zeitfenster ? ' (' + s.zeitfenster + ')' : ''}${s.kundeTelefon ? ' ☎ ' + s.kundeTelefon : ''}${s.betragCent ? ' 💶 ' + geld(s.betragCent) : ''}${s.notiz ? ' – ' + s.notiz : ''}`).join('\n')].filter(Boolean).join('\n');
+    stoppsVon(t.id).length && 'Stopps:\n' + stoppsVon(t.id).map(s => `${s.reihenfolge}. ${STOPP_ART[s.art] ? STOPP_ART[s.art][0] + ': ' : ''}${stoppText(s)}${s.zeitfenster ? ' (' + s.zeitfenster + ')' : ''}${s.kundeTelefon ? ' ☎ ' + s.kundeTelefon : ''}${s.betragCent ? ' 💶 ' + nachnahmeText(t, s.betragCent) : ''}${s.notiz ? ' – ' + s.notiz : ''}`).join('\n')].filter(Boolean).join('\n');
 }
 /** 💬 an der Tour: WhatsApp direkt mit dem Tourtext öffnen – dort Fahrer und Beifahrer gleichzeitig auswählen (wie in der alten Tourenplanung). */
 const tourWhatsapp = t => oeffneLink(`https://wa.me/?text=${encodeURIComponent(mitBitte(tourNachricht(t), kartenBitteGruppe(teamVon(t).map(maVon))))}`);
@@ -7212,6 +7235,7 @@ function tourMehr(t) {
       <button class="vorlage" data-tm="begleitschein"><b>📄 Begleitschein / Liefernachweis drucken</b></button>
       ${tourAdresse(t) ? `<button class="vorlage" data-tm="navi"><b>🧭 Navigation</b><br><span class="leise">${esc(tourAdresse(t))}</span></button>` : ''}
       <button class="vorlage" data-tm="abliefern"><b>✍ Abliefern mit Unterschrift</b></button>
+      ${stoppSumme(t.id) ? `<button class="vorlage" data-tm="nachnahme"><b>💶 Nachnahme an Auftraggeber abgegeben</b><br><span class="leise">${nachnahmeQuittung(t) ? '✓ ' + esc(nachnahmeQuittung(t).anzeigename) : esc(nachnahmeText(t, stoppSumme(t.id))) + ' – optional Unterschrift einholen'}</span></button>` : ''}
       ${anlagenVon(t.id).map(a => `<button class="vorlage" data-tm-anlage="${a.id}"><b>📎 ${esc(a.anzeigename)}</b></button>`).join('')}
       <button class="vorlage" data-tm="aufgabe"><b>✅ Aufgabe zu dieser Tour</b></button>
       <button class="vorlage" data-tm="storno"><b>${t.status === 'STORNIERT' ? '↺ Stornierung aufheben' : '✕ Tour stornieren'}</b><br><span class="leise">Stornierte Touren zählen nicht in Abrechnung und Statistik</span></button>
@@ -7231,7 +7255,7 @@ function tourMehr(t) {
     if (notiz !== (t.notiz || '')) TourAktionen.speichern({ ...t, notiz });
     if (fall) { gehe('#/fall/' + fall.dataset.tmFall); return; }
     const tn = S.touren[t.id] || t;
-    ({ ok: () => {}, schaden: () => schadenAusTour(t), details: () => tourDetailsDialog(tn), begleitschein: () => begleitscheinDrucken([tn]), senden: () => tourSenden(tn), kunde: () => tourKundeDialog(tn), stopps: () => stoppListeDialog(tn), navi: () => navigation(tourAdresse(t)), abliefern: () => abliefernDialog(tn),
+    ({ ok: () => {}, schaden: () => schadenAusTour(t), details: () => tourDetailsDialog(tn), begleitschein: () => begleitscheinDrucken([tn]), senden: () => tourSenden(tn), kunde: () => tourKundeDialog(tn), stopps: () => stoppListeDialog(tn), nachnahme: () => nachnahmeUebergabeDialog(tn), navi: () => navigation(tourAdresse(t)), abliefern: () => abliefernDialog(tn),
       aufgabe: () => aufgabeDialog(null, { bezugArt: 'tour', bezugId: t.id, titel: '', faelligAm: t.datum }), storno: () => tourStatusSetzen(tn, tn.status === 'STORNIERT' ? 'GEPLANT' : 'STORNIERT'), firma: () => gehe('#/firma/' + t.auftraggeberId), fahrzeug: () => gehe('#/fahrzeug/' + fahrzeugZumKz(t.kennzeichen).id),
       lager: () => { bereichWechseln('lager'); lagerDialog(null, { firmaId: t.auftraggeberId || '', kunde: t.kundeName || tourAuftraggeberName(t), tourId: t.id }); },
       kopie: () => TourAktionen.neu(t.datum, { kennzeichen: '', tourNr: t.tourNr, auftraggeberId: t.auftraggeberId, auftraggeber: t.auftraggeber, name: t.name, uhrzeit: t.uhrzeit, einsatzart: t.einsatzart }),
@@ -9283,6 +9307,7 @@ function zeichneFahrer() {
         ${!fertig && x.kennzeichen ? (kontrolleHeute(x) ? `<span class="marke gruen">✓ ${esc(T('Abfahrtskontrolle erledigt'))}</span>` : `<button class="knopf tonal" data-fahrer="kontrolle">🔍 ${esc(T('Abfahrtskontrolle'))}</button>`) : ''}
         ${!fertig && x.status !== 'UNTERWEGS' ? `<button class="knopf voll" data-fahrer="los">▶ ${esc(T('Losfahren'))}</button>` : ''}
         ${!fertig ? `<button class="knopf voll" data-fahrer="abliefern">✓ ${esc(T('Abliefern'))}</button>` : ''}
+        ${stoppSumme(x.id) && !nachnahmeQuittung(x) ? `<button class="knopf tonal" data-fahrer="nachnahme">💶 ${esc(T('Nachnahme abgeben'))}</button>` : ''}
         ${adr ? `<button class="knopf tonal" data-fahrer="navi">🧭 ${esc(T('Navigation'))}</button>` : ''}
         <button class="knopf tonal" data-fahrer="foto">📷 ${esc(T('Foto'))}</button><button class="knopf tonal" data-fahrer="schaden">⚠ ${esc(T('Schaden'))}</button>
         <button class="knopf" data-fahrer="problem">❗ ${esc(T('Problem melden'))}</button></div>` : ''}</div>`;
@@ -9362,7 +9387,7 @@ $('#liste').addEventListener('click', async e => {
   if (!f) return;
   const t = S.touren[f.closest('[data-fahrer-tour]').dataset.fahrerTour]; if (!t) return;
   ({ los: () => { const km = prompt(T('km-Stand bei Abfahrt (optional):'), t.kmStart ?? (fahrzeugZumKz(t.kennzeichen) || {}).kmStand ?? ''); if (km === null) return; /* Abbrechen startet die Tour nicht */ tourStatusSetzen(t, 'UNTERWEGS', km ? { kmStart: kmLesen(km) } : {}); },
-    abliefern: () => abliefernDialog(t), navi: () => navigation(tourAdresse(t)), schaden: () => schadenAusTour(t), kontrolle: () => abfahrtsKontrolle(t),
+    abliefern: () => abliefernDialog(t), nachnahme: () => nachnahmeUebergabeDialog(t), navi: () => navigation(tourAdresse(t)), schaden: () => schadenAusTour(t), kontrolle: () => abfahrtsKontrolle(t),
     foto: () => { const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', multiple: true }); i.setAttribute('capture', 'environment');
       i.onchange = async () => { for (const d of i.files) await legeAnlage(t.id, d, 'Foto – '); nachAenderung(); toast(T('Foto gespeichert')); }; i.click(); },
     problem: () => { const text = prompt(T('Was ist los?')); if (!text) return; tourStatusSetzen(t, 'PROBLEM', { notiz: [t.notiz, `Problem (${jetztZeit()}): ${text}`].filter(Boolean).join('\n') });
