@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796747053; window.WEB_VERSION = '4.24.4';
+window.WEB_STAND = 1796911427; window.WEB_VERSION = '4.24.5';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1082,8 +1082,15 @@ const datumText = iso => (iso ? iso.split('-').reverse().join('.') : '');
 const datumMitTag = iso => ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'][alsTag(iso).getDay()] + ', ' + datumText(iso);
 /** Zeitpunkt (ISO) als „TT.MM.JJJJ, HH:MM“. */
 const zeitText = iso => { const d = new Date(iso); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-/** Jetzt als ISO-Zeitstempel (UTC). */
-const jetztIso = () => new Date().toISOString();
+/** Jetzt als ISO-Zeitstempel (UTC) – nach der Uhr der Cloud: geht das Gerät falsch, verlöre es sonst jeden knappen Abgleich („spätere Änderung gewinnt“). */
+const UHR = { versatz: (() => { try { return Number(localStorage.getItem('crm-uhr-versatz')) || 0; } catch { return 0; } })() };
+const jetztIso = () => new Date(Date.now() + UHR.versatz).toISOString();
+/** Versatz zur Cloud-Uhr aus einer Antwort (Mitte der Laufzeit); unter 10 s ist es Messrauschen der Verbindung. */
+function uhrStellen(cloudZeit, start, ende) {
+  if (!Number.isFinite(cloudZeit)) return;
+  const v = cloudZeit - (start + ende) / 2; UHR.versatz = Math.abs(v) > 10000 ? Math.round(v) : 0;
+  try { localStorage.setItem('crm-uhr-versatz', String(UHR.versatz)); } catch {}
+}
 
 // ---------- Fachlogik (entspricht der Android-App) ----------
 function faelligkeit(f) {
@@ -1349,6 +1356,8 @@ function loskoppeln(ziel = location.hash) {
   if (!ALLEIN && location.hash === ziel) gehe('#/');
   return true;
 }
+// Rechnungen (10 Jahre aufbewahren) und Lagerposten bleiben, wenn ihre Firma gelöscht wird – wie in der Cloud
+const BLEIBT_OHNE_FIRMA = ['belege', 'lager'];
 const CRM_TABELLEN = ['adressen', 'ansprechpartner', 'preise', 'aktivitaeten', 'aufgaben', 'dokumente', 'chancen', 'belege', 'fahrzeuge', 'fahrzeugeintraege',
   'mitarbeiter', 'personaleintraege', 'abwesenheiten', 'einsatzarten', 'touren', 'zeiten', 'aufgabenIntern', 'tachotage', 'stopps', 'eingangsrechnungen', 'lager'];
 /** Leerer Datenstand (alle Tabellen leer, Grundeinstellungen). */
@@ -1444,6 +1453,8 @@ function entferne(tabelle, d, extra = {}) {
   UNDO.stapel.push({ tabelle, kopie, datei });
   UNDO.nutzer = UNDO.nutzer || /^(click|keydown|submit|pointerup)$/.test(window.event?.type || ''); // nur nach Bedienung, nicht bei Abgleich und Aufräumen
   if (!UNDO.zeit) { UNDO.zeit = setTimeout(undoHinweis, 0); UNDO.start = Date.now(); } // alles, was ein Klick löscht, ist ein Schritt
+  // Löschvermerk erst hochladen, wenn „Rückgängig“ (8 s) vorbei ist – in der Cloud bleibt Gelöschtes gelöscht
+  UNDO.halteBis = Date.now() + UNDO_HALTEN; clearTimeout(UNDO.nachHalten); UNDO.nachHalten = setTimeout(() => planeAbgleich(0), UNDO_HALTEN + 100);
 }
 /** Beim Anlegen: gibt es das schon? Erste Antwort warnt, ein zweites „Speichern“ legt es trotzdem an. */
 function dubletteFrage(zeige, feld, name) {
@@ -1528,7 +1539,7 @@ function anrufNotizDialog(z) {
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="tel:"]'); if (a) anrufMerken(a.getAttribute('href').slice(4)); }, true);
 addEventListener('focus', anrufZurueck); document.addEventListener('visibilitychange', () => { if (!document.hidden) anrufZurueck(); });
 /** Rückgängig nach Löschen: ein Hinweis mit Knopf, 8 Sekunden lang. */
-const UNDO = { stapel: [], zeit: 0, nutzer: false };
+const UNDO = { stapel: [], zeit: 0, nutzer: false, halteBis: 0 }, UNDO_HALTEN = 9000;
 function undoHinweis() {
   const stapel = UNDO.stapel, nutzer = UNDO.nutzer; UNDO.stapel = []; UNDO.zeit = 0; UNDO.nutzer = false;
   if (!nutzer || !stapel.length) return;
@@ -1550,6 +1561,11 @@ const vermerke = (fallId, typ, text) => merke('verlauf', { id: uuid(), fallId, z
 /** Text der Wiedervorlage (Datum, worauf gewartet wird, nächster Schritt). */
 const wvText = (datum, wartetAuf, schritt) => (!datum ? 'Keine Wiedervorlage geplant'
   : `Wiedervorlage am ${datumText(datum)}` + (wartetAuf ? ` · wartet auf ${PARTNER[wartetAuf]}` : '') + (schritt && schritt.trim() ? ` · ${schritt.trim()}` : ''));
+/** Formular speichern: nur die im Formular geänderten Felder auf den aktuellen Stand legen – ein anderes Gerät kann inzwischen andere Felder geändert haben. */
+function nurGeaendertes(tabelle, eintrag, w) {
+  const n = v => (v == null ? '' : String(v)), aktuell = S[tabelle][eintrag.id] || eintrag;
+  return { ...aktuell, ...Object.fromEntries(Object.entries(w).filter(([k, v]) => n(v) !== n(eintrag[k]))) };
+}
 /** Speichert einen geänderten Fall lokal (Zeitstempel, Wiedervorlage aufräumen) – der Abgleich überträgt ihn später. */
 function fallMerken(f) {
   if (!status(f).offen) Object.assign(f, { wiedervorlageAm: null, wartetAuf: null, wiedervorlageNotiz: '' }); // abgeschlossen: keine Wiedervorlage mehr
@@ -1696,7 +1712,7 @@ const Aktionen = {
   },
   /** Löscht die Firma mit allem, was an ihr hängt (die Cloud löscht mit). Fälle bleiben erhalten. */
   firmaLoeschen(e) {
-    for (const t of CRM_TABELLEN) for (const x of Object.values(S[t])) if (x.firmaId === e.id) delete S[t][x.id];
+    for (const t of CRM_TABELLEN) if (!BLEIBT_OHNE_FIRMA.includes(t)) for (const x of Object.values(S[t])) if (x.firmaId === e.id) delete S[t][x.id];
     for (const fall of faelle().filter(x => x.auftraggeberUuid === e.id)) S.faelle[fall.id] = { ...fall, auftraggeberUuid: '' };
     entferne('auftraggeber', e, { geaendertAm: jetztIso() }); nachAenderung();
   },
@@ -1777,8 +1793,10 @@ const alsBase64 = blob => new Promise((ok, fehler) => { const l = new FileReader
 // Wie bei Tagesdispo: POST als Text (keine CORS-Vorabfrage), Antwort {ok} oder {error}.
 async function api(fn, ...args) {
   // Die kurze Standabfrage bricht nach 20 s ab; sonst bliebe SYNC.laeuft bei einer hängenden Verbindung dauerhaft gesetzt
+  const start = Date.now();
   const r = await fetch(apiUrl(), { method: 'POST', body: JSON.stringify({ fn, args }), signal: fn === 'stand' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
   const j = await r.json();
+  uhrStellen(j.zeit, start, Date.now());
   if (j.error) throw new Error(j.error);
   return j.ok;
 }
@@ -1816,7 +1834,8 @@ async function abgleich() {
     }
     // Geräte, die noch die PIN selbst mitschicken, tauschen sie einmal gegen ein Sitzungs-Token.
     if (PIN && !String(PIN).startsWith('T:')) { const a = await api('anmelden', PIN); if (a.token) { PIN = a.token; try { localStorage.setItem(PIN_SPEICHER, PIN); } catch {} } }
-    const gesendet = Object.fromEntries(TABELLEN.map(t => [t, offene(t)]));
+    const halten = Date.now() < UNDO.halteBis; // frische Löschungen noch nicht senden (Rückgängig läuft)
+    const gesendet = Object.fromEntries(TABELLEN.map(t => [t, offene(t).filter(d => !(halten && d.geloescht))]));
     const marken = new Map(Object.values(gesendet).flat().map(d => [d.id, d._n]));
     const r = await api('sync', PIN, { seit: S.seit, kennung: S.kennung, ...Object.fromEntries(TABELLEN.map(t => [t, gesendet[t].map(ohneLokales)])) });
 
@@ -1833,7 +1852,7 @@ async function abgleich() {
         if (lokal && lokal._dirty) continue; // inzwischen lokal geändert – geht beim nächsten Abgleich hoch
         if (fern.geloescht) {
           if (lokal) { neuesVomServer = true; delete S[tabelle][fern.id]; if (tabelle === 'anlagen') Dateien.loesche(fern.id); }
-          if (tabelle === 'auftraggeber') for (const t of CRM_TABELLEN) for (const x of Object.values(S[t])) if (x.firmaId === fern.id && !x._dirty) delete S[t][x.id];
+          if (tabelle === 'auftraggeber') for (const t of CRM_TABELLEN) if (!BLEIBT_OHNE_FIRMA.includes(t)) for (const x of Object.values(S[t])) if (x.firmaId === fern.id && !x._dirty) delete S[t][x.id];
           continue;
         }
         if (!lokal || !gleicherStand(ohneLokales(lokal), fern)) neuesVomServer = true;
@@ -4069,8 +4088,8 @@ function crmDialog(tabelle, eintrag, firmaId, danach) {
     if ('faelligAm' in w) w.faelligAm = w.faelligAm || null;
     if (tabelle === 'aktivitaeten') w.datum = w.datum || heute();
     $('#dialog').close();
-    if (tabelle === 'auftraggeber') { const id = Aktionen.firmaSpeichern({ ...(eintrag || {}), ...w, id: eintrag?.id }); if (danach) danach(id); return; }
-    Aktionen.crmSpeichern(tabelle, { ...(eintrag || (tabelle === 'aufgaben' ? { erledigt: false } : {})), ...w, firmaId, id: eintrag?.id });
+    if (tabelle === 'auftraggeber') { const id = Aktionen.firmaSpeichern({ ...(eintrag ? nurGeaendertes(tabelle, eintrag, w) : w), id: eintrag?.id }); if (danach) danach(id); return; }
+    Aktionen.crmSpeichern(tabelle, { ...(eintrag ? nurGeaendertes(tabelle, eintrag, w) : { ...(tabelle === 'aufgaben' ? { erledigt: false } : {}), ...w }), firmaId, id: eintrag?.id });
     if (tabelle === 'aktivitaeten' && folge.am) {
       Aktionen.crmSpeichern('aufgaben', { firmaId, faelligAm: folge.am, kontakt: w.kontakt || '', erledigt: false, text: folge.text || 'Nachfassen: ' + String(w.text).split('\n')[0].slice(0, 80) });
     }
@@ -4081,7 +4100,7 @@ function crmDialog(tabelle, eintrag, firmaId, danach) {
       () => { Aktionen.firmenZusammenfuehren(eintrag, ziel); gehe('#/firma/' + ziel.id); });
   };
   if (!neu) $('#crm-loeschen').onclick = () => (tabelle === 'auftraggeber'
-    ? bestaetige(`„${eintrag.name}“ löschen?`, 'Mit Ansprechpartnern, Adressen, Preisen, Kontakthistorie und Dokumenten – auf allen Geräten. Schadensfälle bleiben erhalten.', 'Löschen', () => { Aktionen.firmaLoeschen(eintrag); gehe('#/'); })
+    ? bestaetige(`„${eintrag.name}“ löschen?`, 'Mit Ansprechpartnern, Adressen, Preisen, Kontakthistorie und Dokumenten – auf allen Geräten. Schadensfälle, Rechnungen und Lagerposten bleiben erhalten.', 'Löschen', () => { Aktionen.firmaLoeschen(eintrag); gehe('#/'); })
     : bestaetige('Eintrag löschen?', `„${eintrag.name || eintrag.titel || eintrag.bezeichnung || eintrag.text || ADRESS_ART[eintrag.art] || ''}“ wird gelöscht.`, 'Löschen', () => Aktionen.crmLoeschen(tabelle, eintrag)));
 }
 
@@ -4321,7 +4340,7 @@ function belegHtml(b) {
   const k = kontakteVon(b.firmaId).find(x => /abrechn|buchhalt|rechnung/i.test(x.thema || ''));
   const ersetze = t => esc(String(t || '').replace('{FAELLIG}', datumText(b.faelligAm))).replace(/\n/g, '<br>');
   const zeilen = positionen(b).map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.bez)}${p.einheit ? `<br><small>${esc(p.einheit)}</small>` : ''}</td>
-    <td class="r">${String(p.menge).replace('.', ',')}</td><td class="r">${geld(Number(p.einzelCent) || 0)}</td><td class="r">${geld(rundeCent((Number(p.menge) || 0) * (Number(p.einzelCent) || 0)))}</td></tr>`).join('');
+    <td class="r">${esc(String(p.menge).replace('.', ','))}</td><td class="r">${geld(Number(p.einzelCent) || 0)}</td><td class="r">${geld(rundeCent((Number(p.menge) || 0) * (Number(p.einzelCent) || 0)))}</td></tr>`).join('');
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(BELEG_ART[b.art][0])} ${esc(b.nummer)}</title><style>
     @page{size:A4;margin:15mm 0 12mm}@page:first{margin-top:0}body{font:10.5pt/1.45 Arial,Helvetica,sans-serif;color:#111;margin:0}.seite{padding:20mm 20mm 30mm 25mm;position:relative;min-height:235mm}
     .absender{font-size:7.5pt;border-bottom:1px solid #999;display:inline-block;margin-top:27mm}.empf{margin-top:3mm;height:30mm}
@@ -4943,10 +4962,12 @@ function versandPruefenDialog() {
 }
 /** Dateiname für das PDF eines Belegs. */
 const belegDateiname = b => `${BELEG_ART[b.art][0]}_${b.nummer}_${(S.auftraggeber[b.firmaId] || {}).name || ''}.pdf`.replace(/\s+/g, '_');
-/** PDF eines Belegs (nur Windows-/Android-App; im Browser über Drucken). */
+/** PDF eines Belegs (nur Windows-/Android-App; im Browser über Drucken). Rechnungen mit allen Pflichtangaben als ZUGFeRD (xml: true). */
 async function belegPdf(b) {
   if (!window.desktop || !window.desktop.pdf) throw new Error('PDF gibt es in der Windows- und der Android-App. Im Browser bitte „Drucken“ → „Als PDF speichern“ nutzen.');
-  return window.desktop.pdf(belegHtml(b));
+  const pdf = await window.desktop.pdf(belegHtml(b));
+  if (eRechnungLuecken(b).length) return { pdf, xml: false };
+  try { return { pdf: zugferdPdf(pdf, b), xml: true }; } catch (e) { console.warn('ZUGFeRD:', e); return { pdf, xml: false }; }
 }
 /** Druckt HTML über einen unsichtbaren Rahmen – kein neues Fenster, das ein Popup-Blocker (oder die Windows-App) sperren könnte. */
 // ---------- QR-Code (für Aufkleber am Fahrzeug) ----------
@@ -5032,6 +5053,7 @@ function druckeHtml(html) {
   const alt = $('#druckrahmen'); if (alt) alt.remove();
   const r = document.createElement('iframe');
   r.id = 'druckrahmen'; r.setAttribute('aria-hidden', 'true');
+  r.sandbox = 'allow-same-origin allow-modals'; // Druckseiten brauchen kein Skript – eingeschleuster Code aus Daten läuft so nie
   r.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   r.onload = () => setTimeout(() => { try { r.contentWindow.focus(); r.contentWindow.print(); } catch { toast('Drucken ist hier nicht möglich – bitte „PDF“ verwenden.'); } }, 200);
   r.srcdoc = html;
@@ -5280,18 +5302,37 @@ function belegAusFormular(b) {
     schluss: w.schluss ?? b.schluss, notiz: w.notiz ?? b.notiz, bestellnummer: w.bestellnummer ?? b.bestellnummer ?? '', unterzeichner: 'unterzeichner' in w ? (w.unterzeichner === 'GF' ? 'GF' : '') : (b.unterzeichner || ''), positionen: JSON.stringify(pos) };
 }
 
+/**
+ * Vor dem Festschreiben/Versand eines Entwurfs: einmal mit der Cloud abgleichen. Haben zwei Geräte offline dieselbe Nummer
+ * vergeben, gibt die Cloud dem späteren Entwurf die nächste freie – danach ist die Nummer fest. Liefert den aktuellen Beleg oder null.
+ */
+async function nummerAbgeglichen(b) {
+  BelegAktionen.speichern(b);
+  if (!mitCloud() || b.extern || !b.nummer) return S.belege[b.id];
+  // Hauptfenster: selbst abgleichen (einen laufenden Abgleich vorher abwarten); Nebenfenster: auf den Abgleich des Hauptfensters warten
+  let versucht = false;
+  for (let i = 0; i < 120 && (S.belege[b.id] || {})._dirty; i++) {
+    if (!NEBENFENSTER && !SYNC.laeuft && !versucht) { versucht = true; clearTimeout(SYNC.timer); await abgleich(); }
+    else if (versucht && !SYNC.laeuft) break;
+    else await new Promise(r => setTimeout(r, 250));
+  }
+  const x = S.belege[b.id];
+  if (x && !x._dirty) { if (x.nummer !== b.nummer) toast(`Die Nummer ${b.nummer} war schon vergeben – der Beleg heißt jetzt ${x.nummer}.`, 8000); return x; }
+  toast('Die Belegnummer ist noch nicht mit der Cloud abgeglichen – bitte mit Internet erneut versuchen.', 6000); return null;
+}
 /** Beleg (oder Mahnung) per Mail an die Firma senden, PDF im Anhang. */
 async function belegMail(b, art = 'beleg') {
   if (!MAIL.konto) { toast('Kein E-Mail-Konto eingerichtet'); return; }
   try {
-    const pdf = await belegPdf(b), firma = S.auftraggeber[b.firmaId] || {};
+    const { pdf, xml } = await belegPdf(b), firma = S.auftraggeber[b.firmaId] || {};
     const k = kontakteVon(b.firmaId).find(x => /abrechn|buchhalt|rechnung/i.test(x.thema || '') && x.email);
     const s = belegSummen(b);
     const texte = art === 'mahnung'
       ? [`${MAHNSTUFEN[Math.min(b.mahnstufe || 0, 3)]}: ${BELEG_ART[b.art][0]} ${b.nummer}`, `unsere Rechnung ${b.nummer} vom ${datumText(b.datum)} über ${geld(s.brutto)} war am ${datumText(b.faelligAm)} fällig. Offen sind noch ${geld(offenCent(b))}.\n\nSicher ist die Zahlung nur übersehen worden. Bitte überweisen Sie den offenen Betrag innerhalb von 7 Tagen. Sollte sich die Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es bitte als gegenstandslos.\n\nDie Rechnung finden Sie noch einmal im Anhang.`]
       : [`${BELEG_ART[b.art][0]} ${b.nummer}`, `anbei erhalten Sie unser${{ RECHNUNG: 'e Rechnung', GUTSCHRIFT: 'e Gutschrift' }[b.art] || ' Angebot'} ${b.nummer} über ${geld(s.brutto)}${b.art === 'RECHNUNG' ? `, zahlbar bis ${datumText(b.faelligAm)}` : ''}.`];
     mailAnFirma({ firmaId: b.firmaId, an: (k && k.email) || firma.email || '', betreff: texte[0], inhalt: texte[1],
-      anhaenge: [{ name: belegDateiname(b), mimeType: 'application/pdf', base64: pdf }].concat(['RECHNUNG', 'GUTSCHRIFT'].includes(b.art) && !eRechnungLuecken(b).length
+      // ZUGFeRD-PDF trägt die XRechnung schon in sich; nur wenn das Einbetten scheiterte, geht sie als eigene Datei mit.
+      anhaenge: [{ name: belegDateiname(b), mimeType: 'application/pdf', base64: pdf }].concat(!xml && ['RECHNUNG', 'GUTSCHRIFT'].includes(b.art) && !eRechnungLuecken(b).length
         ? [{ name: eRechnungDateiname(b), mimeType: 'application/xml', base64: btoa(unescape(encodeURIComponent(eRechnungXml(b)))) }] : []),
       nachSenden: () => {
         const neu = { ...S.belege[b.id] };
@@ -5395,11 +5436,12 @@ $('#detail').addEventListener('click', async e => {
   if (e.target.closest('[data-pos-neu]')) { const n = belegAusFormular(b); const p = positionen(n); p.push({ bez: '', einheit: '', menge: 1, einzelCent: 0 }); BelegAktionen.speichern({ ...n, positionen: JSON.stringify(p) }); return; }
   if (weg) { const n = belegAusFormular(b); const p = positionen(n); p.splice(Number(weg.dataset.posWeg), 1); BelegAktionen.speichern({ ...n, positionen: JSON.stringify(p) }); return; }
   if (!akt) return;
-  const aktuell = ['BEZAHLT', 'STORNIERT'].includes(b.status) ? b : belegAusFormular(b);
+  let aktuell = ['BEZAHLT', 'STORNIERT'].includes(b.status) ? b : belegAusFormular(b);
+  if (['mail', 'festschreiben'].includes(akt.dataset.belegAkt) && aktuell.status === 'ENTWURF' && ['RECHNUNG', 'GUTSCHRIFT'].includes(aktuell.art)) { aktuell = await nummerAbgeglichen(aktuell); if (!aktuell) return; }
   if (aktuell !== b) BelegAktionen.speichern(aktuell);
   switch (akt.dataset.belegAkt) {
     // Drucken, PDF und E-Rechnung als Datei geben den Beleg nicht heraus – versendet ist er erst per E-Mail (oder von Hand markiert).
-    case 'pdf': try { const pfad = await window.desktop.speichere(belegDateiname(aktuell), await belegPdf(aktuell)); if (pfad) toast('Gespeichert: ' + pfad, 3500); }
+    case 'pdf': try { const pfad = await window.desktop.speichere(belegDateiname(aktuell), (await belegPdf(aktuell)).pdf); if (pfad) toast('Gespeichert: ' + pfad, 3500); }
       catch (fehler) { if (!window.desktop) belegDrucken(aktuell); else toast(fehler.message); } break;
     case 'drucken': belegDrucken(aktuell); break;
     case 'erechnung': { const l = eRechnungLuecken(aktuell); if (l.length) { eRechnungLueckenDialog(aktuell, l); break; } ladeHerunter(eRechnungDateiname(aktuell), eRechnungXml(aktuell), 'application/xml;charset=utf-8'); break; }
@@ -12977,6 +13019,84 @@ ${bezug ? `<ram:InvoiceReferencedDocument><ram:IssuerAssignedID>${x(bezug.nummer
 }
 /** Dateiname der XRechnung. */
 const eRechnungDateiname = b => `${BELEG_ART[b.art][0]}_${b.nummer}_XRechnung.xml`.replace(/\s+/g, '_');
+
+/** Kleines sRGB-Farbprofil (ICC v2, Gamma 2,2) – PDF/A verlangt ein eingebettetes Ausgabeprofil. */
+function srgbIcc() {
+  const u32 = v => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255], s = t => [...t].map(c => c.charCodeAt(0));
+  const pad = a => a.concat(new Array((4 - a.length % 4) % 4).fill(0)), f = v => u32(Math.round(v * 65536));
+  const xyz = (x, y, z) => [...s('XYZ '), 0, 0, 0, 0, ...f(x), ...f(y), ...f(z)];
+  const kurve = [...s('curv'), 0, 0, 0, 0, ...u32(1), 2, 0x33]; // ein Wert: Gamma 2,2
+  const tags = [['desc', [...s('desc'), 0, 0, 0, 0, ...u32(5), ...s('sRGB'), 0, ...u32(0), ...u32(0), 0, 0, 0, ...new Array(67).fill(0)]],
+    ['cprt', [...s('text'), 0, 0, 0, 0, ...s('Public Domain'), 0]], ['wtpt', xyz(0.9642, 1, 0.8249)],
+    ['rXYZ', xyz(0.4361, 0.2225, 0.0139)], ['gXYZ', xyz(0.3851, 0.7169, 0.0971)], ['bXYZ', xyz(0.1431, 0.0606, 0.7141)],
+    ['rTRC', kurve], ['gTRC', kurve], ['bTRC', kurve]];
+  let pos = 128 + 4 + tags.length * 12; const tabelle = [], daten = [], schon = new Map();
+  for (const [sig, d] of tags) {
+    if (!schon.has(d)) { schon.set(d, pos); daten.push(...pad(d)); pos += pad(d).length; }
+    tabelle.push(...s(sig), ...u32(schon.get(d)), ...u32(d.length));
+  }
+  const kopf = [...u32(pos), 0, 0, 0, 0, ...u32(0x02100000), ...s('mntrRGB XYZ '), ...new Array(12).fill(0), ...s('acsp'), ...new Array(28).fill(0), ...f(0.9642), ...f(1), ...f(0.8249), ...new Array(48).fill(0)];
+  return new Uint8Array([...kopf, ...u32(tags.length), ...tabelle, ...daten]);
+}
+
+/**
+ * Macht aus dem Chromium-PDF eines Belegs eine ZUGFeRD-Rechnung (Profil XRECHNUNG): PDF/A-3b mit der XRechnung als
+ * eingebetteter Datei xrechnung.xml. Hängt dafür eine inkrementelle Aktualisierung an das PDF an (das Original bleibt
+ * unverändert davor) – neuer Katalog mit Metadaten (XMP), Farbprofil, Anhang und /AF, neue Info und Datei-ID.
+ */
+function zugferdPdf(base64, b) {
+  const roh = Uint8Array.from(atob(base64), c => c.charCodeAt(0)), txt = new TextDecoder('latin1').decode(roh);
+  const tr = txt.slice(txt.lastIndexOf('trailer')), startxref = Number((txt.match(/startxref\s+(\d+)\s+%%EOF\s*$/) || [])[1]);
+  const wurzel = (tr.match(/\/Root\s+(\d+)\s+0\s+R/) || [])[1], groesse = Number((tr.match(/\/Size\s+(\d+)/) || [])[1]);
+  // PDF/A verlangt nach dem Kopf eine Kommentarzeile mit Binärzeichen (Chromium schreibt sie immer)
+  if (!wurzel || !groesse || !startxref || /\/Encrypt/.test(tr) || !/^%PDF-1\.\d\r?\n%[\x80-\xff]{4}/.test(txt)) throw new Error('PDF-Aufbau unbekannt');
+  const kat = (txt.match(new RegExp(`(?:^|\\s)${wurzel} 0 obj\\s*<<([\\s\\S]*?)>>\\s*endobj`)) || [])[1];
+  if (kat == null || /\/(Names|AF|Metadata|OutputIntents)\b/.test(kat)) throw new Error('PDF-Katalog unbekannt');
+
+  const xml = new TextEncoder().encode(eRechnungXml(b)), icc = srgbIcc(), jetzt = new Date(), name = 'xrechnung.xml';
+  const zw = n => String(n).padStart(2, '0'), v = -jetzt.getTimezoneOffset(), vz = v >= 0 ? '+' : '-', vh = zw(Math.floor(Math.abs(v) / 60)), vm = zw(Math.abs(v) % 60);
+  const [J, M, T, h, m, sek] = [jetzt.getFullYear(), zw(jetzt.getMonth() + 1), zw(jetzt.getDate()), zw(jetzt.getHours()), zw(jetzt.getMinutes()), zw(jetzt.getSeconds())];
+  const pdfDatum = `D:${J}${M}${T}${h}${m}${sek}${vz}${vh}'${vm}'`, isoDatum = `${J}-${M}-${T}T${h}:${m}:${sek}${vz}${vh}:${vm}`;
+  const titel = `${BELEG_ART[b.art][0]} ${b.nummer}`, hex16 = t => '<FEFF' + [...t].map(c => c.charCodeAt(0).toString(16).padStart(4, '0')).join('').toUpperCase() + '>';
+  const fxFelder = [['DocumentFileName', 'Name of the embedded XML invoice file'], ['DocumentType', 'INVOICE'], ['Version', 'The actual version of the XML schema'], ['ConformanceLevel', 'The conformance level of the embedded XML data']];
+  const xmp = new TextEncoder().encode(`<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"><pdfaid:part>3</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance></rdf:Description>
+<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${esc(titel)}</rdf:li></rdf:Alt></dc:title></rdf:Description>
+<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/"><xmp:CreateDate>${isoDatum}</xmp:CreateDate><xmp:ModifyDate>${isoDatum}</xmp:ModifyDate><xmp:CreatorTool>Ayse CRM</xmp:CreatorTool></rdf:Description>
+<rdf:Description rdf:about="" xmlns:pdf="http://ns.adobe.com/pdf/1.3/"><pdf:Producer>Ayse CRM</pdf:Producer></rdf:Description>
+<rdf:Description rdf:about="" xmlns:fx="urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#"><fx:DocumentType>INVOICE</fx:DocumentType><fx:DocumentFileName>${name}</fx:DocumentFileName><fx:Version>3.0</fx:Version><fx:ConformanceLevel>XRECHNUNG</fx:ConformanceLevel></rdf:Description>
+<rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">
+<pdfaExtension:schemas><rdf:Bag><rdf:li rdf:parseType="Resource">
+<pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema><pdfaSchema:namespaceURI>urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#</pdfaSchema:namespaceURI><pdfaSchema:prefix>fx</pdfaSchema:prefix>
+<pdfaSchema:property><rdf:Seq>${fxFelder.map(([n, d]) => `<rdf:li rdf:parseType="Resource"><pdfaProperty:name>${n}</pdfaProperty:name><pdfaProperty:valueType>Text</pdfaProperty:valueType><pdfaProperty:category>external</pdfaProperty:category><pdfaProperty:description>${d}</pdfaProperty:description></rdf:li>`).join('')}</rdf:Seq></pdfaSchema:property>
+</rdf:li></rdf:Bag></pdfaExtension:schemas></rdf:Description>
+</rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?>`);
+
+  // Neue Objekte ab der bisherigen Größe; der Katalog behält seine Nummer und ersetzt den alten.
+  const n = { xml: groesse, datei: groesse + 1, xmp: groesse + 2, icc: groesse + 3, info: groesse + 4 };
+  const strom = (kopf, daten) => [`<<${kopf} /Length ${daten.length}>>\nstream\n`, daten, '\nendstream'];
+  const objekte = [
+    [n.xml, strom(`/Type /EmbeddedFile /Subtype /text#2Fxml /Params <</ModDate (${pdfDatum}) /Size ${xml.length}>>`, xml)],
+    [n.datei, [`<</Type /Filespec /F (${name}) /UF (${name}) /Desc (Factur-X/ZUGFeRD XRechnung) /AFRelationship /Alternative /EF <</F ${n.xml} 0 R /UF ${n.xml} 0 R>>>>`]],
+    [n.xmp, strom('/Type /Metadata /Subtype /XML', xmp)],
+    [n.icc, strom('/N 3', icc)],
+    [n.info, [`<</Title ${hex16(titel)} /Producer (Ayse CRM) /Creator (Ayse CRM) /CreationDate (${pdfDatum}) /ModDate (${pdfDatum})>>`]],
+    [Number(wurzel), [`<<${kat.trim()} /Metadata ${n.xmp} 0 R /AF [${n.datei} 0 R] /Names <</EmbeddedFiles <</Names [(${name}) ${n.datei} 0 R]>>>> /OutputIntents [<</Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (sRGB) /Info (sRGB IEC61966-2.1) /DestOutputProfile ${n.icc} 0 R>>]>>`]]
+  ];
+  const enc = t => (typeof t === 'string' ? new TextEncoder().encode(t) : t), teile = [], lage = [];
+  let pos = 0;
+  const schreib = t => { const x = enc(t); teile.push(x); pos += x.length; };
+  schreib(roh); if (roh[roh.length - 1] !== 10) schreib('\n');
+  for (const [nr, inhalt] of objekte) { lage.push([nr, pos]); schreib(`${nr} 0 obj\n`); inhalt.forEach(schreib); schreib('\nendobj\n'); }
+  const id = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''), xrefPos = pos;
+  schreib('xref\n' + lage.sort((a, c) => a[0] - c[0]).map(([nr, p]) => `${nr} 1\n${String(p).padStart(10, '0')} 00000 n \n`).join(''));
+  schreib(`trailer\n<</Size ${n.info + 1} /Root ${wurzel} 0 R /Info ${n.info} 0 R /Prev ${startxref} /ID [<${id}> <${id}>]>>\nstartxref\n${xrefPos}\n%%EOF\n`);
+  const alles = new Uint8Array(pos); let o = 0; for (const t of teile) { alles.set(t, o); o += t.length; }
+  let s = ''; for (let i = 0; i < alles.length; i += 0x8000) s += String.fromCharCode(...alles.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 
 /** Empfangene E-Rechnung (XRechnung/ZUGFeRD als CII oder UBL) in lesbare Daten. */
 function eRechnungLesen(xml) {

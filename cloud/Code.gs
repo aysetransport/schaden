@@ -94,6 +94,8 @@ var CRM_TABELLEN = {
 /** Felder einer Firma, die nicht jede App kennt: Fehlen sie in einer Änderung, bleibt der bisherige Wert. */
 var FIRMEN_ZUSATZ = ['kundennummer', 'ustId', 'zahlungszielTage', 'schlagworte', 'rechnungBank', 'rechnungIban', 'rechnungBic', 'leitwegId', 'eRechnungEmail', 'aliase'];
 var CRM_NAMEN = Object.keys(CRM_TABELLEN);
+// Rechnungen (10 Jahre Aufbewahrungspflicht) und Lagerposten gehen mit dem Löschen ihrer Firma nicht verloren
+var BLEIBT_OHNE_FIRMA = { belege: true, lager: true };
 
 // ============================== Einstieg ==============================
 
@@ -106,6 +108,7 @@ function doPost(e) {
   } catch (fehler) {
     antwort = { error: String((fehler && fehler.message) || fehler) };
   }
+  antwort.zeit = Date.now(); // Uhr der Cloud: Geräte gleichen damit ihre falsch gehende Uhr aus („spätere Änderung gewinnt“)
   return ContentService.createTextOutput(JSON.stringify(antwort)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -287,6 +290,7 @@ function benutzerSpeichern(roh) {
     if ((roh.rolle === 'ADMIN' || (alt && alt.rolle === 'ADMIN') || roh.hauptadmin) && !ZUGANG_.hauptadmin) throw new Error('Admins verwaltet nur der Hauptadmin.');
     if (alt && alt.hauptadmin && (roh.rolle !== 'ADMIN' || !aktiv)) throw new Error('Der Hauptadmin bleibt Admin und aktiv – erst einen anderen Hauptadmin bestimmen.');
     if (roh.hauptadmin && (roh.rolle !== 'ADMIN' || !aktiv)) throw new Error('Hauptadmin kann nur ein aktiver Admin sein.');
+    if (roh.rolle === 'FAHRER' && !roh.mitarbeiterId && aktiv) throw new Error('Ein Fahrer-Login braucht einen verknüpften Mitarbeiter.');
     if (alt && (passwort || alt.rolle !== roh.rolle || (alt.aktiv !== false) !== aktiv || (alt.mitarbeiterId || '') !== (roh.mitarbeiterId || ''))) b.version = (b.version || 1) + 1;
     b.login = login; b.name = text_(roh.name || login).slice(0, 80); b.rolle = roh.rolle; b.mitarbeiterId = roh.mitarbeiterId ? kennung_(roh.mitarbeiterId) : ''; b.aktiv = aktiv;
     if (passwort) { b.salz = Utilities.getUuid(); b.hash = hash_(passwort, b.salz); }
@@ -309,7 +313,10 @@ function benutzerLoeschen(id) {
 /** Was ein Fahrer sehen darf: eigene Touren (ab 45 Tagen zurück), deren Firmen, Team, Fälle, Anlagen. */
 var FAHRER_TABELLEN = ['faelle', 'verlauf', 'anlagen', 'auftraggeber', 'adressen', 'fahrzeuge', 'fahrzeugeintraege', 'mitarbeiter', 'abwesenheiten', 'einsatzarten', 'touren', 'zeiten', 'aufgabenIntern', 'tachotage'];
 /** Ausschnitt der Daten, den ein Fahrer sehen darf: eigene Touren (45 Tage zurück), Team, zugehörige Firmen/Fälle/Anlagen, eigene Zeiten, Abwesenheiten und Aufgaben. */
+// Fahrer-Login ohne verknüpften Mitarbeiter: eine Kennung, die zu nichts passt – sonst gälten alle Fälle/Aufgaben ohne Fahrer als „seine“
+var NIEMAND = '(kein Mitarbeiter)';
 function fahrerSicht_(d, ich) {
+  ich = ich || NIEMAND;
   var ab = Utilities.formatDate(new Date(Date.now() - 45 * 864e5), 'Europe/Berlin', 'yyyy-MM-dd');
   var lebt = function (x) { return x && !x.geloescht; };
   var team = function (t) { return [t.fahrerId].concat(String(t.beifahrerIds || '').split(',')).filter(function (x) { return x; }); };
@@ -342,7 +349,8 @@ function fahrerSicht_(d, ich) {
 var FAHRER_TOURFELDER = ['status', 'beginn', 'ende', 'kmStart', 'kmEnde', 'empfaenger', 'abgeliefertAm', 'notiz'];
 /** Prüft, was ein Fahrer hochladen darf, und baut Änderungen an fremden Datensätzen auf die erlaubten Felder zurück. */
 function fahrerEingang_(d, anfrage, ich) {
-  var sicht = fahrerSicht_(d, ich), sichtbar = {};
+  ich = ich || NIEMAND;
+  var sicht = fahrerSicht_(d, ich), sichtbar = {}, jetzt = new Date().toISOString(); // Fahrer-Felder tragen die Uhr der Cloud, nicht die des Handys
   ['touren', 'faelle'].forEach(function (t) { sicht[t].forEach(function (x) { sichtbar[x.id] = t; }); });
   var neu = function (tab, x) { return x && x.id && !d[tab][String(x.id).toLowerCase()]; };
   var r = {};
@@ -352,17 +360,19 @@ function fahrerEingang_(d, anfrage, ich) {
   r.anlagen = liste_(anfrage.anlagen).filter(function (a) { return a && !a.geloescht && sichtbar[String(a.fallId).toLowerCase()]; });
   r.touren = liste_(anfrage.touren).filter(function (t) { return t && !t.geloescht && sichtbar[String(t.id).toLowerCase()] === 'touren'; }).map(function (t) {
     var alt = d.touren[String(t.id).toLowerCase()], m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; });
-    FAHRER_TOURFELDER.forEach(function (f) { if (f in t) m[f] = t[f]; }); m.geaendertAm = t.geaendertAm; return m; });
+    FAHRER_TOURFELDER.forEach(function (f) { if (f in t) m[f] = t[f]; }); m.geaendertAm = jetzt; return m; });
+  // Eigene Zeiten: bestätigte nicht mehr ändern, und bestätigen darf nur die Dispo
   r.zeiten = liste_(anfrage.zeiten).filter(function (z) { var alt = z && d.zeiten[String(z.id).toLowerCase()];
-    return z && z.mitarbeiterId === ich && (!alt || (alt.mitarbeiterId === ich && alt.quelle !== 'TACHO')) && z.quelle !== 'TACHO'; });
+    return z && z.mitarbeiterId === ich && (!alt || (alt.mitarbeiterId === ich && alt.quelle !== 'TACHO' && !alt.bestaetigt)) && z.quelle !== 'TACHO'; })
+    .map(function (z) { var m = {}; Object.keys(z).forEach(function (k) { m[k] = z[k]; }); m.bestaetigt = false; m.bestaetigtAm = ''; return m; });
   r.abwesenheiten = liste_(anfrage.abwesenheiten).filter(function (a) { var alt = a && d.abwesenheiten[String(a.id).toLowerCase()]; return a && a.mitarbeiterId === ich && (!alt || alt.mitarbeiterId === ich); });
   r.aufgabenIntern = liste_(anfrage.aufgabenIntern).filter(function (a) { return a && !a.geloescht; }).map(function (a) {
     var alt = d.aufgabenIntern[String(a.id).toLowerCase()]; if (!alt) return a;
-    if (alt.zustaendigId !== ich) return null; var m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; }); m.erledigt = a.erledigt === true; m.erledigtAm = a.erledigtAm; m.geaendertAm = a.geaendertAm; return m; }).filter(function (a) { return a; });
+    if (alt.zustaendigId !== ich) return null; var m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; }); m.erledigt = a.erledigt === true; m.erledigtAm = a.erledigtAm; m.geaendertAm = jetzt; return m; }).filter(function (a) { return a; });
   // Stopps eigener Touren: nur Status, Zeitpunkt, Empfänger und Notiz – keine neuen Stopps
   r.stopps = liste_(anfrage.stopps).map(function (x) {
     var alt = x && !x.geloescht && d.stopps[String(x.id).toLowerCase()]; if (!alt || alt.geloescht || !sichtbar[String(alt.tourId).toLowerCase()]) return null;
-    var m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; }); ['status', 'erledigtAm', 'empfaenger', 'notiz'].forEach(function (f) { if (f in x) m[f] = x[f]; }); m.geaendertAm = x.geaendertAm; return m; })
+    var m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; }); ['status', 'erledigtAm', 'empfaenger', 'notiz'].forEach(function (f) { if (f in x) m[f] = x[f]; }); m.geaendertAm = jetzt; return m; })
     .filter(function (x) { return x; });
   r.fahrzeugeintraege = liste_(anfrage.fahrzeugeintraege).filter(function (x) { return x && !x.geloescht && neu('fahrzeugeintraege', x) && ['TANKEN', 'KM', 'SCHADEN'].indexOf(x.art) >= 0; });
   return r;
@@ -724,6 +734,7 @@ function uebernehmeAuftraggeber_(d, roh, zurueck) {
   if (roh.geloescht === true) {
     d.auftraggeber[neu.id] = { id: neu.id, geloescht: true, geaendertAm: neu.geaendertAm, rev: ++d.rev };
     CRM_NAMEN.forEach(function (t) {
+      if (BLEIBT_OHNE_FIRMA[t]) return;
       Object.keys(d[t]).forEach(function (k) {
         var e = d[t][k];
         if (e.firmaId === neu.id && !e.geloescht) d[t][k] = { id: k, firmaId: neu.id, geloescht: true, geaendertAm: neu.geaendertAm, rev: ++d.rev };
@@ -766,7 +777,7 @@ function uebernehmeCrm_(d, tabelle, roh, zurueck) {
   var alt = d[tabelle][neu.id];
   var firma = d.auftraggeber[neu.firmaId];
   if (alt && alt.geloescht) { if (roh.geloescht !== true) zurueck[neu.id] = true; return; }
-  if (roh.geloescht === true || (firma && firma.geloescht)) {
+  if (roh.geloescht === true || (firma && firma.geloescht && !BLEIBT_OHNE_FIRMA[tabelle])) {
     if (roh.geloescht !== true) zurueck[neu.id] = true;
     d[tabelle][neu.id] = { id: neu.id, firmaId: neu.firmaId, geloescht: true, geaendertAm: neu.geaendertAm, rev: ++d.rev };
     return;
