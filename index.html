@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796922551; window.WEB_VERSION = '4.24.10';
+window.WEB_STAND = 1796924101; window.WEB_VERSION = '4.24.11';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -3036,7 +3036,7 @@ document.addEventListener('change', e => { if (!istAdmin() && e.target.matches &
 /** Einstellungs-Karten je Rolle (nach Überschrift). */
 const EINSTELLUNGEN_ERLAUBT = { DISPO: ['Absender', 'Wiedervorlage', 'Anmeldung', 'E-Mail: Signatur und Textbausteine', 'Akquise', 'Bedienung', 'E-Mail'], FAHRER: ['Anmeldung', 'Updates', 'Bedienung'] };
 /** Pannenhilfe für den Notfall-Knopf, solange in den Einstellungen nichts anderes steht. */
-const PANNENHILFE_STANDARD = '015228294323';
+const PANNENHILFE_STANDARD = '015228294323', DISPO_STANDARD = '015228294342';
 
 /** Abmelden: erst noch abgleichen, dann alle Daten vom Gerät entfernen – das nächste Konto sieht nichts davon. */
 async function abmeldenUndLeeren(trotzdem = false) {
@@ -3718,7 +3718,7 @@ function zeichneEinstellungen() {
   for (const p of $('#detail').querySelectorAll(':scope > p')) p.remove();
   if (rolle() === 'FAHRER') {
     // Fahrer: nur Sprache, Oberfläche, Darstellung, Updates, Abmelden – Büro-Einstellungen (Umsatzziel, Zinsen, Pannennummer …) gehören nicht aufs Fahrerhandy
-    $('#detail').querySelectorAll('[data-einst-wahl="ichId"], [data-nav-unten], [data-einst-wahl="navUnten"], [data-einst-wahl="startseite"], [data-einst-wahl="mitteilung"], [data-einst="umsatzZiel"], [data-einst="basiszins"], [data-einst="pannenhilfe"], [data-datenqualitaet]').forEach(x => (x.closest('label') || x.closest('.chips') || x).remove());
+    $('#detail').querySelectorAll('[data-einst-wahl="ichId"], [data-nav-unten], [data-einst-wahl="navUnten"], [data-einst-wahl="startseite"], [data-einst-wahl="mitteilung"], [data-einst="umsatzZiel"], [data-einst="basiszins"], [data-einst="pannenhilfe"], [data-einst="dispoTelefon"], [data-datenqualitaet]').forEach(x => (x.closest('label') || x.closest('.chips') || x).remove());
     $('#detail').querySelectorAll('.karte.block .chips, .karte.block p.leise').forEach(x => x.remove());
   }
 }
@@ -3785,6 +3785,7 @@ function zeichneEinstellungenVoll() {
       <label class="feld">Tägliche Mitteilung (Touren, Fristen, Vorschläge – solange die App offen ist)<select data-einst-wahl="mitteilung"><option value="">aus</option><option value="1" ${e.mitteilung ? 'selected' : ''}>an</option></select></label>
       <label class="feld">Umsatzziel pro Monat in € netto (Fortschritt in Übersicht und Finanzen; leer = aus)<input data-einst="umsatzZiel" inputmode="decimal" value="${esc(e.umsatzZiel || '')}"></label>
       <label class="feld">Basiszinssatz in % (für Verzugszinsen; halbjährlich bei der Bundesbank prüfen)<input data-einst="basiszins" inputmode="decimal" value="${esc(e.basiszins ?? '1,27')}"></label>
+      <label class="feld">Büro/Dispo-Telefon (für den Notfall-Knopf der Fahrer)<input data-einst="dispoTelefon" inputmode="tel" value="${esc(e.dispoTelefon || '')}" placeholder="${DISPO_STANDARD} (Standard)"></label>
       <label class="feld">Pannenhilfe-Telefon (für den Notfall-Knopf der Fahrer)<input data-einst="pannenhilfe" inputmode="tel" value="${esc(e.pannenhilfe || '')}" placeholder="${PANNENHILFE_STANDARD} (Standard)"></label>
       <button class="knopf" data-datenqualitaet>🩺 Datenqualität prüfen</button>
       <label class="feld">Oberfläche<select data-einst-wahl="oberflaeche">${[['neu', 'neu (Glas, Animationen)'], ['klassisch', 'klassisch']].map(([k, l]) => `<option value="${k}" ${(e.oberflaeche || 'neu') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -7326,6 +7327,7 @@ function tourMehr(t) {
       <button class="vorlage" data-tm="kunde"><b>📦 Endkunde, Lieferavis & Statuslink</b><br><span class="leise">${t.kundeName ? esc(t.kundeName) + ' · ' : ''}${t.bewertung ? sterne(t.bewertung) : t.statusCode ? 'Statuslink verschickt' : 'SMS/WhatsApp/E-Mail an den Kunden, Bewertung nach Lieferung'}</span></button>
       ${teamVon(t).length ? '<button class="vorlage" data-tm="senden"><b>📨 Einzeln senden (WhatsApp/SMS je Person)</b></button>' : ''}
       <button class="vorlage" data-tm="begleitschein"><b>📄 Begleitschein / Liefernachweis drucken</b></button>
+      <button class="vorlage" data-tm="nachweis"><b>🧾 Ablieferungsnachweis (Drucken / PDF)</b><br><span class="leise">${anlagenVon(t.id).filter(a => NACHWEIS_ANLAGE.test(a.anzeigename || '')).length} Belege: Unterschriften, Fotos, Nachnahme-Quittung</span></button>
       ${tourAdresse(t) ? `<button class="vorlage" data-tm="navi"><b>🧭 Navigation</b><br><span class="leise">${esc(tourAdresse(t))}</span></button>` : ''}
       <button class="vorlage" data-tm="abliefern"><b>✍ Abliefern mit Unterschrift</b></button>
       ${stoppSumme(t.id) ? `<button class="vorlage" data-tm="nachnahme"><b>💶 Nachnahme an Auftraggeber abgegeben</b><br><span class="leise">${nachnahmeQuittung(t) ? '✓ ' + esc(nachnahmeQuittung(t).anzeigename) : esc(nachnahmeText(t, stoppSumme(t.id))) + ' – optional Unterschrift einholen'}</span></button>` : ''}
@@ -7348,7 +7350,7 @@ function tourMehr(t) {
     if (notiz !== (t.notiz || '')) TourAktionen.speichern({ ...t, notiz });
     if (fall) { gehe('#/fall/' + fall.dataset.tmFall); return; }
     const tn = S.touren[t.id] || t;
-    ({ ok: () => {}, schaden: () => schadenAusTour(t), details: () => tourDetailsDialog(tn), begleitschein: () => begleitscheinDrucken([tn]), senden: () => tourSenden(tn), kunde: () => tourKundeDialog(tn), stopps: () => stoppListeDialog(tn), nachnahme: () => nachnahmeUebergabeDialog(tn), navi: () => navigation(tourAdresse(t)), abliefern: () => abliefernDialog(tn),
+    ({ ok: () => {}, schaden: () => schadenAusTour(t), details: () => tourDetailsDialog(tn), begleitschein: () => begleitscheinDrucken([tn]), nachweis: () => nachweisMenue(tn), senden: () => tourSenden(tn), kunde: () => tourKundeDialog(tn), stopps: () => stoppListeDialog(tn), nachnahme: () => nachnahmeUebergabeDialog(tn), navi: () => navigation(tourAdresse(t)), abliefern: () => abliefernDialog(tn),
       aufgabe: () => aufgabeDialog(null, { bezugArt: 'tour', bezugId: t.id, titel: '', faelligAm: t.datum }), storno: () => tourStatusSetzen(tn, tn.status === 'STORNIERT' ? 'GEPLANT' : 'STORNIERT'), firma: () => gehe('#/firma/' + t.auftraggeberId), fahrzeug: () => gehe('#/fahrzeug/' + fahrzeugZumKz(t.kennzeichen).id),
       lager: () => { bereichWechseln('lager'); lagerDialog(null, { firmaId: t.auftraggeberId || '', kunde: t.kundeName || tourAuftraggeberName(t), tourId: t.id }); },
       kopie: () => TourAktionen.neu(t.datum, { kennzeichen: '', tourNr: t.tourNr, auftraggeberId: t.auftraggeberId, auftraggeber: t.auftraggeber, name: t.name, uhrzeit: t.uhrzeit, einsatzart: t.einsatzart }),
@@ -9047,6 +9049,38 @@ async function begleitscheinDrucken(touren) {
   }
   druckeHtml(html);
 }
+/** Belege der Ablieferung einer Tour: Unterschriften, Ablieferfotos, Nachnahme-Quittung. */
+const NACHWEIS_ANLAGE = /^(Unterschrift|Foto Ablieferung|Nachnahme abgegeben)/;
+/** Ablieferungsnachweis (A4) aus den Belegen der Fahrer-App; Bilder stehen als data-nw="<Anlage-Id>" und werden beim Ausgeben eingesetzt. */
+function nachweisHtml(t) {
+  const rd = rechnungsDaten(), stopps = stoppsVon(t.id), summe = stoppSumme(t.id), q = nachnahmeQuittung(t), belege = anlagenVon(t.id).filter(a => NACHWEIS_ANLAGE.test(a.anzeigename || ''));
+  const zeit = iso => (iso ? `${datumText(String(iso).slice(0, 10))} ${uhrText(iso)}` : '');
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Ablieferungsnachweis</title><style>@page{size:A4;margin:14mm}body{font:10pt Arial,sans-serif}
+    h1{font-size:16pt;margin:0 0 2px}h2{font-size:12pt;margin:14px 0 4px}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2}
+    table.kopf th{width:36mm}.belege{display:flex;flex-wrap:wrap;gap:6mm}figure{margin:0;width:56mm;break-inside:avoid}figure img{width:100%;max-height:70mm;object-fit:contain;border:1px solid #ccc}figcaption{font-size:8pt;color:#444}</style></head><body>
+    <h1>Ablieferungsnachweis</h1><p>${esc(rd.name || S.einstellungen.firma || '')}${rd.telefon ? ' · Tel. ' + esc(rd.telefon) : ''}</p>
+    <table class="kopf"><tr><th>Datum</th><td>${esc(datumMitTag(t.datum))}</td></tr><tr><th>Auftraggeber</th><td>${esc(tourAuftraggeberName(t))}</td></tr>
+    <tr><th>Tour</th><td>${esc([t.tourNr && 'Tour ' + t.tourNr, t.name, t.kennzeichen].filter(Boolean).join(' · '))}</td></tr><tr><th>Team</th><td>${esc(teamVon(t).map(maName).join(', '))}</td></tr>
+    <tr><th>Status</th><td>${esc(tourStatus(t)[0])}${t.empfaenger ? ' · Empfänger ' + esc(t.empfaenger) : ''}${t.abgeliefertAm ? ' · ' + esc(t.abgeliefertAm) : ''}</td></tr></table>
+    ${stopps.length ? `<h2>Stopps</h2><table><tr><th>Nr.</th><th>Kunde / Adresse</th><th>Abgeliefert</th><th>Empfänger</th><th>Nachnahme</th></tr>${stopps.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.kundeName || '')}<br>${esc(s.adresse || '')}</td>
+      <td>${s.status === 'ERLEDIGT' ? esc(zeit(s.erledigtAm)) : 'offen'}</td><td>${esc(s.empfaenger || '')}</td><td>${s.betragCent ? esc(geld(s.betragCent)) : ''}</td></tr>`).join('')}</table>` : ''}
+    ${summe ? `<h2>Nachnahme</h2><p>Kassiert: <b>${esc(geld(summe))}</b> · ${q ? 'an den Auftraggeber abgegeben: ' + esc(q.anzeigename.replace(/^Nachnahme abgegeben – /, '')) : 'noch nicht an den Auftraggeber abgegeben'}</p>` : ''}
+    <h2>Belege</h2>${belege.length ? `<div class="belege">${belege.map(a => `<figure><img data-nw="${a.id}" alt=""><figcaption>${esc(a.anzeigename)}</figcaption></figure>`).join('')}</div>` : '<p>Keine Unterschriften oder Fotos vorhanden.</p>'}</body></html>`;
+}
+/** Ablieferungsnachweis drucken oder als PDF speichern (PDF in der Windows- und Android-App). */
+async function nachweisAusgeben(t, pdf) {
+  let html = nachweisHtml(t);
+  for (const a of anlagenVon(t.id).filter(a => NACHWEIS_ANLAGE.test(a.anzeigename || ''))) {
+    try { const u = await Dateien.adresse(a); if (u) { const b = await (await fetch(u)).blob(); html = html.replace(`data-nw="${a.id}"`, `src="data:${b.type};base64,${await alsBase64(b)}"`); } } catch {}
+  }
+  if (!pdf) { druckeHtml(html); return; }
+  try { const pfad = await window.desktop.speichere(`Ablieferungsnachweis_${t.datum}_${(t.kennzeichen || 'Tour').replace(/W+/g, '')}.pdf`, await window.desktop.pdf(html)); if (pfad) toast('Gespeichert: ' + pfad); } catch (e) { toast('PDF nicht möglich: ' + e.message); }
+}
+/** Auswahl: Drucken oder PDF. */
+function nachweisMenue(t) {
+  aktionsblatt('Ablieferungsnachweis', 'Unterschriften, Ablieferfotos und Nachnahme-Quittung der Tour', [['🖨 Drucken', '', () => nachweisAusgeben(t, false)],
+    ...(window.desktop && window.desktop.pdf && window.desktop.speichere ? [['📄 Als PDF speichern', '', () => nachweisAusgeben(t, true)]] : [])]);
+}
 /** Status, Zeiten und Kilometer einer Tour bearbeiten. */
 function tourDetailsDialog(t) {
   dialog(`<form method="dialog" id="tour-details"><h2>${esc(t.kennzeichen || 'Tour')} · ${esc(datumText(t.datum))}</h2>
@@ -9338,7 +9372,7 @@ function datenqualitaetDialog() {
 /** Notfall (Fahrer): Disposition, 112, Polizei, Pannenhilfe, Versicherung des Fahrzeugs, Unfall-Checkliste. */
 function notfallDialog() {
   const t = alle('touren').filter(x => x.datum === heute() && teamVon(x).includes(ichId()) && x.status !== 'STORNIERT').sort((a, b) => (a.status === 'UNTERWEGS' ? -1 : 0) - (b.status === 'UNTERWEGS' ? -1 : 0))[0];
-  const z = t && fahrzeugZumKz(t.kennzeichen), dispo = rechnungsDaten().telefon, panne = S.einstellungen.pannenhilfe || PANNENHILFE_STANDARD, nr = x => String(x).replace(/[^\d+]/g, '');
+  const z = t && fahrzeugZumKz(t.kennzeichen), dispo = S.einstellungen.dispoTelefon || DISPO_STANDARD, panne = S.einstellungen.pannenhilfe || PANNENHILFE_STANDARD, nr = x => String(x).replace(/[^\d+]/g, '');
   dialog(`<h2>🆘 ${esc(T('Notfall'))}</h2><div class="liste" id="notfall">
     <a class="vorlage" href="tel:112"><b>🚑 112 – ${esc(T('Rettung / Feuerwehr'))}</b></a><a class="vorlage" href="tel:110"><b>🚓 110 – ${esc(T('Polizei'))}</b></a>
     ${dispo ? `<a class="vorlage" href="tel:${esc(nr(dispo))}"><b>📞 ${esc(T('Disposition'))}</b> <span class="leise">${esc(dispo)}</span></a>` : ''}
