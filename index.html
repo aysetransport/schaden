@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796916513; window.WEB_VERSION = '4.24.8';
+window.WEB_STAND = 1796921308; window.WEB_VERSION = '4.24.9';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -682,6 +682,8 @@ dialog.menue::backdrop{background:rgba(0,0,0,.12)}
 .kontext-menue button:hover,.kontext-menue button:focus{background:var(--primaer);color:#fff;outline:0}
 .kontext-menue hr{border:0;border-top:.5px solid var(--linie);margin:4px 8px}
 /* Meldung: schwebende Kapsel über der Tab-Leiste */
+#demo-band{position:fixed;top:calc(10px + env(safe-area-inset-top));left:68px;z-index:30;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 14px;border-radius:999px;background:#e8a400;color:#1a1a1a;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.2);max-width:calc(100vw - 180px);white-space:nowrap}
+#demo-band span{display:none}[data-stempel]{white-space:nowrap}#demo-band .knopf{min-height:30px;padding:2px 12px;font-size:14px}
 #toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;padding:12px 20px;border-radius:999px;max-width:calc(100vw - 32px);
   background:var(--glas-dicht);color:var(--text);border:1px solid var(--glas-rand);box-shadow:var(--schatten-gross);font-size:var(--t-unter);font-weight:500}
 @media (max-width:899px){#toast{bottom:calc(var(--tab-hoehe) + 26px + env(safe-area-inset-bottom));border-radius:22px;text-align:center}}
@@ -1339,7 +1341,9 @@ function csvErstellen(faelle, anlagenJeFall) {
 }
 
 // ============================== Daten im Browser ==============================
-const SPEICHER = 'schadensfaelle-v1', PIN_SPEICHER = 'schadensfaelle-pin';
+/** Demo der Fahrer-App: eigener Datenstand mit Beispieltouren, Fahrer-Rolle, kein Abgleich, Anrufe/SMS gehen nicht raus. Gilt nur bis zum Schließen der App. */
+const DEMO = (() => { try { return sessionStorage.getItem('crm-demo') === '1'; } catch { return false; } })();
+const SPEICHER = DEMO ? 'schadensfaelle-demo' : 'schadensfaelle-v1', PIN_SPEICHER = 'schadensfaelle-pin';
 /** Unterfenster der Windows-App: eigener Bereich, gleicher Datenstand. Abgleich, Mailabruf und Updates laufen nur im Hauptfenster. */
 const NEBENFENSTER = /[?&]neben=1(&|$)/.test(location.search);
 /** Losgekoppeltes Fenster: zeigt nur einen Datensatz (z. B. eine Mail) – ohne Navigation und Liste. */
@@ -1367,10 +1371,10 @@ const LEER = () => ({ faelle: {}, verlauf: {}, anlagen: {}, auftraggeber: {}, ..
   einstellungen: { firma: '', bearbeiter: '', funktion: '', wiedervorlageTage: 7 } });
 let S = LEER();
 try { S = Object.assign(LEER(), JSON.parse(localStorage.getItem(SPEICHER) || '{}')); } catch { /* beschädigter Stand: neu beginnen, die Cloud liefert nach */ }
-let PIN = ''; try { PIN = localStorage.getItem(PIN_SPEICHER) || ''; } catch {}
+let PIN = ''; try { if (!DEMO) PIN = localStorage.getItem(PIN_SPEICHER) || ''; } catch {}
 const apiUrl = () => S.apiUrl || window.API_URL; // eine auf dem Gerät eingetragene Adresse geht vor
 /** Wird mit der Cloud abgeglichen (Adresse vorhanden, nicht „nur auf diesem Gerät“)? */
-const mitCloud = () => !!apiUrl() && !S.nurLokal;
+const mitCloud = () => !DEMO && !!apiUrl() && !S.nurLokal;
 
 /**
  * Großer Bestand: Passt der Stand nicht mehr in den localStorage (etwa 5 MB), liegt er ab dann in IndexedDB („stand“).
@@ -2108,7 +2112,7 @@ function benutzerDialog(b, liste) {
 }
 /** Rolle auf diesem Gerät: ADMIN (PIN oder ohne Cloud), DISPO, FAHRER. */
 // Fail closed: mit Cloud gibt es ohne Anmeldung nichts zu sehen; angemeldet, aber Rolle (noch) unbekannt → Fahrer-Ansicht bis zum Abgleich – nie Admin.
-const rolle = () => (!mitCloud() ? 'ADMIN' : !PIN ? 'GESPERRT' : (S.zugang && S.zugang.rolle) || 'FAHRER');
+const rolle = () => (DEMO ? 'FAHRER' : !mitCloud() ? 'ADMIN' : !PIN ? 'GESPERRT' : (S.zugang && S.zugang.rolle) || 'FAHRER');
 const ROLLEN_TEXT = { ADMIN: 'Admin', DISPO: 'Disposition / Büro', FAHRER: 'Fahrer' };
 /** Bereiche je Rolle (die Cloud gibt ohnehin nur die erlaubten Daten heraus). */
 const FAHRER_BEREICHE = new Set(['fahrer', 'kalender', 'aufgaben', 'zeiten', 'faelle']);
@@ -3030,7 +3034,9 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('change', e => { if (!istAdmin() && e.target.matches && e.target.matches(NUR_ADMIN_DATEI.join(','))) { e.stopImmediatePropagation(); e.target.value = ''; toast('Nur für Admins'); } }, true);
 /** Einstellungs-Karten je Rolle (nach Überschrift). */
-const EINSTELLUNGEN_ERLAUBT = { DISPO: ['Absender', 'Wiedervorlage', 'Anmeldung', 'E-Mail: Signatur und Textbausteine', 'Akquise', 'Bedienung', 'E-Mail'], FAHRER: ['Anmeldung', 'Bedienung'] };
+const EINSTELLUNGEN_ERLAUBT = { DISPO: ['Absender', 'Wiedervorlage', 'Anmeldung', 'E-Mail: Signatur und Textbausteine', 'Akquise', 'Bedienung', 'E-Mail'], FAHRER: ['Anmeldung', 'Updates', 'Bedienung'] };
+/** Pannenhilfe für den Notfall-Knopf, solange in den Einstellungen nichts anderes steht. */
+const PANNENHILFE_STANDARD = '015228294323';
 
 /** Abmelden: erst noch abgleichen, dann alle Daten vom Gerät entfernen – das nächste Konto sieht nichts davon. */
 async function abmeldenUndLeeren(trotzdem = false) {
@@ -3050,10 +3056,65 @@ function sperrbild() {
   $('#navi').innerHTML = ''; $('#detail').innerHTML = ''; $('#zurueck').hidden = true;
   $('#liste').innerHTML = `<div class="karte block" style="margin-top:12px"><h2>${esc(t('Anmeldung nötig'))}</h2>
     <p class="leise" style="margin:8px 0 14px">${esc(t('Diese App ist mit der Cloud verbunden. Bitte mit deinem Benutzernamen und Passwort anmelden.'))}</p>
-    <button class="knopf voll" data-anmelden>${esc(t('Anmelden'))}</button></div>`;
+    <button class="knopf voll" data-anmelden>${esc(t('Anmelden'))}</button>
+    <button class="knopf" data-demo-start style="margin-top:10px">🎓 ${esc(t('Demo ausprobieren (ohne Anmeldung)'))}</button></div>`;
   zeichneSync();
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-anmelden]')) anmeldung(); });
+
+// ---------- Demo der Fahrer-App ----------
+/** Startet die Demo (eigener Stand, Sprache wird mitgenommen); echte Daten und Anmeldung bleiben unberührt. */
+function demoStarten() {
+  try {
+    sessionStorage.setItem('crm-demo', '1'); sessionStorage.setItem('crm-demo-sprache', sprache());
+    sessionStorage.setItem('crm-demo-bereich', localStorage.getItem('crm-bereich') || ''); localStorage.removeItem('schadensfaelle-demo');
+  } catch { toast('Demo nicht möglich'); return; }
+  location.hash = '#/'; location.reload();
+}
+function demoBeenden() {
+  try {
+    const b = sessionStorage.getItem('crm-demo-bereich'); sessionStorage.removeItem('crm-demo'); localStorage.removeItem('schadensfaelle-demo');
+    if (b) localStorage.setItem('crm-bereich', b); else localStorage.removeItem('crm-bereich');
+  } catch {}
+  location.hash = '#/'; location.reload();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-demo-start]')) demoStarten();
+  else if (e.target.closest('[data-demo-ende]')) demoBeenden();
+  else if (DEMO) { // nichts verlässt die Demo: Anrufe, SMS, WhatsApp, Mails
+    const a = e.target.closest('a[href^="tel:"],a[href^="sms:"],a[href^="mailto:"],a[href*="wa.me"]');
+    if (a) { e.preventDefault(); e.stopPropagation(); toast(T('Demo: In echt würde jetzt angerufen bzw. eine Nachricht geöffnet.')); }
+  }
+}, true);
+/** Legt beim ersten Start der Demo Beispieldaten an (ein Fahrer, heute eine Sammeltour mit Stopps und Nachnahme, morgen eine Tour) und zeigt das Demo-Band. */
+function demoEinrichten() {
+  const raus = /^(tel|sms|mailto):|wa\.me|api\.whatsapp/;
+  const o1 = oeffne, o2 = oeffneLink;
+  oeffne = a => (raus.test(a) ? toast(T('Demo: In echt würde jetzt angerufen bzw. eine Nachricht geöffnet.')) : o1(a));
+  oeffneLink = a => (raus.test(a) ? toast(T('Demo: In echt würde jetzt angerufen bzw. eine Nachricht geöffnet.')) : o2(a));
+  if (!alle('touren').length) {
+    S.nurLokal = true;
+    try { S.einstellungen.sprache = sessionStorage.getItem('crm-demo-sprache') || 'de'; } catch {}
+    S.einstellungen.firma = 'Demo Transport'; S.einstellungen.rechnung = { ...rechnungsDaten(), name: 'Demo Transport', telefon: '0211 000000' };
+    FuhrparkAktionen.speichern({ kennzeichen: 'D-EMO 100', status: 'AKTIV' });
+    const ich = PersonalAktionen.speichern({ name: 'Demo Fahrer', rolle: 'FAHRER', telefon: '0151 0000000' });
+    const bf = PersonalAktionen.speichern({ name: 'Max Muster', rolle: 'BEIFAHRER', telefon: '0151 0000001' });
+    S.einstellungen.ichId = ich;
+    const t = TourAktionen.neu(heute(), { kennzeichen: 'D-EMO 100', auftraggeber: 'Möbelhaus Beispiel', name: 'Sammeltour Demo', fahrerId: ich, beifahrerIds: bf, uhrzeit: '07:00', notiz: 'Demo: Probiere Abfahrtskontrolle, Stopps abhaken, Nachnahme und Abliefern aus.' });
+    [{ kundeName: 'Frau Beispiel', adresse: 'Königsallee 1, 40212 Düsseldorf', kundeTelefon: '0151 0000002', zeitfenster: '8–10 Uhr', notiz: '2. OG, kein Aufzug' },
+      { kundeName: 'Herr Muster', adresse: 'Rheinuferstraße 5, 40213 Düsseldorf', kundeTelefon: '0151 0000003', zeitfenster: '10–12 Uhr', betragCent: 24900 },
+      { kundeName: 'Lager Nord', adresse: 'Industriestraße 9, 40231 Düsseldorf', art: 'ABHOLUNG', zeitfenster: '13–14 Uhr' }]
+      .forEach((s, i) => StoppAktionen.speichern({ tourId: t, reihenfolge: i + 1, ...s }));
+    TourAktionen.neu(plusTage(heute(), 1), { kennzeichen: 'D-EMO 100', auftraggeber: 'Möbelhaus Beispiel', name: 'Küchenmontage', fahrerId: ich, uhrzeit: '08:00' });
+    try { localStorage.setItem('crm-bereich', 'fahrer'); } catch {}
+    speichere(); bereichWechseln('fahrer');
+  }
+  const band = Object.assign(document.createElement('div'), { id: 'demo-band' });
+  band.title = T('Beispieldaten – nichts wird gesendet');
+  band.innerHTML = `🎓 <b>${esc(T('Demo'))}</b> <span>${esc(T('Beispieldaten – nichts wird gesendet'))}</span> <button class="knopf" data-demo-ende aria-label="${esc(T('Demo beenden'))}" title="${esc(T('Demo beenden'))}">✕</button>`;
+  document.body.appendChild(band); document.body.classList.add('demo');
+  zeichne();
+}
 
 /** Titel der aktuellen Ansicht in der Kopfleiste (Apple: nie den App-Namen); Windows behält den App-Namen in der Titelleiste. */
 /** Werkzeugleiste der sichtbaren Ansicht (für das „⋯“-Menü der Navigationsleiste am iPhone). */
@@ -3134,18 +3195,34 @@ function zeichneJetzt() {
 /** Neu zeichnen nach einem Abgleich im Hintergrund: Feld, in dem getippt wird, behält Eingabe, Cursor und Markierung;
  *  Scrollstand von Seite und inneren Listen bleibt (Safari springt sonst). Feld nicht wiederauffindbar → später zeichnen.
  *  vomNutzer (nach eigener Änderung): sofort zeichnen und den Feldwert nicht zurücksetzen – nur Scrollstand und Fokus halten. */
+/** Wiederfindbarer Ort eines fokussierten Elements ohne id/name: nächster Anker (id oder Tourzeile) + Nummer darin. */
+const FOKUSSIERBAR = 'input,select,textarea,button,a[href],[tabindex]:not([tabindex="-1"])';
+function fokusPfad(a) {
+  const anker = a && a.parentElement && a.parentElement.closest('[data-tour-zeile],[id]');
+  if (!anker || !anker.closest('#liste,#detail')) return null;
+  const sel = anker.id ? '#' + CSS.escape(anker.id) : `[data-tour-zeile="${CSS.escape(anker.dataset.tourZeile)}"]`;
+  return { sel, nr: [...anker.querySelectorAll(FOKUSSIERBAR)].indexOf(a) };
+}
+// Letzter Fokus und letztes Tab: Zeichnet ein change-Handler beim Tab synchron neu, ist das Feld weg, bevor der Browser weiterspringt –
+// der Fokus fiele auf die Seite und die nächsten Buchstaben lösten Tastenkürzel aus (Seite springt).
+const LETZTER_FOKUS = { el: null, pfad: null, tab: 0, rueck: false };
+document.addEventListener('focusin', e => { if (e.target.closest && e.target.closest('#liste,#detail')) Object.assign(LETZTER_FOKUS, { el: e.target, pfad: fokusPfad(e.target) }); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Tab') Object.assign(LETZTER_FOKUS, { tab: Date.now(), rueck: e.shiftKey }); }, true);
+const fokusFinden = p => { const anker = p && document.querySelector(p.sel); return anker ? anker.querySelectorAll(FOKUSSIERBAR)[p.nr] || null : null; };
 function zeichneImHintergrund(vomNutzer = false) {
   clearTimeout(zeichneImHintergrund.spaeter);
   const a = document.activeElement;
   const tippt = a && !a.closest('dialog') && a.matches('input:not([type=button],[type=submit],[type=checkbox],[type=radio]),textarea,select,[contenteditable=""],[contenteditable=true]');
   const feldSchluessel = tippt && (a.id ? '#' + CSS.escape(a.id) : a.name && a.form && a.form.id ? '#' + CSS.escape(a.form.id) + ' [name="' + CSS.escape(a.name) + '"]' : '');
   if (!vomNutzer && tippt && (!feldSchluessel || a.isContentEditable)) { zeichneImHintergrund.spaeter = setTimeout(zeichneImHintergrund, 1500); return; }
+  const pfad = !feldSchluessel && a && a !== document.body && fokusPfad(a);
+  const imTab = (!a || a === document.body) && LETZTER_FOKUS.el && LETZTER_FOKUS.el.isConnected && LETZTER_FOKUS.pfad && Date.now() - LETZTER_FOKUS.tab < 500 && { ...LETZTER_FOKUS }; // z. B. Knopf oder Tourfeld: ging der Fokus verloren, liefe das nächste Tab zum Seitenanfang
   const feld = tippt && feldSchluessel && { wert: a.value, von: a.selectionStart, bis: a.selectionEnd, richtung: a.selectionDirection, nr: [...document.querySelectorAll(feldSchluessel)].indexOf(a) };
   const schluessel = el => el.id ? '#' + CSS.escape(el.id) : typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).map(c => CSS.escape(c)).join('.') : '';
   const innen = [...document.querySelectorAll('#liste, #detail, #liste *, #detail *')].filter(el => el.scrollTop || el.scrollLeft).map(el => [schluessel(el), el.scrollTop, el.scrollLeft]).filter(([k]) => k);
   const x = scrollX, y = scrollY, b = document.body;
   b.style.minHeight = document.documentElement.scrollHeight + 'px'; // Bilder laden nach: Seite nicht kurz schrumpfen lassen
-  zeichne();
+  zeichne(); hilfeAnbringen(); // „?“-Knöpfe sofort, sonst fehlt der fokussierte Knopf beim Wiederfinden
   for (const [k, t, l] of innen) { const el = document.querySelector(k); if (el) { el.scrollTop = t; el.scrollLeft = l; } }
   if (feld) {
     const n = a.isConnected ? null : document.querySelectorAll(feldSchluessel)[feld.nr]; // nicht ersetzt → Fokus ist noch da
@@ -3154,6 +3231,16 @@ function zeichneImHintergrund(vomNutzer = false) {
       n.focus({ preventScroll: true });
       try { if (feld.von != null && n.value === feld.wert) n.setSelectionRange(feld.von, feld.bis, feld.richtung); } catch {} // z. B. type=date kennt keine Markierung
     }
+  } else if (pfad && !a.isConnected) { const n = fokusFinden(pfad); if (n && n.tagName === a.tagName) n.focus({ preventScroll: true }); }
+  else if (imTab && !imTab.el.isConnected) {
+    // sofort (sonst landen schnell getippte Buchstaben als Tastenkürzel auf der Seite); der Browser kann das alte, entfernte Ziel nicht mehr fokussieren
+    const weiter = () => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const n = fokusFinden(imTab.pfad); if (!n) return;
+      const l = [...document.querySelectorAll(FOKUSSIERBAR)].filter(x => !x.disabled && x.getClientRects().length), i = l.indexOf(n);
+      (l[i + (imTab.rueck ? -1 : 1)] || n).focus({ preventScroll: true });
+    };
+    weiter(); setTimeout(weiter, 0);
   }
   if (scrollX !== x || scrollY !== y) window.scrollTo(x, y);
   clearTimeout(zeichneImHintergrund.hoehe); zeichneImHintergrund.hoehe = setTimeout(() => { b.style.minHeight = ''; }, 1500);
@@ -3167,7 +3254,7 @@ function zeichneListe(r = route()) {
 
     // Während in der Tourenplanung getippt wird, nicht neu zeichnen (z. B. bei einem Abgleich im Hintergrund).
     if (ANSICHT.bereich === 'touren' && tourEingabeOffen()) {
-      clearTimeout(zeichneListe.spaeter); zeichneListe.spaeter = setTimeout(() => zeichneListe(), 1500); return;
+      clearTimeout(zeichneListe.spaeter); zeichneListe.spaeter = setTimeout(() => zeichneImHintergrund(true), 1500); return;
     }
     const inhalt = { termine: () => zeichneTermine(), postfach: () => zeichnePostfach(r), finanzen: () => zeichneFinanzen(r), fuhrpark: () => zeichneFuhrpark(r), uebersicht: () => zeichneUebersicht(),
       touren: () => zeichneTouren(), personal: () => zeichnePersonal(r), auswertung: () => zeichneAuswertung(), kalender: () => zeichneKalender(), aufgaben: () => zeichneAufgaben(),
@@ -3630,8 +3717,8 @@ function zeichneEinstellungen() {
   }
   for (const p of $('#detail').querySelectorAll(':scope > p')) p.remove();
   if (rolle() === 'FAHRER') {
-    // Fahrer: nur Sprache, Darstellung, Abmelden – keine Personenwahl, keine Leisten-Auswahl
-    $('#detail').querySelectorAll('[data-einst-wahl="ichId"], [data-nav-unten], [data-einst-wahl="navUnten"]').forEach(x => (x.closest('label') || x.closest('.chips') || x).remove());
+    // Fahrer: nur Sprache, Oberfläche, Darstellung, Updates, Abmelden – Büro-Einstellungen (Umsatzziel, Zinsen, Pannennummer …) gehören nicht aufs Fahrerhandy
+    $('#detail').querySelectorAll('[data-einst-wahl="ichId"], [data-nav-unten], [data-einst-wahl="navUnten"], [data-einst-wahl="startseite"], [data-einst-wahl="mitteilung"], [data-einst="umsatzZiel"], [data-einst="basiszins"], [data-einst="pannenhilfe"], [data-datenqualitaet], [data-einst-wahl="fotoPflicht"]').forEach(x => (x.closest('label') || x.closest('.chips') || x).remove());
     $('#detail').querySelectorAll('.karte.block .chips, .karte.block p.leise').forEach(x => x.remove());
   }
 }
@@ -3698,11 +3785,12 @@ function zeichneEinstellungenVoll() {
       <label class="feld">Tägliche Mitteilung (Touren, Fristen, Vorschläge – solange die App offen ist)<select data-einst-wahl="mitteilung"><option value="">aus</option><option value="1" ${e.mitteilung ? 'selected' : ''}>an</option></select></label>
       <label class="feld">Umsatzziel pro Monat in € netto (Fortschritt in Übersicht und Finanzen; leer = aus)<input data-einst="umsatzZiel" inputmode="decimal" value="${esc(e.umsatzZiel || '')}"></label>
       <label class="feld">Basiszinssatz in % (für Verzugszinsen; halbjährlich bei der Bundesbank prüfen)<input data-einst="basiszins" inputmode="decimal" value="${esc(e.basiszins ?? '1,27')}"></label>
-      <label class="feld">Pannenhilfe-Telefon (für den Notfall-Knopf der Fahrer)<input data-einst="pannenhilfe" inputmode="tel" value="${esc(e.pannenhilfe || '')}"></label>
+      <label class="feld">Pannenhilfe-Telefon (für den Notfall-Knopf der Fahrer)<input data-einst="pannenhilfe" inputmode="tel" value="${esc(e.pannenhilfe || '')}" placeholder="${PANNENHILFE_STANDARD} (Standard)"></label>
       <button class="knopf" data-datenqualitaet>🩺 Datenqualität prüfen</button>
       <label class="feld">Foto bei Ablieferung (Fahrer-App)<select data-einst-wahl="fotoPflicht"><option value="">freiwillig</option><option value="1" ${e.fotoPflicht ? 'selected' : ''}>Pflicht – ohne Foto kein „Abgeliefert“</option></select></label>
       <label class="feld">Oberfläche<select data-einst-wahl="oberflaeche">${[['neu', 'neu (Glas, Animationen)'], ['klassisch', 'klassisch']].map(([k, l]) => `<option value="${k}" ${(e.oberflaeche || 'neu') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
+      <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${DEMO ? '<button class="knopf" data-demo-ende>✕ Demo beenden</button>' : '<button class="knopf" data-demo-start>🎓 Fahrer-App ausprobieren (Demo)</button>'}<p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
       <div class="chips">${Object.entries(BEREICHE).map(([k, [l, sy]]) => `<button class="chip" data-nav-unten="${k}" aria-pressed="${navUnten().includes(k)}">${sy} ${l}</button>`).join('')}</div></div>
     <div class="karte block"><h3>Daten</h3><button class="knopf" id="csv">Fallliste für Excel exportieren (CSV)</button>
       <p class="leise" style="margin:10px 0 6px">Nach Tests: alle Angebote und Rechnungen samt erfasster Zahlungen entfernen – auf allen Geräten. Die Nummern beginnen danach wieder bei der Startnummer.</p>
@@ -5484,6 +5572,14 @@ $('#detail').addEventListener('change', e => {
   const liste = positionen(b); liste.push({ bez: p.bezeichnung, einheit: p.einheit || '', menge: 1, einzelCent: p.betragCent || 0 });
   BelegAktionen.speichern({ ...b, positionen: JSON.stringify(liste) });
 });
+// Jedes Feld beim Verlassen übernehmen: sonst baut ein Neuzeichnen zwischendurch (Abgleich, andere Änderung) das Formular
+// aus dem gespeicherten Stand neu auf, und bei langen Rechnungen gehen bearbeitete Positionen verloren.
+$('#detail').addEventListener('change', e => {
+  const r = route(), b = r.art === 'beleg' && S.belege[r.id];
+  if (!b || e.target.id === 'aus-preisliste' || !e.target.closest('#beleg-form') || ['BEZAHLT', 'STORNIERT'].includes(b.status)) return;
+  const n = belegAusFormular(b);
+  if (['datum', 'faelligAm', 'mwstProzent', 'einleitung', 'schluss', 'notiz', 'bestellnummer', 'unterzeichner', 'positionen'].some(k => String(n[k] ?? '') !== String(b[k] ?? ''))) BelegAktionen.speichern(n);
+});
 $('#detail').addEventListener('submit', e => {
   if (e.target.id !== 'beleg-form') return;
   e.preventDefault(); BelegAktionen.speichern(belegAusFormular(S.belege[route().id])); toast('Gespeichert');
@@ -6846,9 +6942,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-fs]'); if (!b) return;
   const s = S.stopps[b.closest('[data-fstopp]').dataset.fstopp]; if (!s) return;
   if (b.dataset.fs === 'navi') { navigation(s.adresse); return; }
-  const wer = prompt(`${T('Stopp')} ${s.reihenfolge} ${T('erledigt – Name des Empfängers (optional):')}`, s.kundeName || '');
-  if (wer === null) return;
-  if (StoppAktionen.erledigen(s, wer.trim())) toast(T('Alle Stopps erledigt – jetzt die Tour abliefern'), 6000); else toast(T('Stopp erledigt'));
+  if (S.touren[s.tourId]) abliefernDialog(S.touren[s.tourId], s); // Name, Unterschrift, Fotos, Bemerkung je Stopp
 });
 
 // ---------- Rollkarte (PDF) → Stoppliste ----------
@@ -9245,7 +9339,7 @@ function datenqualitaetDialog() {
 /** Notfall (Fahrer): Disposition, 112, Polizei, Pannenhilfe, Versicherung des Fahrzeugs, Unfall-Checkliste. */
 function notfallDialog() {
   const t = alle('touren').filter(x => x.datum === heute() && teamVon(x).includes(ichId()) && x.status !== 'STORNIERT').sort((a, b) => (a.status === 'UNTERWEGS' ? -1 : 0) - (b.status === 'UNTERWEGS' ? -1 : 0))[0];
-  const z = t && fahrzeugZumKz(t.kennzeichen), dispo = rechnungsDaten().telefon, panne = S.einstellungen.pannenhilfe, nr = x => String(x).replace(/[^\d+]/g, '');
+  const z = t && fahrzeugZumKz(t.kennzeichen), dispo = rechnungsDaten().telefon, panne = S.einstellungen.pannenhilfe || PANNENHILFE_STANDARD, nr = x => String(x).replace(/[^\d+]/g, '');
   dialog(`<h2>🆘 ${esc(T('Notfall'))}</h2><div class="liste" id="notfall">
     <a class="vorlage" href="tel:112"><b>🚑 112 – ${esc(T('Rettung / Feuerwehr'))}</b></a><a class="vorlage" href="tel:110"><b>🚓 110 – ${esc(T('Polizei'))}</b></a>
     ${dispo ? `<a class="vorlage" href="tel:${esc(nr(dispo))}"><b>📞 ${esc(T('Disposition'))}</b> <span class="leise">${esc(dispo)}</span></a>` : ''}
@@ -9304,7 +9398,7 @@ function zeichneFahrer() {
       <p class="leise">${esc(T('Team'))}: ${esc(teamVon(x).map(id => maName(id) + (id === x.fahrerId ? ` (${T('Fahrer')})` : '')).join(', '))}</p>
       ${x.notiz ? `<p class="hinweis-box">ℹ ${esc(x.notiz)}</p>` : ''}${warnNotiz(S.auftraggeber[x.auftraggeberId]) ? `<p class="hinweis-box warn-notiz" style="color:var(--rot-t)">⚠ ${esc(warnNotiz(S.auftraggeber[x.auftraggeberId]))}</p>` : ''}${fahrerStoppsHtml(x)}${sig ? `<p class="leise">✍ ${esc(T('Unterschrift liegt vor'))}</p>` : ''}
       ${x.datum === t ? `<div class="fahrer-knoepfe">
-        ${!fertig && x.kennzeichen ? (kontrolleHeute(x) ? `<span class="marke gruen">✓ ${esc(T('Abfahrtskontrolle erledigt'))}</span>` : `<button class="knopf tonal" data-fahrer="kontrolle">🔍 ${esc(T('Abfahrtskontrolle'))}</button>`) : ''}
+        ${!fertig && x.kennzeichen ? (kontrolleHeute(x) ? `<span class="marke gruen">✓ ${esc(T('Abfahrtskontrolle erledigt'))}</span>` : `<button class="knopf tonal" data-fahrer="kontrolle">🔍 ${esc(T("Abfahrtskontrolle")).replace("skontrolle", "s&shy;kontrolle")}</button>`) : ''}
         ${!fertig && x.status !== 'UNTERWEGS' ? `<button class="knopf voll" data-fahrer="los">▶ ${esc(T('Losfahren'))}</button>` : ''}
         ${!fertig ? `<button class="knopf voll" data-fahrer="abliefern">✓ ${esc(T('Abliefern'))}</button>` : ''}
         ${stoppSumme(x.id) && !nachnahmeQuittung(x) ? `<button class="knopf tonal" data-fahrer="nachnahme">💶 ${esc(T('Nachnahme abgeben'))}</button>` : ''}
@@ -9335,12 +9429,15 @@ function unterschriftFeld(canvas) {
   return { leer: () => leer, loeschen: () => { ctx.fillRect(0, 0, canvas.width, canvas.height); leer = true; }, blob: () => new Promise(ok => canvas.toBlob(ok, 'image/png')) };
 }
 /** Abliefern: Empfänger, Unterschrift, Fotos. */
-function abliefernDialog(t) {
-  dialog(`<form method="dialog" id="abliefern-form"><h2>${esc(T('Abliefern'))}</h2><p class="leise">${esc(tourText(t))}</p>
-    <label class="feld">${esc(T('Name des Empfängers'))}<input name="empfaenger" value="${esc(t.empfaenger || '')}" autocomplete="off"></label>
+/** Abliefern einer Tour – oder mit stopp eines einzelnen Stopps (Unterschrift/Fotos als Anlage der Tour, Stopp wird erledigt). */
+function abliefernDialog(t, stopp = null) {
+  const titel = stopp ? `${T('Stopp')} ${stopp.reihenfolge}: ${stopp.kundeName || stopp.adresse || ''}` : '';
+  dialog(`<form method="dialog" id="abliefern-form"><h2>${esc(T('Abliefern'))}</h2><p class="leise">${esc(stopp ? titel : tourText(t))}</p>
+    ${stopp && stopp.betragCent ? `<p class="hinweis-box">💶 ${esc(T('Nachnahme kassieren'))}: ${esc(geld(stopp.betragCent))}</p>` : ''}
+    <label class="feld">${esc(T('Name des Empfängers'))}<input name="empfaenger" value="${esc(stopp ? stopp.empfaenger || stopp.kundeName || '' : t.empfaenger || '')}" autocomplete="off"></label>
     <p class="leise" style="margin:6px 0 2px">${esc(T('Unterschrift des Empfängers'))}</p><canvas id="sig" width="600" height="220" class="unterschrift-feld" dir="ltr"></canvas>
     <button type="button" class="knopf text" id="sig-weg">${esc(T('Unterschrift löschen'))}</button>
-    <label class="feld">${esc(T('km-Stand am Ende (optional)'))}<input name="kmEnde" inputmode="numeric" value="${t.kmEnde ?? ''}"></label>
+    ${stopp ? '' : `<label class="feld">${esc(T('km-Stand am Ende (optional)'))}<input name="kmEnde" inputmode="numeric" value="${t.kmEnde ?? ''}"></label>`}
     <label class="feld">${esc(T('Bemerkung (z. B. Schaden, Fehlmenge)'))}<textarea name="bemerkung"></textarea></label>
     <label class="knopf">📷 ${esc(T('Fotos hinzufügen'))}${S.einstellungen.fotoPflicht ? ' (' + esc(T('Pflicht')) + ')' : ''}<input type="file" id="ablief-foto" accept="image/*" capture="environment" multiple hidden></label><span class="leise" id="ablief-fotos"></span>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">✓ ${esc(T('Abgeliefert'))}</button></div></form>`);
@@ -9349,14 +9446,23 @@ function abliefernDialog(t) {
   $('#ablief-foto').onchange = e => { fotos = fotos.concat([...e.target.files]); $('#ablief-fotos').textContent = fotos.length + ' ' + T('Foto(s)'); };
   $('#abliefern-form').onsubmit = async ev => {
     ev.preventDefault();
-    if (S.einstellungen.fotoPflicht && !fotos.length && !anlagenVon(t.id).some(a => /^Foto/.test(a.anzeigename || ''))) { toast(T('Bitte mindestens ein Foto der Ablieferung machen.'), 6000); return; }
+    if (S.einstellungen.fotoPflicht && !fotos.length && (stopp || !anlagenVon(t.id).some(a => /^Foto/.test(a.anzeigename || '')))) { toast(T('Bitte mindestens ein Foto der Ablieferung machen.'), 6000); return; }
     const knopf = ev.submitter; if (knopf) { if (knopf.disabled) return; knopf.disabled = true; } // Doppeltippen würde Unterschrift und Fotos doppelt speichern
     const w = Object.fromEntries([...new FormData(ev.target)].map(([k, v]) => [k, String(v).trim()])), zeit = `${datumText(heute())} ${jetztZeit()}`;
     try {
-      if (!sig.leer()) await legeAnlage(t.id, new File([await sig.blob()], `${w.empfaenger || 'Empfänger'} ${heute()}.png`, { type: 'image/png' }), 'Unterschrift – ');
-      for (const f of fotos) await legeAnlage(t.id, f, 'Foto Ablieferung – ');
+      const zu = stopp ? `Stopp ${stopp.reihenfolge} ` : '';
+      if (!sig.leer()) await legeAnlage(t.id, new File([await sig.blob()], `${w.empfaenger || 'Empfänger'} ${heute()}.png`, { type: 'image/png' }), `Unterschrift ${zu}– `);
+      for (const f of fotos) await legeAnlage(t.id, f, `Foto Ablieferung ${zu}– `);
     } catch (fehler) { if (knopf) knopf.disabled = false; toast(T('Nicht gespeichert') + ': ' + (fehler && fehler.message || fehler)); return; }
     $('#dialog').close();
+    if (stopp) {
+      const s = S.stopps[stopp.id] || stopp;
+      if (w.bemerkung) { merke('stopps', { ...s, notiz: [s.notiz, `Bei Ablieferung (${zeit}): ${w.bemerkung}`].filter(Boolean).join('\n'), geaendertAm: jetztIso() });
+        AufgabeAktionen.speichern({ titel: `Bemerkung bei Ablieferung prüfen: Stopp ${s.reihenfolge} ${s.kundeName || ''} – ${tourText(t)}`, text: w.bemerkung, faelligAm: heute(), prioritaet: 'HOCH', bezugArt: 'tour', bezugId: t.id }); }
+      const alle = StoppAktionen.erledigen(S.stopps[stopp.id] || s, w.empfaenger);
+      toast(alle ? T('Alle Stopps erledigt – jetzt die Tour abliefern') : T('Stopp erledigt'), alle ? 6000 : 3000);
+      return;
+    }
     tourStatusSetzen(S.touren[t.id], w.bemerkung ? 'PROBLEM' : 'ERLEDIGT', { empfaenger: w.empfaenger, abgeliefertAm: zeit, kmEnde: w.kmEnde ? kmLesen(w.kmEnde) : t.kmEnde ?? null,
       notiz: w.bemerkung ? [t.notiz, `Bei Ablieferung (${zeit}): ${w.bemerkung}`].filter(Boolean).join('\n') : t.notiz });
     if (w.bemerkung) AufgabeAktionen.speichern({ titel: `Bemerkung bei Ablieferung prüfen: ${tourText(t)}`, text: w.bemerkung, faelligAm: heute(), prioritaet: 'HOCH', bezugArt: 'tour', bezugId: t.id });
@@ -9380,7 +9486,7 @@ $('#liste').addEventListener('click', async e => {
       const pause = (st.pause || 0) + (st.pauseAb ? Math.max(0, zeitMin(jetzt) - zeitMin(st.pauseAb)) : 0);
       ZeitAktionen.speichern({ mitarbeiterId: id, datum: st.datum, beginn: st.beginn, ende: jetzt, pauseMin: pause, quelle: 'STEMPEL', bestaetigt: true });
       setzeStempel(null);
-      const h = arbzgPruefen(id, st.datum).filter(([fa]) => fa === 'rot'); toast(h.length ? 'Gespeichert – Hinweis: ' + h[0][1] : T('Feierabend gespeichert ✓'), 6000);
+      const h = arbzgPruefen(id, st.datum).filter(([fa]) => fa === 'rot'); toast(h.length ? T('Gespeichert') + ' · ' + T(h[0][1]) : T('Feierabend gespeichert ✓'), 6000);
     }
     zeichneListe(); return;
   }
@@ -13363,6 +13469,7 @@ document.addEventListener('auxclick', e => { if (e.button !== 1) return; const b
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="#/"]'); if (a && (e.ctrlKey || e.metaKey) && fensterNeu(ANSICHT.bereich, a.getAttribute('href'))) e.preventDefault(); }, true);
 document.addEventListener('keydown', e => { if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'n' && fensterNeu(ANSICHT.bereich, location.hash.startsWith('#/') ? location.hash : '')) e.preventDefault(); });
 setTimeout(qrAufruf, 0);
+if (DEMO) demoEinrichten();
 window.__appBereit = true;
 </script>
 </body>

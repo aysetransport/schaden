@@ -1,15 +1,15 @@
 {
- "stand": 1796916513,
- "version": "4.24.8",
+ "stand": 1796921308,
+ "version": "4.24.9",
  "minNativ": 1,
  "dateien": {
   "index.html": {
-   "sha256": "40ad62e64ff9d20cca572f1a699197d97b45fbd06911ec01145926b7b48667ea",
-   "groesse": 1367387
+   "sha256": "a4b7fe4fbf63038aa204ab59941e186ec2fb1a64125c569563e5130a97a81418",
+   "groesse": 1377532
   },
   "sprachen.json": {
-   "sha256": "abb949525725f0269a57f895e25dd083a96d02d29988ce1c1c0f926276586603",
-   "groesse": 791985
+   "sha256": "ed17eaf7ec5c686e89c5ef2a6e5629245cec288f118e891e6db283d12f70c941",
+   "groesse": 826486
   },
   "manifest.webmanifest": {
    "sha256": "a0c1dd5757b43cebfeea39f64f1c02560a684ee59516bbf45e639146fb15af18",
