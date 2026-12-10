@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796921308; window.WEB_VERSION = '4.24.9';
+window.WEB_STAND = 1796922551; window.WEB_VERSION = '4.24.10';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -3718,7 +3718,7 @@ function zeichneEinstellungen() {
   for (const p of $('#detail').querySelectorAll(':scope > p')) p.remove();
   if (rolle() === 'FAHRER') {
     // Fahrer: nur Sprache, Oberfläche, Darstellung, Updates, Abmelden – Büro-Einstellungen (Umsatzziel, Zinsen, Pannennummer …) gehören nicht aufs Fahrerhandy
-    $('#detail').querySelectorAll('[data-einst-wahl="ichId"], [data-nav-unten], [data-einst-wahl="navUnten"], [data-einst-wahl="startseite"], [data-einst-wahl="mitteilung"], [data-einst="umsatzZiel"], [data-einst="basiszins"], [data-einst="pannenhilfe"], [data-datenqualitaet], [data-einst-wahl="fotoPflicht"]').forEach(x => (x.closest('label') || x.closest('.chips') || x).remove());
+    $('#detail').querySelectorAll('[data-einst-wahl="ichId"], [data-nav-unten], [data-einst-wahl="navUnten"], [data-einst-wahl="startseite"], [data-einst-wahl="mitteilung"], [data-einst="umsatzZiel"], [data-einst="basiszins"], [data-einst="pannenhilfe"], [data-datenqualitaet]').forEach(x => (x.closest('label') || x.closest('.chips') || x).remove());
     $('#detail').querySelectorAll('.karte.block .chips, .karte.block p.leise').forEach(x => x.remove());
   }
 }
@@ -3787,7 +3787,6 @@ function zeichneEinstellungenVoll() {
       <label class="feld">Basiszinssatz in % (für Verzugszinsen; halbjährlich bei der Bundesbank prüfen)<input data-einst="basiszins" inputmode="decimal" value="${esc(e.basiszins ?? '1,27')}"></label>
       <label class="feld">Pannenhilfe-Telefon (für den Notfall-Knopf der Fahrer)<input data-einst="pannenhilfe" inputmode="tel" value="${esc(e.pannenhilfe || '')}" placeholder="${PANNENHILFE_STANDARD} (Standard)"></label>
       <button class="knopf" data-datenqualitaet>🩺 Datenqualität prüfen</button>
-      <label class="feld">Foto bei Ablieferung (Fahrer-App)<select data-einst-wahl="fotoPflicht"><option value="">freiwillig</option><option value="1" ${e.fotoPflicht ? 'selected' : ''}>Pflicht – ohne Foto kein „Abgeliefert“</option></select></label>
       <label class="feld">Oberfläche<select data-einst-wahl="oberflaeche">${[['neu', 'neu (Glas, Animationen)'], ['klassisch', 'klassisch']].map(([k, l]) => `<option value="${k}" ${(e.oberflaeche || 'neu') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${DEMO ? '<button class="knopf" data-demo-ende>✕ Demo beenden</button>' : '<button class="knopf" data-demo-start>🎓 Fahrer-App ausprobieren (Demo)</button>'}<p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
@@ -9439,14 +9438,14 @@ function abliefernDialog(t, stopp = null) {
     <button type="button" class="knopf text" id="sig-weg">${esc(T('Unterschrift löschen'))}</button>
     ${stopp ? '' : `<label class="feld">${esc(T('km-Stand am Ende (optional)'))}<input name="kmEnde" inputmode="numeric" value="${t.kmEnde ?? ''}"></label>`}
     <label class="feld">${esc(T('Bemerkung (z. B. Schaden, Fehlmenge)'))}<textarea name="bemerkung"></textarea></label>
-    <label class="knopf">📷 ${esc(T('Fotos hinzufügen'))}${S.einstellungen.fotoPflicht ? ' (' + esc(T('Pflicht')) + ')' : ''}<input type="file" id="ablief-foto" accept="image/*" capture="environment" multiple hidden></label><span class="leise" id="ablief-fotos"></span>
+    <label class="knopf">📷 ${esc(T('Fotos hinzufügen'))}${!(stopp && stopp.art === 'ABHOLUNG') ? ' (' + esc(T('Pflicht')) + ')' : ''}<input type="file" id="ablief-foto" accept="image/*" capture="environment" multiple hidden></label><span class="leise" id="ablief-fotos"></span>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">✓ ${esc(T('Abgeliefert'))}</button></div></form>`);
   const sig = unterschriftFeld($('#sig')); let fotos = [];
   $('#sig-weg').onclick = () => sig.loeschen();
   $('#ablief-foto').onchange = e => { fotos = fotos.concat([...e.target.files]); $('#ablief-fotos').textContent = fotos.length + ' ' + T('Foto(s)'); };
   $('#abliefern-form').onsubmit = async ev => {
     ev.preventDefault();
-    if (S.einstellungen.fotoPflicht && !fotos.length && (stopp || !anlagenVon(t.id).some(a => /^Foto/.test(a.anzeigename || '')))) { toast(T('Bitte mindestens ein Foto der Ablieferung machen.'), 6000); return; }
+    if (!(stopp && stopp.art === 'ABHOLUNG') && !fotos.length && (stopp || !anlagenVon(t.id).some(a => /^Foto/.test(a.anzeigename || '')))) { toast(T('Bitte mindestens ein Foto der Ablieferung machen.'), 6000); return; }
     const knopf = ev.submitter; if (knopf) { if (knopf.disabled) return; knopf.disabled = true; } // Doppeltippen würde Unterschrift und Fotos doppelt speichern
     const w = Object.fromEntries([...new FormData(ev.target)].map(([k, v]) => [k, String(v).trim()])), zeit = `${datumText(heute())} ${jetztZeit()}`;
     try {
