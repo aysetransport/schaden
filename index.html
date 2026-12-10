@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796911427; window.WEB_VERSION = '4.24.5';
+window.WEB_STAND = 1796912069; window.WEB_VERSION = '4.24.6';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -13051,7 +13051,8 @@ function zugferdPdf(base64, b) {
   // PDF/A verlangt nach dem Kopf eine Kommentarzeile mit Binärzeichen (Chromium schreibt sie immer)
   if (!wurzel || !groesse || !startxref || /\/Encrypt/.test(tr) || !/^%PDF-1\.\d\r?\n%[\x80-\xff]{4}/.test(txt)) throw new Error('PDF-Aufbau unbekannt');
   const kat = (txt.match(new RegExp(`(?:^|\\s)${wurzel} 0 obj\\s*<<([\\s\\S]*?)>>\\s*endobj`)) || [])[1];
-  if (kat == null || /\/(Names|AF|Metadata|OutputIntents)\b/.test(kat)) throw new Error('PDF-Katalog unbekannt');
+  if (kat == null || /\/(Names|AF|Metadata|OutputIntents|Version)\b/.test(kat)) throw new Error('PDF-Katalog unbekannt');
+  roh[7] = 0x37; // PDF/A-3 setzt PDF 1.7 voraus: „%PDF-1.4“ → „%PDF-1.7“ (gleiche Länge, alle Positionen bleiben)
 
   const xml = new TextEncoder().encode(eRechnungXml(b)), icc = srgbIcc(), jetzt = new Date(), name = 'xrechnung.xml';
   const zw = n => String(n).padStart(2, '0'), v = -jetzt.getTimezoneOffset(), vz = v >= 0 ? '+' : '-', vh = zw(Math.floor(Math.abs(v) / 60)), vm = zw(Math.abs(v) % 60);
@@ -13083,7 +13084,7 @@ function zugferdPdf(base64, b) {
     [n.xmp, strom('/Type /Metadata /Subtype /XML', xmp)],
     [n.icc, strom('/N 3', icc)],
     [n.info, [`<</Title ${hex16(titel)} /Producer (Ayse CRM) /Creator (Ayse CRM) /CreationDate (${pdfDatum}) /ModDate (${pdfDatum})>>`]],
-    [Number(wurzel), [`<<${kat.trim()} /Metadata ${n.xmp} 0 R /AF [${n.datei} 0 R] /Names <</EmbeddedFiles <</Names [(${name}) ${n.datei} 0 R]>>>> /OutputIntents [<</Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (sRGB) /Info (sRGB IEC61966-2.1) /DestOutputProfile ${n.icc} 0 R>>]>>`]]
+    [Number(wurzel), [`<<${kat.trim()} /Version /1.7 /Metadata ${n.xmp} 0 R /AF [${n.datei} 0 R] /Names <</EmbeddedFiles <</Names [(${name}) ${n.datei} 0 R]>>>> /OutputIntents [<</Type /OutputIntent /S /GTS_PDFA1 /OutputConditionIdentifier (sRGB) /Info (sRGB IEC61966-2.1) /DestOutputProfile ${n.icc} 0 R>>]>>`]]
   ];
   const enc = t => (typeof t === 'string' ? new TextEncoder().encode(t) : t), teile = [], lage = [];
   let pos = 0;
