@@ -315,13 +315,17 @@ var FAHRER_TABELLEN = ['faelle', 'verlauf', 'anlagen', 'auftraggeber', 'adressen
 /** Ausschnitt der Daten, den ein Fahrer sehen darf: eigene Touren (45 Tage zurück), Team, zugehörige Firmen/Fälle/Anlagen, eigene Zeiten, Abwesenheiten und Aufgaben. */
 // Fahrer-Login ohne verknüpften Mitarbeiter: eine Kennung, die zu nichts passt – sonst gälten alle Fälle/Aufgaben ohne Fahrer als „seine“
 var NIEMAND = '(kein Mitarbeiter)';
+var MANGELFOTO = /^Foto Mangel/;
+function kzNormal_(t) { return String(t || '').toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g, ''); }
 function fahrerSicht_(d, ich) {
   ich = ich || NIEMAND;
   var ab = Utilities.formatDate(new Date(Date.now() - 45 * 864e5), 'Europe/Berlin', 'yyyy-MM-dd');
   var lebt = function (x) { return x && !x.geloescht; };
   var team = function (t) { return [t.fahrerId].concat(String(t.beifahrerIds || '').split(',')).filter(function (x) { return x; }); };
-  var touren = {}, firmen = {}, leute = {}, faelle = {};
-  Object.keys(d.touren).forEach(function (k) { var t = d.touren[k]; if (lebt(t) && t.datum >= ab && team(t).indexOf(ich) >= 0) { touren[k] = t; if (t.auftraggeberId) firmen[t.auftraggeberId] = 1; team(t).forEach(function (m) { leute[m] = 1; }); } });
+  var touren = {}, firmen = {}, leute = {}, faelle = {}, kz = {}, autos = {};
+  Object.keys(d.touren).forEach(function (k) { var t = d.touren[k]; if (lebt(t) && t.datum >= ab && team(t).indexOf(ich) >= 0) { touren[k] = t; kz[kzNormal_(t.kennzeichen)] = 1; if (t.auftraggeberId) firmen[t.auftraggeberId] = 1; team(t).forEach(function (m) { leute[m] = 1; }); } });
+  // Fahrzeuge der eigenen Touren (wie fahrzeugZumKz in der App: Kennzeichen oder Alias) – für Fotos der Abfahrtskontrolle
+  Object.keys(d.fahrzeuge).forEach(function (k) { var z = d.fahrzeuge[k]; if (lebt(z) && [z.kennzeichen].concat(String(z.aliase || '').split(',')).some(function (a) { var n = kzNormal_(a); return n && kz[n]; })) autos[k] = z; });
   Object.keys(d.faelle).forEach(function (k) { var f = d.faelle[k]; if (lebt(f) && (f.fahrerId === ich || touren[f.tourId])) faelle[k] = f; });
   var aufgaben = {};
   Object.keys(d.aufgabenIntern).forEach(function (k) { var a = d.aufgabenIntern[k]; if (lebt(a) && (a.zustaendigId === ich || (a.bezugArt === 'tour' && touren[a.bezugId]))) aufgaben[k] = a; });
@@ -339,11 +343,12 @@ function fahrerSicht_(d, ich) {
     aufgabenIntern: nimm('aufgabenIntern', function (a) { return aufgaben[a.id]; }),
     einsatzarten: nimm('einsatzarten', function () { return true; }),
     fahrzeuge: nimm('fahrzeuge', function () { return true; }, ['kennzeichen', 'bezeichnung', 'art', 'status', 'zgg', 'kmStand', 'aliase', 'leihfahrzeug', 'fahrer', 'huBis', 'spBis', 'uvvBis']),
-    fahrzeugeintraege: [],
+    fahrzeugeintraege: nimm('fahrzeugeintraege', function (x) { return autos[x.fahrzeugId] && x.art === 'KONTROLLE' && x.datum >= ab; }), // sonst zeigt das Handy die Kontrolle wieder als offen
     faelle: nimm('faelle', function (f) { return faelle[f.id]; }),
     stopps: nimm('stopps', function (x) { return touren[x.tourId]; }),
     verlauf: nimm('verlauf', function (v) { return faelle[v.fallId]; }),
-    anlagen: nimm('anlagen', function (a) { return touren[a.fallId] || faelle[a.fallId]; }).map(ohneInterna_)
+    anlagen: nimm('anlagen', function (a) { return touren[a.fallId] || faelle[a.fallId] || (autos[a.fallId] && MANGELFOTO.test(a.anzeigename || '')); }).map(ohneInterna_),
+    autos: autos
   };
 }
 var FAHRER_TOURFELDER = ['status', 'beginn', 'ende', 'kmStart', 'kmEnde', 'empfaenger', 'abgeliefertAm', 'notiz'];
@@ -352,12 +357,13 @@ function fahrerEingang_(d, anfrage, ich) {
   ich = ich || NIEMAND;
   var sicht = fahrerSicht_(d, ich), sichtbar = {}, jetzt = new Date().toISOString(); // Fahrer-Felder tragen die Uhr der Cloud, nicht die des Handys
   ['touren', 'faelle'].forEach(function (t) { sicht[t].forEach(function (x) { sichtbar[x.id] = t; }); });
+  Object.keys(sicht.autos).forEach(function (k) { sichtbar[k] = 'fahrzeuge'; });
   var neu = function (tab, x) { return x && x.id && !d[tab][String(x.id).toLowerCase()]; };
   var r = {};
   r.faelle = liste_(anfrage.faelle).filter(function (f) { return f && !f.geloescht && (neu('faelle', f) || sichtbar[String(f.id).toLowerCase()] === 'faelle'); });
   r.faelle.forEach(function (f) { sichtbar[String(f.id).toLowerCase()] = 'faelle'; });
   r.verlauf = liste_(anfrage.verlauf).filter(function (v) { return v && !v.geloescht && sichtbar[String(v.fallId).toLowerCase()] === 'faelle'; });
-  r.anlagen = liste_(anfrage.anlagen).filter(function (a) { return a && !a.geloescht && sichtbar[String(a.fallId).toLowerCase()]; });
+  r.anlagen = liste_(anfrage.anlagen).filter(function (a) { var s = a && !a.geloescht && sichtbar[String(a.fallId).toLowerCase()]; return s && (s !== 'fahrzeuge' || MANGELFOTO.test(a.anzeigename || '')); });
   r.touren = liste_(anfrage.touren).filter(function (t) { return t && !t.geloescht && sichtbar[String(t.id).toLowerCase()] === 'touren'; }).map(function (t) {
     var alt = d.touren[String(t.id).toLowerCase()], m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; });
     FAHRER_TOURFELDER.forEach(function (f) { if (f in t) m[f] = t[f]; }); m.geaendertAm = jetzt; return m; });
@@ -374,7 +380,7 @@ function fahrerEingang_(d, anfrage, ich) {
     var alt = x && !x.geloescht && d.stopps[String(x.id).toLowerCase()]; if (!alt || alt.geloescht || !sichtbar[String(alt.tourId).toLowerCase()]) return null;
     var m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; }); ['status', 'erledigtAm', 'empfaenger', 'notiz'].forEach(function (f) { if (f in x) m[f] = x[f]; }); m.geaendertAm = jetzt; return m; })
     .filter(function (x) { return x; });
-  r.fahrzeugeintraege = liste_(anfrage.fahrzeugeintraege).filter(function (x) { return x && !x.geloescht && neu('fahrzeugeintraege', x) && ['TANKEN', 'KM', 'SCHADEN'].indexOf(x.art) >= 0; });
+  r.fahrzeugeintraege = liste_(anfrage.fahrzeugeintraege).filter(function (x) { return x && !x.geloescht && neu('fahrzeugeintraege', x) && ['TANKEN', 'KM', 'SCHADEN', 'KONTROLLE'].indexOf(x.art) >= 0; });
   return r;
 }
 

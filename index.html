@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1796924101; window.WEB_VERSION = '4.24.11';
+window.WEB_STAND = 1797266600; window.WEB_VERSION = '4.24.12';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -9272,10 +9272,9 @@ addEventListener('hashchange', lagerAufruf); setTimeout(lagerAufruf, 0);
 // ============================== Mehr Helfer (Runde 4) ==============================
 /** Warnnotiz der Firma: Zeilen in „Notizen“, die mit „!“ beginnen. */
 const warnNotiz = f => f && !f.geloescht ? String(f.notizen || '').split('\n').filter(z => z.trim().startsWith('!')).map(z => z.trim().slice(1).trim()).filter(Boolean).join(' · ') : '';
-const zahlEin = x => Number(String(x ?? '').replace(/\./g, '').replace(',', '.'));
 /** Fortschritt zum Monatsziel (Einstellung „Umsatzziel“). */
 function umsatzZielHtml(k = finanzKennzahlen()) {
-  const ziel = Math.round(zahlEin(S.einstellungen.umsatzZiel) * 100); if (!(ziel > 0)) return '';
+  const ziel = Math.round(mengeLesen(S.einstellungen.umsatzZiel) * 100); if (!(ziel > 0)) return '';
   const t = heute(), tag = Number(t.slice(8, 10)), tage = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)), 0).getDate(), p = Math.min(100, Math.round(k.monat / ziel * 100)), soll = Math.round(tag / tage * 100);
   return `<div class="karte block" id="umsatz-ziel"><h3>🎯 Monatsziel ${geld(ziel)}</h3><div style="height:12px;border-radius:6px;background:var(--linie);overflow:hidden"><div style="height:100%;width:${p}%;background:${p >= soll ? 'var(--sys-gruen)' : 'var(--sys-orange, orange)'}"></div></div>
     <p class="leise" style="margin-top:6px">${p} % erreicht (${geld(k.monat)}) · nach Kalender wären ${soll} % „im Plan“${k.monat < ziel ? ` · fehlen ${geld(ziel - k.monat)}` : ' · geschafft 🎉'}</p></div>`;
@@ -9296,7 +9295,7 @@ function briefingText() {
 }
 /** Verzugszinsen (B2B, § 288 BGB): Basiszins + 9 Prozentpunkte p. a. auf den offenen Betrag, dazu 40 € Pauschale. */
 function verzugszinsen(b, bis = heute()) {
-  const basis = zahlEin(S.einstellungen.basiszins ?? '1,27'), satz = (isNaN(basis) ? 1.27 : basis) + 9, tage = Math.max(0, tageZwischen(b.faelligAm, bis));
+  const basis = mengeLesen(S.einstellungen.basiszins ?? '1,27'), satz = (isNaN(basis) ? 1.27 : basis) + 9, tage = Math.max(0, tageZwischen(b.faelligAm, bis));
   return { satz, tage, zinsCent: Math.round(offenCent(b) * satz / 100 * tage / 365), pauschaleCent: 4000 };
 }
 function verzugszinsenDialog(b) {
@@ -9346,7 +9345,7 @@ function preiserhoehungDialog(firmaId) {
     <label class="feld">Runden auf<select name="rund"><option value="1">1 Cent</option><option value="10">10 Cent</option><option value="50" selected>50 Cent</option><option value="100">1 €</option></select></label>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Erhöhen</button></div></form>`);
   $('#pe-form').onsubmit = ev => { ev.preventDefault();
-    const w = Object.fromEntries(new FormData(ev.target)), p = zahlEin(w.prozent), rund = Number(w.rund) || 1; if (!(p > -100)) return;
+    const w = Object.fromEntries(new FormData(ev.target)), p = mengeLesen(w.prozent), rund = Number(w.rund) || 1; if (!(p > -100)) return;
     for (const x of akt) merke('preise', { ...x, id: uuid(), betragCent: Math.round(x.betragCent * (1 + p / 100) / rund) * rund, gueltigAb: w.ab, notiz: [x.notiz, `+${w.prozent} % ab ${datumText(w.ab)}`].filter(Boolean).join(' · '), geaendertAm: jetztIso() });
     $('#dialog').close(); nachAenderung(); toast(`${akt.length} Preise um ${w.prozent} % erhöht (ab ${datumText(w.ab)})`); };
 }
