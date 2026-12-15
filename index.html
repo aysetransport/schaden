@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1797329559; window.WEB_VERSION = '4.25.0';
+window.WEB_STAND = 1797334325; window.WEB_VERSION = '4.25.1';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -537,6 +537,7 @@ pre.vorschau{white-space:pre-wrap;font:inherit;background:var(--flaeche2);paddin
 .tour{display:grid;grid-template-columns:28px 120px 64px minmax(120px,1fr) minmax(120px,1.2fr) 70px 110px minmax(120px,1fr) minmax(150px,1.6fr) 64px;gap:8px;align-items:start;
   background:var(--flaeche);border-radius:var(--r-zelle);padding:12px}
 .tour.leer{opacity:.9;background:transparent;border:1.5px dashed var(--linie)}
+.griff{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.griff:active{cursor:grabbing}span.griff{display:inline-block;padding:6px 4px;color:var(--leise);font-size:18px}.zieht{position:relative;z-index:5;opacity:.9;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .tour-nr{font:700 var(--t-callout) var(--schrift-rund);color:var(--leise);padding-top:24px;text-align:center}
 .tf{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:var(--t-mini);font-weight:600;color:var(--leise)}
 .tf input,.tf select{width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:10px;background:var(--flaeche2);font-size:var(--t-unter);font-weight:400;color:var(--text);min-width:0}
@@ -5382,10 +5383,10 @@ function zeichneBeleg(id) {
       <label class="feld">Einleitung<textarea name="einleitung" ${gesperrt ? 'disabled' : ''}>${esc(b.einleitung || '')}</textarea></label>
       <h3>Positionen</h3>
       <table class="positionen"><tr><th>Leistung</th><th>Einheit</th><th>Menge</th><th>Einzelpreis €</th><th></th></tr>
-        ${pos.map((p, i) => `<tr data-pos="${i}"><td><input name="bez" value="${esc(p.bez)}" ${gesperrt ? 'disabled' : ''}></td><td><input name="einheit" value="${esc(p.einheit || '')}" ${gesperrt ? 'disabled' : ''}></td>
+        ${pos.map((p, i) => `<tr data-pos="${i}" data-zieh-zeile="${i}"><td><input name="bez" value="${esc(p.bez)}" ${gesperrt ? 'disabled' : ''}></td><td><input name="einheit" value="${esc(p.einheit || '')}" ${gesperrt ? 'disabled' : ''}></td>
           <td><input name="menge" inputmode="decimal" value="${esc(String(p.menge).replace('.', ','))}" ${gesperrt ? 'disabled' : ''}></td>
           <td><input name="einzel" inputmode="decimal" value="${esc(geldOhneSymbol(Number(p.einzelCent) || 0))}" ${gesperrt ? 'disabled' : ''}></td>
-          <td>${gesperrt ? '' : `<button type="button" class="symbol" data-pos-weg="${i}" aria-label="Position entfernen">✕</button>`}</td></tr>`).join('')}</table>
+          <td>${gesperrt ? '' : `<span class="griff" data-griff="pos" tabindex="0" role="button" aria-label="Position ${i + 1} – ziehen oder Pfeiltasten zum Umsortieren" title="Ziehen zum Umsortieren">⠿</span><button type="button" class="symbol" data-pos-weg="${i}" aria-label="Position entfernen">✕</button>`}</td></tr>`).join('')}</table>
       ${gesperrt ? '' : `<div class="zeile"><button type="button" class="knopf" data-pos-neu>＋ Position</button>
         ${preise.length ? `<select id="aus-preisliste"><option value="">＋ aus Preisliste …</option>${preise.map(p => `<option value="${p.id}">${esc(p.bezeichnung)} (${p.betragCent != null ? geld(p.betragCent) : '–'})</option>`).join('')}</select>` : ''}</div>`}
       <dl style="margin-top:10px"><dt>Summe netto</dt><dd>${geld(s.netto)}</dd><dt>MwSt.</dt><dd>${geld(s.mwst)}</dd><dt><b>Gesamt</b></dt><dd><b>${geld(s.brutto)}</b></dd>
@@ -6488,9 +6489,9 @@ const TourAktionen = {
   loeschen(t) { this.merken(t.datum); for (const st of stoppsVon(t.id)) entferne('stopps', st, { firmaId: '', tourId: t.id, geaendertAm: jetztIso() }); entferne('touren', t, { firmaId: '', geaendertAm: jetztIso() }); tourGeaendert(); },
   verschieben(t, richtung) {
     const liste = tourenAm(t.datum), i = liste.findIndex(x => x.id === t.id), j = i + richtung;
-    if (j < 0 || j >= liste.length) return;
+    if (i < 0 || j < 0 || j >= liste.length) return;
     this.merken(t.datum);
-    [liste[i], liste[j]] = [liste[j], liste[i]];
+    liste.splice(j, 0, ...liste.splice(i, 1));
     liste.forEach((x, k) => { if ((x.reihenfolge ?? 0) !== k + 1) merke('touren', { ...x, reihenfolge: k + 1, geaendertAm: jetztIso() }); });
     tourGeaendert();
   },
@@ -6655,8 +6656,8 @@ function zeichneTouren() {
     const plaetze = Math.min(BEIFAHRER_MAX, Math.max(bf.length + 1, art ? art.beifahrer || 0 : 1));
     const schaeden = schaedenVonTour(t), beleg = t.belegId && S.belege[t.belegId] && !S.belege[t.belegId].geloescht ? S.belege[t.belegId] : null;
     const ziele = zieleZum(t.auftraggeberId, t.datum);
-    return `<div class="tour ${t.kennzeichen ? '' : 'leer'}" data-tour-zeile="${t.id}">
-      <div class="tour-nr">${i + 1}</div>
+    return `<div class="tour ${t.kennzeichen ? '' : 'leer'}" data-tour-zeile="${t.id}" data-zieh-zeile="${t.id}">
+      <div class="tour-nr griff" data-griff="tour" tabindex="0" role="button" aria-label="Tour ${i + 1} – ziehen oder Pfeiltasten zum Umsortieren" title="Ziehen zum Umsortieren">⠿${i + 1}</div>
       <label class="tf kz"><span>Fahrzeug</span><input data-feld="kennzeichen" list="tp-kz" value="${esc(t.kennzeichen || '')}" placeholder="Kennzeichen" autocomplete="off"></label>
       <label class="tf nr"><span>Tour-Nr.</span><input data-feld="tourNr" value="${esc(t.tourNr || '')}"></label>
       <label class="tf ag"><span>Auftraggeber</span><input data-feld="auftraggeber" list="tp-ag" value="${esc(tourAuftraggeberName(t))}" autocomplete="off"></label>
@@ -6672,7 +6673,6 @@ function zeichneTouren() {
         ${schaeden.map(f => `<button class="marke rot" data-fall-oeffnen="${f.id}">⚠ Fall ${esc(f.fallnummer)}</button>`).join('')}
         ${beleg ? `<button class="marke gruen" data-beleg-oeffnen="${beleg.id}">€ ${esc(beleg.nummer)}</button>` : ''}</div>
       <div class="tour-knoepfe">
-        <button class="symbol" data-tour-akt="hoch" aria-label="Nach oben" ${i ? '' : 'disabled'}>▲</button><button class="symbol" data-tour-akt="runter" aria-label="Nach unten" ${i < touren.length - 1 ? '' : 'disabled'}>▼</button>
         ${stoppsVon(t.id).length ? `<button class="symbol stopp-zahl" data-tour-stopps="${t.id}" aria-label="Stoppliste (${stoppsVon(t.id).length} Stopps)">📍${stoppsVon(t.id).length}</button>` : ''}
         <button class="symbol" data-tour-akt="senden" aria-label="Tour per WhatsApp an das Team senden" ${teamVon(t).length ? '' : 'disabled'}>💬</button>
         <button class="symbol" data-tour-akt="mehr" aria-label="Weitere Aktionen">⋮</button></div></div>`;
@@ -6845,8 +6845,8 @@ const StoppAktionen = {
   loeschen(s) { entferne('stopps', s, { firmaId: '', tourId: s.tourId, geaendertAm: jetztIso() }); this.nummerieren(s.tourId); nachAenderung(); },
   nummerieren(tourId) { stoppsVon(tourId).forEach((s, i) => { if (s.reihenfolge !== i + 1) merke('stopps', { ...s, reihenfolge: i + 1, geaendertAm: jetztIso() }); }); },
   verschieben(s, um) {
-    const l = stoppsVon(s.tourId), i = l.findIndex(x => x.id === s.id), j = i + um; if (j < 0 || j >= l.length) return;
-    [l[i], l[j]] = [l[j], l[i]]; l.forEach((x, k) => merke('stopps', { ...x, reihenfolge: k + 1, geaendertAm: jetztIso() })); nachAenderung();
+    const l = stoppsVon(s.tourId), i = l.findIndex(x => x.id === s.id), j = i + um; if (i < 0 || j < 0 || j >= l.length) return;
+    l.splice(j, 0, ...l.splice(i, 1)); l.forEach((x, k) => merke('stopps', { ...x, reihenfolge: k + 1, geaendertAm: jetztIso() })); nachAenderung();
   },
   erledigen(s, empfaenger = '') {
     merke('stopps', { ...s, status: 'ERLEDIGT', erledigtAm: jetztIso(), empfaenger, geaendertAm: jetztIso() }); nachAenderung();
@@ -6895,10 +6895,10 @@ function stoppListeDialog(t) {
     StoppAktionen.speichern({ tourId: tn.id, reihenfolge: 1, kundeName: tn.kundeName || '', kundeTelefon: tn.kundeTelefon || '', kundeEmail: tn.kundeEmail || '', adresse: tn.kundeAdresse || '', zeitfenster: tn.zeitfenster || '' });
   const l = stoppsVon(tn.id), offen = l.filter(s => s.status !== 'ERLEDIGT').length;
   dialog(`<div><h2>📍 Stoppliste</h2><p class="leise">${esc(datumText(tn.datum))} · ${esc(tourText(tn))}${l.length ? ` · ${l.length} Stopps, ${offen} offen` : ''}${stoppSumme(tn.id) ? ' · ' + esc(nachnahmeText(tn, stoppSumme(tn.id))) + (nachnahmeQuittung(tn) ? ' ✓ abgegeben' : ' (an Auftraggeber weiterleiten)') : ''}</p>
-    <div id="stopp-liste">${l.map((s, i) => `<div class="stopp ${s.status === 'ERLEDIGT' ? 'fertig' : ''}" data-stopp="${s.id}">
-      <b class="stopp-nr">${i + 1}</b><span class="fuell"><b>${STOPP_ART[s.art] ? STOPP_ART[s.art][1] + ' ' : ''}${esc(s.kundeName || '(ohne Name)')}</b>${s.zeitfenster ? ` <span class="leise">· ${esc(s.zeitfenster)}</span>` : ''}<br>
+    <div id="stopp-liste">${l.map((s, i) => `<div class="stopp ${s.status === 'ERLEDIGT' ? 'fertig' : ''}" data-stopp="${s.id}" data-zieh-zeile="${s.id}">
+      <b class="stopp-nr griff" data-griff="stopp" tabindex="0" role="button" aria-label="Stopp ${i + 1} – ziehen oder Pfeiltasten zum Umsortieren" title="Ziehen zum Umsortieren">${i + 1}</b><span class="fuell"><b>${STOPP_ART[s.art] ? STOPP_ART[s.art][1] + ' ' : ''}${esc(s.kundeName || '(ohne Name)')}</b>${s.zeitfenster ? ` <span class="leise">· ${esc(s.zeitfenster)}</span>` : ''}<br>
         <span class="leise">${esc(s.adresse || 'keine Adresse')}${s.auftragNr ? ' · Auftrag ' + esc(s.auftragNr) : ''}${s.betragCent != null ? ' · ' + esc(nachnahmeText(tn, s.betragCent)) : ''}</span>${s.status === 'ERLEDIGT' ? `<br><span class="marke gruen">✓ ${esc(uhrText(s.erledigtAm))}${s.empfaenger ? ' · ' + esc(s.empfaenger) : ''}</span>` : ''}${s.bewertung ? ` <span style="color:#b8860b">${sterne(s.bewertung)}</span>` : ''}</span>
-      <span class="stopp-knoepfe"><button type="button" class="symbol" data-stopp-akt="hoch" aria-label="Stopp ${i + 1} nach oben" ${i ? '' : 'disabled'}>▲</button><button type="button" class="symbol" data-stopp-akt="runter" aria-label="Stopp ${i + 1} nach unten" ${i < l.length - 1 ? '' : 'disabled'}>▼</button>
+      <span class="stopp-knoepfe">
         <button type="button" class="symbol" data-stopp-akt="bearbeiten" aria-label="Stopp ${i + 1} bearbeiten">✎</button></span></div>`).join('') || '<p class="leise">Noch keine Stopps. Für Touren mit mehreren Kunden oder Adressen – sonst reicht „Endkunde“ an der Tour.</p>'}</div>
     <div class="zeile" style="flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="knopf voll" id="stopp-neu">＋ Stopp</button><button type="button" class="knopf" id="stopp-pdf">📄 Aus PDF (Rollkarte)</button>
       ${l.some(s => s.adresse) ? '<button type="button" class="knopf" id="stopp-route">🧭 Route</button>' : ''}${l.filter(s => /\b\d{5}\b/.test(s.adresse || '')).length > 2 ? '<button type="button" class="knopf" id="stopp-plz" title="Grobe Reihenfolge nach Postleitzahl – ersetzt keine Routenplanung">↕ Nach PLZ ordnen</button>' : ''}${l.some(s => s.kundeTelefon && s.status !== 'ERLEDIGT') ? '<button type="button" class="knopf" id="stopp-avis">📨 Lieferavis an alle</button>' : ''}</div>
@@ -6911,7 +6911,7 @@ function stoppListeDialog(t) {
   $('#stopp-liste').onclick = e => {
     const b = e.target.closest('[data-stopp-akt]'); if (!b) return;
     const s = S.stopps[b.closest('[data-stopp]').dataset.stopp];
-    ({ hoch: () => { StoppAktionen.verschieben(s, -1); stoppListeDialog(tn); }, runter: () => { StoppAktionen.verschieben(s, 1); stoppListeDialog(tn); }, bearbeiten: () => stoppDialog(tn, s) })[b.dataset.stoppAkt]();
+    ({ bearbeiten: () => stoppDialog(tn, s) })[b.dataset.stoppAkt]();
   };
 }
 /** Stopps grob nach Nähe ordnen: vom ersten Stopp aus jeweils die nächstliegende Postleitzahl (offene Stopps; erledigte bleiben vorn). */
@@ -7473,7 +7473,7 @@ $('#liste').addEventListener('click', e => {
   }
   if (tz) {
     const t = S.touren[tz.closest('[data-tour-zeile]').dataset.tourZeile]; if (!t) return;
-    ({ hoch: () => TourAktionen.verschieben(t, -1), runter: () => TourAktionen.verschieben(t, 1), senden: () => tourWhatsapp(t), mehr: () => tourMehr(t), details: () => tourDetailsDialog(t) })[tz.dataset.tourAkt]();
+    ({ senden: () => tourWhatsapp(t), mehr: () => tourMehr(t), details: () => tourDetailsDialog(t) })[tz.dataset.tourAkt]();
   }
 });
 document.addEventListener('keydown', e => {
@@ -10039,6 +10039,38 @@ async function lohnbueroCsv(liste, monat) {
   }
   ladeHerunter(`Lohnbuero_${monat}.csv`, zeitenLohnCsv(liste, monat, v));
 }
+
+// ---------- Umsortieren per Ziehen am Griff (Maus und Finger; Pfeiltasten auf dem Griff) ----------
+const ZIEHEN = {
+  tour: (id, um) => TourAktionen.verschieben(S.touren[id], um),
+  stopp: (id, um) => { const s = S.stopps[id]; StoppAktionen.verschieben(s, um); stoppListeDialog(S.touren[s.tourId]); },
+  pos: () => { const b = S.belege[route().id]; if (b) BelegAktionen.speichern(belegAusFormular(b)); }, // Formular liest die Zeilen in der neuen Reihenfolge
+};
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-griff]'), z = g && g.closest('[data-zieh-zeile]');
+  if (!z || e.button > 0) return;
+  e.preventDefault();
+  const zeilen = () => [...z.parentElement.children].filter(x => x.hasAttribute('data-zieh-zeile')), alt = zeilen().indexOf(z);
+  z.classList.add('zieht');
+  const bewegen = ev => {
+    const rand = ev.clientY < 60 ? -20 : ev.clientY > innerHeight - 60 ? 20 : 0; if (rand) (z.closest('dialog') || document.scrollingElement).scrollBy(0, rand);
+    const l = zeilen(), ueber = l.find(x => { const q = x.getBoundingClientRect(); return x !== z && ev.clientY >= q.top && ev.clientY <= q.bottom; });
+    if (!ueber) return; const q = ueber.getBoundingClientRect(), mitte = q.top + q.height / 2;
+    if (l.indexOf(ueber) < l.indexOf(z)) { if (ev.clientY < mitte) ueber.before(z); } else if (ev.clientY > mitte) ueber.after(z); // erst über die Mitte: kein Flattern
+  };
+  const los = () => {
+    document.removeEventListener('pointermove', bewegen); document.removeEventListener('pointerup', los); document.removeEventListener('pointercancel', los); z.classList.remove('zieht');
+    const um = zeilen().indexOf(z) - alt; if (um && z.isConnected) ZIEHEN[g.dataset.griff](z.dataset.ziehZeile, um);
+  };
+  document.addEventListener('pointermove', bewegen); document.addEventListener('pointerup', los); document.addEventListener('pointercancel', los); // am Dokument: der Zeiger verlässt den Griff sofort
+});
+document.addEventListener('keydown', e => {
+  const g = e.target.closest && e.target.closest('[data-griff]'), z = g && g.closest('[data-zieh-zeile]');
+  if (!z || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  const hoch = e.key === 'ArrowUp', n = hoch ? z.previousElementSibling : z.nextElementSibling;
+  e.preventDefault(); if (!n || !n.hasAttribute('data-zieh-zeile')) return;
+  hoch ? n.before(z) : n.after(z); ZIEHEN[g.dataset.griff](z.dataset.ziehZeile, hoch ? -1 : 1);
+});
 
 // ============================== Fahrer-Modus („Meine Touren“) ==============================
 /** Für das Handy des Fahrers: eigene Touren, Stempeluhr, Losfahren, Abliefern mit Unterschrift und Foto, Schaden melden. */
