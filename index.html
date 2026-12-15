@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1797334325; window.WEB_VERSION = '4.25.1';
+window.WEB_STAND = 1797335097; window.WEB_VERSION = '4.25.2';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -537,7 +537,7 @@ pre.vorschau{white-space:pre-wrap;font:inherit;background:var(--flaeche2);paddin
 .tour{display:grid;grid-template-columns:28px 120px 64px minmax(120px,1fr) minmax(120px,1.2fr) 70px 110px minmax(120px,1fr) minmax(150px,1.6fr) 64px;gap:8px;align-items:start;
   background:var(--flaeche);border-radius:var(--r-zelle);padding:12px}
 .tour.leer{opacity:.9;background:transparent;border:1.5px dashed var(--linie)}
-.griff{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.griff:active{cursor:grabbing}span.griff{display:inline-block;padding:6px 4px;color:var(--leise);font-size:18px}.zieht{position:relative;z-index:5;opacity:.9;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.griff{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.griff:active{cursor:grabbing}span.griff{display:inline-block;padding:6px 4px;color:var(--leise);font-size:18px}[data-zieh-zeile]{transition:scale .18s ease,box-shadow .18s ease}.zieht{position:relative;z-index:5;scale:1.02;box-shadow:0 10px 28px rgba(0,0,0,.22)}@media (prefers-reduced-motion:reduce){[data-zieh-zeile]{transition:none}}
 .tour-nr{font:700 var(--t-callout) var(--schrift-rund);color:var(--leise);padding-top:24px;text-align:center}
 .tf{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:var(--t-mini);font-weight:600;color:var(--leise)}
 .tf input,.tf select{width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:10px;background:var(--flaeche2);font-size:var(--t-unter);font-weight:400;color:var(--text);min-width:0}
@@ -10043,9 +10043,15 @@ async function lohnbueroCsv(liste, monat) {
 // ---------- Umsortieren per Ziehen am Griff (Maus und Finger; Pfeiltasten auf dem Griff) ----------
 const ZIEHEN = {
   tour: (id, um) => TourAktionen.verschieben(S.touren[id], um),
-  stopp: (id, um) => { const s = S.stopps[id]; StoppAktionen.verschieben(s, um); stoppListeDialog(S.touren[s.tourId]); },
+  stopp: (id, um) => { const s = S.stopps[id], d = $('#dialog'), y = d.scrollTop; StoppAktionen.verschieben(s, um); stoppListeDialog(S.touren[s.tourId]); d.scrollTop = y; }, // Liste bleibt stehen
   pos: () => { const b = S.belege[route().id]; if (b) BelegAktionen.speichern(belegAusFormular(b)); }, // Formular liest die Zeilen in der neuen Reihenfolge
 };
+/** FLIP: Zeilen gleiten an ihren neuen Platz statt zu springen. */
+function gleiten(zeilen, aendern) {
+  const vor = new Map(zeilen.map(x => [x, x.getBoundingClientRect().top])); aendern();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const x of zeilen) { const d = vor.get(x) - x.getBoundingClientRect().top; if (d) x.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+}
 document.addEventListener('pointerdown', e => {
   const g = e.target.closest('[data-griff]'), z = g && g.closest('[data-zieh-zeile]');
   if (!z || e.button > 0) return;
@@ -10054,9 +10060,9 @@ document.addEventListener('pointerdown', e => {
   z.classList.add('zieht');
   const bewegen = ev => {
     const rand = ev.clientY < 60 ? -20 : ev.clientY > innerHeight - 60 ? 20 : 0; if (rand) (z.closest('dialog') || document.scrollingElement).scrollBy(0, rand);
-    const l = zeilen(), ueber = l.find(x => { const q = x.getBoundingClientRect(); return x !== z && ev.clientY >= q.top && ev.clientY <= q.bottom; });
+    const l = zeilen(), ueber = l.find(x => { const q = x.getBoundingClientRect(); return x !== z && !x.getAnimations().length && ev.clientY >= q.top && ev.clientY <= q.bottom; }); // gleitende Zeilen nicht treffen: kein Flattern
     if (!ueber) return; const q = ueber.getBoundingClientRect(), mitte = q.top + q.height / 2;
-    if (l.indexOf(ueber) < l.indexOf(z)) { if (ev.clientY < mitte) ueber.before(z); } else if (ev.clientY > mitte) ueber.after(z); // erst über die Mitte: kein Flattern
+    if (l.indexOf(ueber) < l.indexOf(z)) { if (ev.clientY < mitte) gleiten(l, () => ueber.before(z)); } else if (ev.clientY > mitte) gleiten(l, () => ueber.after(z));
   };
   const los = () => {
     document.removeEventListener('pointermove', bewegen); document.removeEventListener('pointerup', los); document.removeEventListener('pointercancel', los); z.classList.remove('zieht');
@@ -10069,7 +10075,7 @@ document.addEventListener('keydown', e => {
   if (!z || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
   const hoch = e.key === 'ArrowUp', n = hoch ? z.previousElementSibling : z.nextElementSibling;
   e.preventDefault(); if (!n || !n.hasAttribute('data-zieh-zeile')) return;
-  hoch ? n.before(z) : n.after(z); ZIEHEN[g.dataset.griff](z.dataset.ziehZeile, hoch ? -1 : 1);
+  gleiten([z, n], () => (hoch ? n.before(z) : n.after(z))); ZIEHEN[g.dataset.griff](z.dataset.ziehZeile, hoch ? -1 : 1);
 });
 
 // ============================== Fahrer-Modus („Meine Touren“) ==============================
