@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1797335097; window.WEB_VERSION = '4.25.2';
+window.WEB_STAND = 1797353806; window.WEB_VERSION = '4.25.3';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1835,7 +1835,7 @@ const ohneLokales = d => Object.fromEntries(Object.entries(d).filter(([k]) => !k
 /** Vergleich unabhängig von der Reihenfolge der Felder (die Cloud liefert sie in ihrer eigenen Reihenfolge). */
 const gleicherStand = (a, b) => JSON.stringify(Object.keys(a).sort().map(k => [k, a[k]])) === JSON.stringify(Object.keys(b).sort().map(k => [k, b[k]]));
 /** Lokal geänderte, noch nicht hochgeladene Datensätze einer Tabelle. */
-const offene = tabelle => Object.values(S[tabelle]).filter(d => d._dirty);
+const offene = tabelle => zwischen('o|' + tabelle, () => Object.values(S[tabelle]).filter(d => d._dirty)).slice();
 
 /** Abgleich nach kurzer Pause starten (mehrere Änderungen → ein Abgleich). */
 function planeAbgleich(ms = 1200) { if (!mitCloud()) return; clearTimeout(SYNC.timer); SYNC.timer = setTimeout(abgleich, ms); zeichneSync(); }
@@ -2744,7 +2744,7 @@ function weitereVorschlaege(l, t) {
   const kw = kundenwerte();
   for (const [id, w] of Object.entries(kw)) {
     const fa = S.auftraggeber[id]; if (!fa || fa.geloescht || w.klasse === 'C') continue;
-    const letzte = [...alle('touren').filter(x => x.auftraggeberId === id).map(x => x.datum), ...alle('belege').filter(b => b.firmaId === id && b.art === 'RECHNUNG').map(b => b.datum)].filter(Boolean).sort().pop();
+    const letzte = [...mitFeld('touren', 'auftraggeberId', id).map(x => x.datum), ...mitFeld('belege', 'firmaId', id).filter(b => b.art === 'RECHNUNG').map(b => b.datum)].filter(Boolean).sort().pop();
     if (letzte && letzte < plusTage(t, -60)) l.push({ art: 'firma', bezugId: id, titel: `Kunde reaktivieren: ${firmaName(fa)} (${w.klasse}-Kunde)`, datum: plusTage(letzte, 60), text: `seit ${datumText(letzte)} keine Tour und keine Rechnung – anrufen?`, tage: tageZwischen(t, plusTage(letzte, 60)) });
   }
   const m = plusTage(t, 1), offen = tourenAm(m).filter(x => x.status !== 'STORNIERT' && (!x.fahrerId || !x.kennzeichen));
@@ -3960,7 +3960,7 @@ function wiedervorlagen() {
     ohneDatum: alle('aufgaben').filter(a => !a.erledigt && !a.faelligAm) };
 }
 /** Nächster Termin (Wiedervorlage/Aufgabe) zu einer Firma. */
-const naechsterTermin = firma => { const w = wiedervorlagen(); return [...w.ueberfaellig, ...w.heute, ...w.demnaechst].find(x => (x.a ? x.a.firmaId === firma.id : x.f ? gehoertZu(x.f, firma) : false)); };
+const naechsterTermin = firma => { const w = zwischen('wv', wiedervorlagen); /* Firmenliste: einmal je Durchgang, nicht je Firma */ return [...w.ueberfaellig, ...w.heute, ...w.demnaechst].find(x => (x.a ? x.a.firmaId === firma.id : x.f ? gehoertZu(x.f, firma) : false)); };
 
 /** Volltextsuche: Fundstelle oder null. */
 function firmaTreffer(e, such) {
@@ -4315,7 +4315,7 @@ function belegSummen(b) {
   return { netto, mwst, brutto: netto + mwst };
 }
 /** Gutschriften zu einer Rechnung (festgeschrieben, nicht storniert) – mindern ihren offenen Betrag. */
-const gutschriftenZu = r => alle('belege').filter(g => g.art === 'GUTSCHRIFT' && g.bezug === r.id && !['ENTWURF', 'STORNIERT'].includes(g.status));
+const gutschriftenZu = r => mitFeld('belege', 'bezug', r.id).filter(g => g.art === 'GUTSCHRIFT' && !['ENTWURF', 'STORNIERT'].includes(g.status));
 /** Summe der Gutschriften zu einer Rechnung. */
 const gutgeschriebenCent = r => gutschriftenZu(r).reduce((n, g) => n + Math.abs(belegSummen(g).brutto), 0); // Betrag: eine Gutschrift mit Minus-Positionen soll den offenen Betrag nicht erhöhen
 /** Offener Betrag einer Rechnung (abzüglich Zahlungen und Gutschriften). */
@@ -5794,12 +5794,13 @@ function urlaubskonto(m, jahr = heute().slice(0, 4)) {
   return { anspruch, genommen, geplant, rest: anspruch - genommen - geplant };
 }
 /** Zeiträume für Auswertungen. */
+const MONAT_JAHR = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 function zeitraum(art, bezug = heute()) {
   const j = Number(bezug.slice(0, 4)), mo = Number(bezug.slice(5, 7)) - 1;
-  if (art === 'LETZTER_MONAT') return { von: isoTag(new Date(j, mo - 1, 1)), bis: isoTag(new Date(j, mo, 0)), text: new Date(j, mo - 1, 15).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) };
+  if (art === 'LETZTER_MONAT') return { von: isoTag(new Date(j, mo - 1, 1)), bis: isoTag(new Date(j, mo, 0)), text: MONAT_JAHR.format(new Date(j, mo - 1, 15)) };
   if (art === 'JAHR') return { von: `${j}-01-01`, bis: `${j}-12-31`, text: String(j) };
   if (art === 'LETZTES_JAHR') return { von: `${j - 1}-01-01`, bis: `${j - 1}-12-31`, text: String(j - 1) };
-  return { von: isoTag(new Date(j, mo, 1)), bis: isoTag(new Date(j, mo + 1, 0)), text: new Date(j, mo, 15).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) };
+  return { von: isoTag(new Date(j, mo, 1)), bis: isoTag(new Date(j, mo + 1, 0)), text: MONAT_JAHR.format(new Date(j, mo, 15)) };
 }
 const ZEITRAEUME = { MONAT: 'Dieser Monat', LETZTER_MONAT: 'Letzter Monat', JAHR: 'Dieses Jahr', LETZTES_JAHR: 'Letztes Jahr' };
 
@@ -8647,7 +8648,7 @@ function zeitMonat(m, monat) {
     const min = zaehlt.reduce((n, z) => n + (zeitDauer(z) || 0), 0);
     const nacht = zaehlt.reduce((n, z) => { const b = zeitMin(z.beginn), e = zeitMin(z.ende); if (b == null || e == null) return n; const dauer = e > b ? e - b : e + 1440 - b; let s = 0; for (let i = 0; i < dauer; i++) { const t = (b + i) % 1440; if (t >= 1380 || t < 360) s++; } return n + s; }, 0);
     const weg = zaehlt.reduce((n, z) => n + (zeitDauer(z) || 0) + (z.pauseMin || 0), 0);
-    tage.push({ datum: d, eintraege: l, min, nacht, weg, entwurf: l.some(z => !zeitZaehlt(z)), hinweise: arbzgPruefen(m.id, d), tour: alle('touren').some(t => t.datum === d && teamVon(t).includes(m.id)), abw: abwesendAm(m.id, d) });
+    tage.push({ datum: d, eintraege: l, min, nacht, weg, entwurf: l.some(z => !zeitZaehlt(z)), hinweise: arbzgPruefen(m.id, d), tour: mitFeld('touren', 'datum', d).some(t => teamVon(t).includes(m.id)), abw: abwesendAm(m.id, d) });
   }
   const summe = tage.reduce((n, t) => n + t.min, 0), soll = m.wochenstunden ? Math.round(m.wochenstunden * 60 / (Number(S.einstellungen.arbeitstageWoche) === 6 ? 6 : 5) * arbeitstage(von, bis)) : null;
   const wochen = {}; for (const t of tage) { const w = kw(t.datum); wochen[w] = (wochen[w] || 0) + t.min; }
