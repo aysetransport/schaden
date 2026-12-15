@@ -31,7 +31,7 @@ var SPERRE_MINUTEN = 60;
 var MAX_ANLAGE_BYTES = 25 * 1024 * 1024;
 var MAX_TEXT = 20000;
 var MAX_LANG = 400000;
-var API_VERSION = 19; // 19: Lager (Einlagerungen); 18: Vorschüsse (eigene Datei, nur Hauptadmin); 17: Firmen-Aliase (frühere Namen); 16: Eingangsrechnungen, Gutschriftverfahren; 15: Korrekturrechnungen (korrekturVon/ersetztDurch); 14: Selbst-Update, E-Rechnung (Leitweg-ID), externe Rechnungen/Leistungszeitraum; 13: Hauptadmin, Cloud-PIN abschaltbar; 12: Auftragsnummer, Betrag und Ankunftszeit an Stopps (Rollkarte); 11: Stopps (mehrere Kunden je Tour); 10: Statuslink, Lieferavis-Felder und Kundenbewertung an Touren; 9: Benutzer-Logins mit Rollen; 8: Zeiterfassung, Aufgaben, Tour-Status und Fahrtenbuch; 7: Tourenplanung und Personal; 6: Fuhrpark; 2: Kontaktdaten des Auftraggebers und Auftraggeber-Liste; 3: Zeichen des Auftraggebers; 4: CRM; 5: Verkaufschancen, Schlagworte
+var API_VERSION = 20; // 20: Tour-Versand und Bestätigung per Link, Fahrer-Hinweis je Firma, Massenspeicher-Frist, Tagessatz, Gewicht am Fall, Unterschrift/Führerschein vom Fahrer, Quittung am Vorschuss; 19: Lager (Einlagerungen); 18: Vorschüsse (eigene Datei, nur Hauptadmin); 17: Firmen-Aliase (frühere Namen); 16: Eingangsrechnungen, Gutschriftverfahren; 15: Korrekturrechnungen (korrekturVon/ersetztDurch); 14: Selbst-Update, E-Rechnung (Leitweg-ID), externe Rechnungen/Leistungszeitraum; 13: Hauptadmin, Cloud-PIN abschaltbar; 12: Auftragsnummer, Betrag und Ankunftszeit an Stopps (Rollkarte); 11: Stopps (mehrere Kunden je Tour); 10: Statuslink, Lieferavis-Felder und Kundenbewertung an Touren; 9: Benutzer-Logins mit Rollen; 8: Zeiterfassung, Aufgaben, Tour-Status und Fahrtenbuch; 7: Tourenplanung und Personal; 6: Fuhrpark; 2: Kontaktdaten des Auftraggebers und Auftraggeber-Liste; 3: Zeichen des Auftraggebers; 4: CRM; 5: Verkaufschancen, Schlagworte
 
 /**
  * CRM-Tabellen: alle hängen über firmaId an einem Auftraggeber (Tabelle „auftraggeber“).
@@ -57,13 +57,13 @@ var CRM_TABELLEN = {
     halter: 'text', marke: 'text', modell: 'text', fin: 'text', erstzulassung: 'datum', zgg: 'cent', leergewicht: 'cent', hsn: 'text', tsn: 'text',
     leistungKw: 'cent', kraftstoff: 'text', schadstoffklasse: 'text', achsen: 'cent', farbe: 'text', teil2Nr: 'text',
     huBis: 'datum', spBis: 'datum', uvvBis: 'datum', tachoBis: 'datum', ladeBis: 'datum', wartungBis: 'datum', versicherungBis: 'datum', leasingBis: 'datum', steuerBis: 'datum', kfzSteuerCent: 'cent', kfzSteuerNr: 'text', kfzSteuerAb: 'datum', versicherungCent: 'cent', einsatzKostenCent: 'cent',
-    versicherung: 'text', versicherungsNr: 'text', leasinggeber: 'text', leasingRateCent: 'cent', notiz: 'text', leihfahrzeug: 'bool', aliase: 'text' },
+    versicherung: 'text', versicherungsNr: 'text', leasinggeber: 'text', leasingRateCent: 'cent', notiz: 'text', leihfahrzeug: 'bool', aliase: 'text', massenspeicherBis: 'datum' },
   fahrzeugeintraege: { fahrzeugId: 'text', art: 'wort:WARTUNG', datum: 'datum', kmStand: 'cent', betragCent: 'cent', menge: 'cent', werkstatt: 'text', text: 'text' },
   // Personal und Tourenplanung (ohne Firma). Team und Auftraggeber einer Tour über Kennungen, Beifahrer durch Komma getrennt.
   mitarbeiter: { einsatzKostenCent: 'cent', name: 'text', rolle: 'wort:FAHRER', telefon: 'text', email: 'text', adresse: 'text', monteur: 'bool', nichtBei: 'text', aktiv: 'bool',
     fuehrerschein: 'text', fuehrerscheinBis: 'datum', fahrerkarteBis: 'datum', modul95Bis: 'datum', eintritt: 'datum', austritt: 'datum', geburtstag: 'datum', notiz: 'text',
     personalnummer: 'text', anstellung: 'wort:VOLLZEIT', wochenstunden: 'cent', stundenlohnCent: 'cent', urlaubstage: 'cent', resturlaub: 'cent', notfallkontakt: 'text',
-    fuehrerscheinKontrolle: 'datum', unterweisungBis: 'datum', arbeitsmedizinBis: 'datum', aliase: 'text', fahrerkarteNr: 'text' },
+    fuehrerscheinKontrolle: 'datum', unterweisungBis: 'datum', arbeitsmedizinBis: 'datum', aliase: 'text', fahrerkarteNr: 'text', tagessatzCent: 'cent' },
   // Personalakte: Gespräche, Schulungen, Unterweisungen, Abmahnungen … (bis = gültig bis, z. B. bei Unterweisungen)
   // Lohnabrechnungen als Art LOHN: datum = Monatserster, Beträge in Cent (brutto, netto, Gesamtkosten Arbeitgeber).
   personaleintraege: { mitarbeiterId: 'text', art: 'wort:GESPRAECH', datum: 'datum', bis: 'datum', text: 'text', bruttoCent: 'cent', nettoCent: 'cent', kostenCent: 'cent', stunden: 'cent' },
@@ -74,7 +74,9 @@ var CRM_TABELLEN = {
     status: 'wort:GEPLANT', beginn: 'text', ende: 'text', kmStart: 'cent', kmEnde: 'cent', empfaenger: 'text', abgeliefertAm: 'text',
     // Endkunde (Lieferavis), Zeitfenster, Statuslink-Code und Bewertung durch den Kunden
     kundeName: 'text', kundeTelefon: 'text', kundeEmail: 'text', kundeAdresse: 'text', zeitfenster: 'text', statusCode: 'text',
-    bewertung: 'cent', bewertungText: 'text', bewertetAm: 'text' },
+    bewertung: 'cent', bewertungText: 'text', bewertetAm: 'text',
+    // Versand der Tournachricht (Zeitpunkt, Empfänger, Prüfsumme des Textes) und Bestätigung durch den Fahrer über seinen Link
+    fahrerCode: 'text', gesendetAm: 'text', gesendetAn: 'text', gesendetHash: 'text', bestaetigtAm: 'text' },
   // Arbeitszeit je Mitarbeiter und Tag (Uhrzeiten als HH:MM, Pause in Minuten)
   // quelle: ERFASST (von Hand), STEMPEL (Fahrer-Modus), PLAN (Entwurf aus dem Tourenplan – bis zur Bestätigung kein Nachweis)
   zeiten: { mitarbeiterId: 'text', datum: 'datum', beginn: 'text', ende: 'text', pauseMin: 'cent', art: 'wort:ARBEIT', notiz: 'text', quelle: 'wort:ERFASST', bestaetigt: 'bool', bestaetigtAm: 'text' },
@@ -92,7 +94,7 @@ var CRM_TABELLEN = {
     status: 'wort:EINGELAGERT', notiz: 'text', tourId: 'text', abgerechnetBis: 'datum' }
 };
 /** Felder einer Firma, die nicht jede App kennt: Fehlen sie in einer Änderung, bleibt der bisherige Wert. */
-var FIRMEN_ZUSATZ = ['kundennummer', 'ustId', 'zahlungszielTage', 'schlagworte', 'rechnungBank', 'rechnungIban', 'rechnungBic', 'leitwegId', 'eRechnungEmail', 'aliase'];
+var FIRMEN_ZUSATZ = ['kundennummer', 'ustId', 'zahlungszielTage', 'schlagworte', 'rechnungBank', 'rechnungIban', 'rechnungBic', 'leitwegId', 'eRechnungEmail', 'aliase', 'fahrerHinweis'];
 var CRM_NAMEN = Object.keys(CRM_TABELLEN);
 // Rechnungen (10 Jahre Aufbewahrungspflicht) und Lagerposten gehen mit dem Löschen ihrer Firma nicht verloren
 var BLEIBT_OHNE_FIRMA = { belege: true, lager: true };
@@ -118,7 +120,7 @@ function doGet() {
 }
 
 /** Ohne PIN erreichbar: verrät nur, ob schon eine PIN festgelegt wurde; Anmeldung mit Benutzername und Passwort. */
-var OFFEN = { status: status, pinFestlegen: pinFestlegen, einloggen: einloggen, sendungsstatus: sendungsstatus, bewerten: bewerten };
+var OFFEN = { status: status, pinFestlegen: pinFestlegen, einloggen: einloggen, sendungsstatus: sendungsstatus, bewerten: bewerten, tourBestaetigen: tourBestaetigen };
 
 /** Nur mit gültiger PIN. Das erste Argument jedes Aufrufs ist die PIN. */
 var GESCHUETZT = {
@@ -347,10 +349,12 @@ function fahrerSicht_(d, ich) {
     faelle: nimm('faelle', function (f) { return faelle[f.id]; }),
     stopps: nimm('stopps', function (x) { return touren[x.tourId]; }),
     verlauf: nimm('verlauf', function (v) { return faelle[v.fallId]; }),
-    anlagen: nimm('anlagen', function (a) { return touren[a.fallId] || faelle[a.fallId] || (autos[a.fallId] && MANGELFOTO.test(a.anzeigename || '')); }).map(ohneInterna_),
+    anlagen: nimm('anlagen', function (a) { return touren[a.fallId] || faelle[a.fallId] || (autos[a.fallId] && MANGELFOTO.test(a.anzeigename || '')) || eigeneAnlage_(a, ich); }).map(ohneInterna_),
     autos: autos
   };
 }
+/** Eigene Nachweise des Fahrers (an seiner Mitarbeiter-Kennung): Unterschrift unter Belehrung/Unterweisung, Foto des Führerscheins. */
+function eigeneAnlage_(a, ich) { return !!ich && String(a.fallId).toLowerCase() === String(ich).toLowerCase() && /^(Unterschrift|Führerschein) – /.test(String(a.anzeigename || '')); }
 var FAHRER_TOURFELDER = ['status', 'beginn', 'ende', 'kmStart', 'kmEnde', 'empfaenger', 'abgeliefertAm', 'notiz'];
 /** Prüft, was ein Fahrer hochladen darf, und baut Änderungen an fremden Datensätzen auf die erlaubten Felder zurück. */
 function fahrerEingang_(d, anfrage, ich) {
@@ -363,7 +367,7 @@ function fahrerEingang_(d, anfrage, ich) {
   r.faelle = liste_(anfrage.faelle).filter(function (f) { return f && !f.geloescht && (neu('faelle', f) || sichtbar[String(f.id).toLowerCase()] === 'faelle'); });
   r.faelle.forEach(function (f) { sichtbar[String(f.id).toLowerCase()] = 'faelle'; });
   r.verlauf = liste_(anfrage.verlauf).filter(function (v) { return v && !v.geloescht && sichtbar[String(v.fallId).toLowerCase()] === 'faelle'; });
-  r.anlagen = liste_(anfrage.anlagen).filter(function (a) { var s = a && !a.geloescht && sichtbar[String(a.fallId).toLowerCase()]; return s && (s !== 'fahrzeuge' || MANGELFOTO.test(a.anzeigename || '')); });
+  r.anlagen = liste_(anfrage.anlagen).filter(function (a) { var s = a && !a.geloescht && sichtbar[String(a.fallId).toLowerCase()]; if (s) return s !== 'fahrzeuge' || MANGELFOTO.test(a.anzeigename || ''); return a && !a.geloescht && neu('anlagen', a) && eigeneAnlage_(a, ich); });
   r.touren = liste_(anfrage.touren).filter(function (t) { return t && !t.geloescht && sichtbar[String(t.id).toLowerCase()] === 'touren'; }).map(function (t) {
     var alt = d.touren[String(t.id).toLowerCase()], m = {}; Object.keys(alt).forEach(function (k) { m[k] = alt[k]; });
     FAHRER_TOURFELDER.forEach(function (f) { if (f in t) m[f] = t[f]; }); m.geaendertAm = jetzt; return m; });
@@ -422,6 +426,20 @@ function bewerten(code, sterne, text) {
     t.geaendertAm = t.bewertetAm; t.rev = ++d.rev;
     speichereDaten_(d);
     return { ok: true };
+  } finally { sperre.releaseLock(); }
+}
+
+/** Fahrer bestätigt seine Tour über den Link aus der Tournachricht (ohne Anmeldung, nur mit dem Code der Tour). */
+function tourBestaetigen(code) {
+  code = String(code || '');
+  if (!/^[A-Za-z0-9]{16,40}$/.test(code)) throw new Error('Link ungültig');
+  var sperre = LockService.getScriptLock(); sperre.waitLock(20000);
+  try {
+    var d = ladeDaten_(), t = null;
+    Object.keys(d.touren).some(function (k) { var x = d.touren[k]; if (!x.geloescht && x.fahrerCode === code) { t = x; return true; } return false; });
+    if (!t) throw new Error('Link ungültig oder abgelaufen');
+    if (!t.bestaetigtAm) { t.bestaetigtAm = new Date().toISOString(); t.geaendertAm = t.bestaetigtAm; t.rev = ++d.rev; speichereDaten_(d); }
+    return { datum: t.datum, uhrzeit: t.uhrzeit || '', kennzeichen: t.kennzeichen || '', bestaetigtAm: t.bestaetigtAm };
   } finally { sperre.releaseLock(); }
 }
 
@@ -765,6 +783,7 @@ function uebernehmeAuftraggeber_(d, roh, zurueck) {
   neu.leitwegId = text_(roh.leitwegId).slice(0, 60);
   neu.eRechnungEmail = text_(roh.eRechnungEmail).slice(0, 200);
   neu.aliase = text_(roh.aliase).slice(0, 1000); // frühere/andere Namen, durch Komma getrennt
+  neu.fahrerHinweis = text_(roh.fahrerHinweis).slice(0, 1000); // steht in jeder Tournachricht an die Fahrer
   // Ältere Apps schicken diese Felder nicht mit – dann den bisherigen Wert behalten statt ihn zu leeren.
   FIRMEN_ZUSATZ.forEach(function (k) { if (roh[k] === undefined && alt && alt[k] !== undefined) neu[k] = alt[k]; });
   if (alt && zeit_(neu.geaendertAm) <= zeit_(alt.geaendertAm)) {
@@ -974,7 +993,7 @@ function ohneInterna_(anlage) {
 
 var FALL_TEXTE = ['fallnummer', 'kundeName', 'kundeFirma', 'kundeTelefon', 'kundeEmail', 'kundeAnschrift',
   'kundenAktenzeichen', 'auftraggeber', 'auftraggeberUuid', 'auftraggeberKontakt', 'auftraggeberTelefon', 'auftraggeberEmail', 'auftraggeberZeichen', 'auftragsReferenz', 'tour', 'fahrzeug', 'fahrer', 'beifahrer1', 'beifahrer2', 'schadensort',
-  'beschreibung', 'wiedervorlageNotiz', 'versicherungsNummer', 'tourId', 'fahrzeugId', 'fahrerId'];
+  'beschreibung', 'wiedervorlageNotiz', 'versicherungsNummer', 'tourId', 'fahrzeugId', 'fahrerId', 'gewicht'];
 var FALL_DATEN = ['schadensdatum', 'meldedatum', 'wiedervorlageAm', 'zahlungsfrist'];
 
 /** Bereinigt einen Fall vom Gerät: nur bekannte Felder, Texte gekürzt, Wörter/Datum/Cent geprüft – nichts Fremdes gelangt in daten.json. */
@@ -1098,11 +1117,13 @@ function vorschussSpeichern(liste) {
       roh = roh || {};
       var e = { id: kennung_(roh.id), mitarbeiterId: kennung_(roh.mitarbeiterId), art: VORSCHUSS_ARTEN[roh.art] ? roh.art : 'VORSCHUSS',
         weg: VORSCHUSS_WEGE[roh.weg] ? roh.weg : 'BAR', datum: datum_(roh.datum), betragCent: cent_(roh.betragCent), notiz: text_(roh.notiz).slice(0, 1000),
-        geaendertAm: zeitpunkt_(roh.geaendertAm), geloescht: roh.geloescht === true };
+        geaendertAm: zeitpunkt_(roh.geaendertAm), geloescht: roh.geloescht === true,
+        unterschrift: /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(String(roh.unterschrift || '')) && String(roh.unterschrift).length <= 300000 ? String(roh.unterschrift) : '' };
       if (!e.datum) throw new Error('Vorschuss: Datum fehlt');
       if (!e.betragCent) throw new Error('Vorschuss: Betrag fehlt');
       var alt = v.eintraege[e.id];
       if (alt && zeit_(alt.geaendertAm) > zeit_(e.geaendertAm)) return; // dort schon neuer
+      if (!e.unterschrift && roh.unterschrift === undefined && alt && alt.unterschrift) e.unterschrift = alt.unterschrift; // ältere App kennt das Feld nicht
       v.eintraege[e.id] = e; geaendert = true;
     });
     if (geaendert) { sichereTaeglich_(datei, 'sicherungen-vorschuesse', 'vorschuesse-', 'LETZTE_SICHERUNG_VORSCHUSS'); datei.setContent(JSON.stringify(v)); }

@@ -1,5 +1,5 @@
 // Vorschüsse: App-Hülle offline verfügbar (zuerst Netz, sonst Zwischenspeicher). Daten gehen nie hierüber, nur über die Cloud.
-const CACHE = 'vorschuss-1';
+const CACHE = 'vorschuss-2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', '../icon-192.png']))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

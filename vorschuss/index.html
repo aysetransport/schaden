@@ -167,6 +167,8 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;padding:2px;margin:6px 16px 18px;border-radius:999px;background:var(--fuell,var(--flaeche2))}
 .seg button{min-height:34px;border:0;border-radius:999px;background:transparent;font-size:var(--t-unter);font-weight:500;cursor:pointer;color:var(--text)}
 .seg button[aria-pressed=true]{background:var(--flaeche);box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:600}
+.sig{display:block;width:calc(100% - 32px);margin:0 16px;height:130px;background:#fff;border-radius:var(--r-zelle);touch-action:none}
+.sig-knoepfe{display:flex;justify-content:space-between;margin:0 8px 16px}.sig-knoepfe button{border:0;background:transparent;color:var(--primaer);font-size:var(--t-text);min-height:44px;padding:0 10px;cursor:pointer}
 .loeschen{display:block;width:calc(100% - 32px);margin:0 16px 24px;min-height:50px;border:0;border-radius:var(--r-zelle);background:var(--flaeche);color:var(--txt-rot);font-size:var(--t-text);cursor:pointer}
 /* Maus (PC): Lichtfleck folgt dem Zeiger, Knöpfe heben sich leicht */
 @media (hover:hover) and (pointer:fine){
@@ -348,6 +350,19 @@ function person(id) {
       || '<section class="gruppe"><div class="liste"><div class="leer">Noch keine Buchungen</div></div></section>'}`;
 }
 // ---------- Sheet: Buchung anlegen/ändern ----------
+/** Quittung zum Drucken bzw. als PDF speichern (mit Unterschrift, falls vorhanden). */
+function quittung(e) {
+  const m = Z.mitarbeiter.find(x => x.id === e.mitarbeiterId) || { name: '' }, vor = e.art !== 'RUECKZAHLUNG';
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Quittung</title><style>body{font:12pt Arial,sans-serif;margin:20mm}h1{font-size:18pt}td{padding:4px 16px 4px 0;vertical-align:top}img{height:28mm;display:block}.linie{border-top:1px solid #000;width:85mm;padding-top:4px;font-size:9pt}</style></head><body>
+    <h1>Quittung – ${vor ? 'Vorschuss' : 'Rückzahlung'}</h1>
+    <table><tr><td>Mitarbeiter</td><td><b>${esc(m.name)}</b>${m.personalnummer ? ` (Personal-Nr. ${esc(m.personalnummer)})` : ''}</td></tr><tr><td>Betrag</td><td><b>${esc(euro(e.betragCent))}</b></td></tr>
+      <tr><td>Datum</td><td>${esc(datumText(e.datum))}</td></tr><tr><td>Weg</td><td>${esc(WEGE[e.weg] || '')}</td></tr>${e.notiz ? `<tr><td>Notiz</td><td>${esc(e.notiz)}</td></tr>` : ''}</table>
+    <p>${vor ? 'Ich habe den Betrag als Vorschuss auf meinen Lohn erhalten. Er wird mit dem Lohn verrechnet, soweit nichts anderes vereinbart ist.' : 'Die Rückzahlung des Betrags wurde entgegengenommen.'}</p>
+    <div style="margin-top:18mm">${/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(e.unterschrift || '') ? `<img src="${e.unterschrift}" alt="Unterschrift">` : '<div style="height:28mm"></div>'}<div class="linie">Unterschrift${vor ? ' ' + esc(m.name) : ''}</div></div></body></html>`;
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;width:0;height:0;border:0'; fr.srcdoc = html;
+  fr.onload = () => { fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); };
+  document.body.appendChild(fr);
+}
 function blatt(e) {
   const neu = !e.id, d = $('#blatt'), ma = Z.mitarbeiter.filter(m => m.aktiv || m.id === e.mitarbeiterId).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   e = { id: e.id || uuid(), art: 'VORSCHUSS', weg: 'BAR', datum: heute(), notiz: '', ...e };
@@ -360,17 +375,29 @@ function blatt(e) {
       <label class="feld"><span>Weg</span><select name="weg">${Object.entries(WEGE).map(([k, t]) => `<option value="${k}" ${e.weg === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="feld block"><span>Notiz</span><textarea name="notiz" maxlength="1000" placeholder="z. B. Grund, Absprache zur Rückzahlung">${esc(e.notiz)}</textarea></label>
     </div></div>
+    <div class="gruppe-titel">Unterschrift (Quittung) – mit dem Finger</div><canvas class="sig" id="sig" width="400" height="140" aria-label="Unterschrift – mit dem Finger unterschreiben"></canvas>
+    <div class="sig-knoepfe"><button type="button" data-sig-leeren>Unterschrift löschen</button>${neu ? '' : '<button type="button" data-quittung>Quittung drucken</button>'}</div>
     ${neu ? '' : '<button type="button" class="loeschen" data-loeschen>Buchung löschen</button>'}</form>`;
   const f = d.querySelector('form');
   d.querySelectorAll('[data-art]').forEach(b => b.onclick = () => { e.art = b.dataset.art; d.querySelectorAll('[data-art]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   d.querySelector('[data-schliessen]').onclick = () => d.close();
+  const cv = d.querySelector('#sig'), cx = cv.getContext('2d'); let gezeichnet = false, zieht = false;
+  cx.lineWidth = 3; cx.lineCap = cx.lineJoin = 'round'; cx.strokeStyle = '#000';
+  if (e.unterschrift) { const i = new Image(); i.onload = () => cx.drawImage(i, 0, 0, cv.width, cv.height); i.src = e.unterschrift; }
+  const pkt = ev => { const b = cv.getBoundingClientRect(); return [(ev.clientX - b.left) * cv.width / b.width, (ev.clientY - b.top) * cv.height / b.height]; };
+  cv.onpointerdown = ev => { zieht = true; cv.setPointerCapture(ev.pointerId); cx.beginPath(); cx.moveTo(...pkt(ev)); };
+  cv.onpointermove = ev => { if (!zieht) return; cx.lineTo(...pkt(ev)); cx.stroke(); gezeichnet = true; };
+  cv.onpointerup = cv.onpointercancel = () => { zieht = false; };
+  const sig = () => (gezeichnet ? cv.toDataURL('image/png') : e.unterschrift || '');
+  d.querySelector('[data-sig-leeren]').onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); gezeichnet = false; e.unterschrift = ''; };
+  const qu = d.querySelector('[data-quittung]'); if (qu) qu.onclick = () => quittung({ ...e, unterschrift: sig() });
   const weg = d.querySelector('[data-loeschen]'); if (weg) weg.onclick = () => { if (confirm('Diese Buchung löschen?')) { speichereEintrag({ ...e, geloescht: true }); d.close(); toast('Buchung gelöscht'); } };
   f.onsubmit = ev => {
     ev.preventDefault();
     const w = Object.fromEntries(new FormData(f)), c = centAus(w.betrag);
     if (!c) { toast('Bitte einen Betrag eingeben, z. B. 250,00'); f.betrag.focus(); return; }
     if (!w.mitarbeiterId) { toast('Bitte den Mitarbeiter auswählen'); return; }
-    speichereEintrag({ id: e.id, art: e.art, weg: w.weg, datum: w.datum || heute(), betragCent: c, mitarbeiterId: w.mitarbeiterId, notiz: w.notiz.trim(), geloescht: false });
+    speichereEintrag({ id: e.id, art: e.art, weg: w.weg, datum: w.datum || heute(), betragCent: c, mitarbeiterId: w.mitarbeiterId, notiz: w.notiz.trim(), geloescht: false, unterschrift: sig() });
     d.close(); toast(neu ? 'Gebucht' : 'Gesichert');
   };
   d.showModal(); if (neu) setTimeout(() => f.betrag.focus(), 50);

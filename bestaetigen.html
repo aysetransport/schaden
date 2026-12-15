@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Tour bestätigen</title>
+<style>
+:root{--bg:#F8F9FF;--karte:#fff;--text:#191C20;--leise:#5b6068;--primaer:#2F5D8A;--linie:#DFE2EB;--gruen:#1E7B3A;--rot:#93000A}
+@media (prefers-color-scheme:dark){:root{--bg:#111418;--karte:#1D2024;--text:#E1E2E8;--leise:#C3C7CF;--primaer:#9CCAFF;--linie:#32353A;--gruen:#7DD992;--rot:#FFB4AB}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:520px;margin:0 auto;padding:24px 16px 48px}
+.karte{background:var(--karte);border:1px solid var(--linie);border-radius:20px;padding:20px;margin-top:16px}
+h1{font-size:22px;font-weight:600;margin:0}.leise{color:var(--leise);font-size:14px}
+.status{font-size:26px;font-weight:700;margin:6px 0;color:var(--gruen)}
+.knopf{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:999px;background:var(--primaer);color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer}
+@media (prefers-color-scheme:dark){.knopf{color:#00325a}}.knopf:disabled{opacity:.5}
+.fehler{color:var(--rot)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🚚 Tour bestätigen</h1>
+  <div id="inhalt" class="karte" aria-live="polite">
+    <p>Bitte bestätige, dass du deine Tour gelesen hast.</p>
+    <button class="knopf" id="ok">✓ Gelesen – Tour bestätigen</button>
+    <p id="meldung" class="fehler" hidden></p>
+  </div>
+</main>
+<script>
+(() => {
+  const p = new URLSearchParams(location.search), code = p.get('b') || '', url = p.get('c') || '';
+  const inhalt = document.getElementById('inhalt'), meldung = document.getElementById('meldung'), ok = document.getElementById('ok');
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const datum = d => { const [j, m, t] = String(d || '').slice(0, 10).split('-'); return j && m && t ? new Date(j, m - 1, t).toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long' }) : ''; };
+  // Nur die Google-Apps-Script-Cloud der Firma wird angesprochen (wie status.html).
+  const erlaubt = (() => { try { const u = new URL(url); return u.protocol === 'https:' && /^script\.google(usercontent)?\.com$/.test(u.hostname); } catch { return false; } })()
+    || (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+  const zeige = text => { meldung.textContent = text; meldung.hidden = false; };
+  if (!code || !url || !erlaubt) { ok.hidden = true; zeige('Dieser Link ist unvollständig. Bitte melde dich im Büro.'); return; }
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = 'Wird gesendet …'; meldung.hidden = true;
+    try {
+      const j = await (await fetch(url, { method: 'POST', body: JSON.stringify({ fn: 'tourBestaetigen', args: [code] }) })).json();
+      if (j.error) throw new Error(j.error);
+      const t = j.ok;
+      inhalt.innerHTML = `<div class="status">✓ Bestätigt</div><p>${esc([datum(t.datum), t.uhrzeit && 'ab ' + t.uhrzeit, t.kennzeichen].filter(Boolean).join(' · '))}</p><p class="leise">Danke! Das Büro sieht jetzt, dass du die Tour gelesen hast.</p>`;
+    } catch (x) {
+      ok.disabled = false; ok.textContent = '✓ Gelesen – Tour bestätigen';
+      zeige(x.message === 'Failed to fetch' ? 'Keine Verbindung – bitte gleich noch einmal tippen.' : x.message);
+    }
+  };
+})();
+</script>
+</body>
+</html>

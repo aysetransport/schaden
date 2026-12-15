@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1797266600; window.WEB_VERSION = '4.24.12';
+window.WEB_STAND = 1797329559; window.WEB_VERSION = '4.25.0';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1179,6 +1179,9 @@ const VORLAGEN = {
   SACHSTAND_AUFTRAGGEBER: ['Sachstand mitteilen', 'Auftraggeber über den Stand informieren', 'AUFTRAGGEBER'],
   ABSCHLUSS_AUFTRAGGEBER: ['Abschluss mitteilen', 'Auftraggeber über den Abschluss informieren', 'AUFTRAGGEBER'],
   SACHSTANDSANFRAGE: ['Sachstandsanfrage', 'Stand bei der Versicherung erfragen', 'DRITTE'],
+  ABLEHNUNG: ['Ablehnung', 'Ergebnis der Prüfung: keine Regulierung – sachlich, ohne Grundsatzdiskussion', 'GESCHAEDIGTER'],
+  VERGLEICHSANGEBOT: ['Vergleichsangebot', 'Betrag ohne Anerkennung einer Rechtspflicht anbieten – die Antwortfrist wird Wiedervorlage', 'GESCHAEDIGTER'],
+  SCHADENMELDUNG_VERSICHERUNG: ['Schadenmeldung an die Versicherung', 'Schaden mit allen Eckdaten melden, Schadennummer erbitten', 'DRITTE'],
 };
 /**
  * Kurze, haftungsneutrale Nachrichten – Wortlaut identisch zur Android-App. Der Auftraggeber erfährt
@@ -1188,6 +1191,7 @@ function vorlageText(art, f, absender) {
   const [titel, , empfaenger] = VORLAGEN[art];
   const vorfall = f.schadensdatum ? `zum Vorfall vom ${datumText(f.schadensdatum)}` : 'zu dem gemeldeten Vorfall';
   const frist = datumText(plusTage(heute(), 14));
+  const spaet = reklamationTage(f) || 0, vergleich = f.vergleichCent != null ? geld(f.vergleichCent) : '[Betrag]';
   const auftragsBezug = [f.auftragsReferenz && 'Auftrag: ' + f.auftragsReferenz.trim(), f.schadensdatum && 'Lieferung vom: ' + datumText(f.schadensdatum),
     (f.kundeName || f.kundeFirma) && 'Empfänger der Lieferung: ' + [f.kundeName, f.kundeFirma].filter(Boolean).join(', '),
     'Schadensart: ' + (SCHADENSART[f.schadensart] || SCHADENSART.SONSTIGES), f.beschreibung && f.beschreibung.trim() && 'Gemeldeter Schaden: ' + f.beschreibung.trim()].filter(Boolean).join('\n');
@@ -1216,6 +1220,19 @@ function vorlageText(art, f, absender) {
         f.schadensdatum && 'Schadensdatum: ' + datumText(f.schadensdatum), f.versicherungsNummer && 'Schadennummer: ' + f.versicherungsNummer.trim(),
         f.auftragsReferenz && 'Auftrag: ' + f.auftragsReferenz.trim(), f.tour && 'Tour: ' + f.tour.trim()].filter(Boolean).join('\n') || 'Vorgang ' + f.fallnummer,
       `Für eine Rückmeldung bis zum ${frist} wären wir dankbar.`],
+    ABLEHNUNG: [`wir haben Ihre Schadensmeldung ${vorfall} geprüft.`,
+      `Nach Prüfung des Sachverhalts sehen wir keine Grundlage für eine Regulierung durch uns. ${spaet > 7 ? `Die Ware wurde am ${datumText(ablieferTag(f))} ohne Vermerk abgeliefert; der Schaden wurde uns erst am ${datumText(f.meldedatum)} und damit ${spaet} Tage später angezeigt.` : '[Begründung, z. B. Ablieferung ohne Vermerk, Schaden nicht beim Transport entstanden]'}`,
+      'Sollten Ihnen Unterlagen vorliegen, die den Sachverhalt anders darstellen, senden Sie uns diese gern zu. Wir prüfen sie dann erneut.'],
+    VERGLEICHSANGEBOT: [`zur gütlichen Erledigung Ihrer Schadensmeldung ${vorfall} bieten wir Ihnen – ohne Anerkennung einer Rechtspflicht – einen Betrag von ${vergleich} an.`,
+      'Mit der Zahlung wären sämtliche Ansprüche aus diesem Vorfall abgegolten.',
+      `Bitte teilen Sie uns bis zum ${frist} mit, ob Sie das Angebot annehmen, und nennen Sie uns Kontoinhaber und IBAN für die Überweisung.`],
+    SCHADENMELDUNG_VERSICHERUNG: ['hiermit melden wir Ihnen folgenden Schadensfall:',
+      [f.schadensdatum && 'Schadensdatum: ' + datumText(f.schadensdatum), f.meldedatum && 'Gemeldet am: ' + datumText(f.meldedatum), f.schadensort && f.schadensort.trim() && 'Schadensort: ' + f.schadensort.trim(),
+        (f.kundeName || f.kundeFirma) && 'Anspruchsteller: ' + [f.kundeName, f.kundeFirma, f.kundeAnschrift && f.kundeAnschrift.trim().replace(/\n+/g, ', ')].filter(Boolean).join(', '),
+        f.auftraggeber && 'Auftraggeber: ' + f.auftraggeber.trim(), f.auftragsReferenz && 'Auftrag: ' + f.auftragsReferenz.trim(), f.fahrzeug && 'Fahrzeug: ' + f.fahrzeug.trim(), f.fahrer && 'Fahrer: ' + f.fahrer.trim(),
+        'Schadensart: ' + (SCHADENSART[f.schadensart] || SCHADENSART.SONSTIGES), f.beschreibung && f.beschreibung.trim() && 'Hergang: ' + f.beschreibung.trim(),
+        f.forderungCent != null && 'Geforderter Betrag: ' + geld(f.forderungCent), f.gewicht && 'Gewicht der Sendung: ' + f.gewicht + ' kg'].filter(Boolean).join('\n'),
+      'Fotos und Unterlagen fügen wir bei bzw. reichen sie nach. Bitte bestätigen Sie den Eingang und teilen Sie uns Ihre Schadennummer mit.'],
   }[art];
   const ansprechpartner = (EMPFAENGER[empfaenger].name(f) || '').trim();
   const anrede = ansprechpartner ? `Guten Tag ${ansprechpartner},` : 'Sehr geehrte Damen und Herren,';
@@ -1226,11 +1243,11 @@ function vorlageText(art, f, absender) {
 
   const vom = d => (d ? ' vom ' + datumText(d) : '');
   const was = { GESCHAEDIGTER: 'Ihre Schadensmeldung' + vom(f.meldedatum || f.schadensdatum), AUFTRAGGEBER: 'Schadensfall' + vom(f.schadensdatum),
-    DRITTE: 'Sachstandsanfrage Schadensfall' + vom(f.schadensdatum) }[empfaenger];
+    DRITTE: (art === 'SCHADENMELDUNG_VERSICHERUNG' ? 'Schadenmeldung' : 'Sachstandsanfrage Schadensfall') + vom(f.schadensdatum) }[empfaenger];
   const zeichen = { GESCHAEDIGTER: f.kundenAktenzeichen && 'Ihr Zeichen ' + f.kundenAktenzeichen.trim(), AUFTRAGGEBER: f.auftragsReferenz && 'Ihr Auftrag ' + f.auftragsReferenz.trim(),
     DRITTE: (f.versicherungsNummer || f.kundenAktenzeichen) && 'Ihr Zeichen ' + (f.versicherungsNummer || f.kundenAktenzeichen).trim() }[empfaenger];
-  const betreff = [was, art === 'SACHSTANDSANFRAGE' ? '' : titel, zeichenDesAuftraggebers(empfaenger, f), zeichen, f.fallnummer && 'unser Vorgang ' + f.fallnummer].filter(Boolean).join(' – ');
-  return { betreff, text: anrede + '\n\n' + absaetze.join('\n\n') + '\n\n' + gruss, empfaenger };
+  const betreff = [was, { SACHSTANDSANFRAGE: '', SCHADENMELDUNG_VERSICHERUNG: '', ABLEHNUNG: 'Ergebnis unserer Prüfung' }[art] ?? titel, zeichenDesAuftraggebers(empfaenger, f), zeichen, f.fallnummer && 'unser Vorgang ' + f.fallnummer].filter(Boolean).join(' – ');
+  return { betreff, text: anrede + '\n\n' + absaetze.join('\n\n') + '\n\n' + gruss, empfaenger, anrede, rumpf: absaetze.join('\n\n') };
 }
 /** Das Zeichen des Auftraggebers steht in jedem Betreff: für ihn als „Ihr Zeichen“, für alle anderen als „Bezug“. */
 function zeichenDesAuftraggebers(empfaenger, f) {
@@ -1956,7 +1973,8 @@ async function anmeldung(falsch = false) {
     <div class="dialog-knoepfe"><button type="button" class="knopf text" id="pin-spaeter">Später</button><button class="knopf voll" value="ok">${neu ? 'Festlegen' : 'Anmelden'}</button></div></form>`, { schliessbar: false });
   if ($('#zum-login')) $('#zum-login').onclick = () => { ANSICHT.loginArt = 'BENUTZER'; $('#dialog').close(); anmeldung(); };
   $('#pin-spaeter').onclick = () => { $('#dialog').close(); zeichneSync(); };
-  setTimeout(() => $('#pin1') && $('#pin1').focus(), 50);
+  // Nur wenn noch kein Feld aktiv ist – sonst landet Eingabe/Autofill fürs zweite Feld im ersten
+  setTimeout(() => { const f = $('#pin1'); if (f && document.activeElement?.tagName !== 'INPUT') f.focus(); }, 50);
   $('#pin-form').onsubmit = async ereignis => {
     ereignis.preventDefault();
     const pin = $('#pin1').value, fehler = $('#pin-fehler');
@@ -2021,7 +2039,7 @@ function loginDialog(falsch = false) {
     <label class="feld">${esc(t('Passwort'))}<input id="login-pw" type="password" autocomplete="current-password" required></label>
     ${ANSICHT.pinAus ? '' : '<button type="button" class="knopf text" id="zur-pin" style="padding-left:0">Als Admin mit der Cloud-PIN anmelden</button>'}
     <div class="dialog-knoepfe"><button type="button" class="knopf text" id="login-spaeter">${esc(t('Später'))}</button><button class="knopf voll">${esc(t('Anmelden'))}</button></div></form>`, { schliessbar: false });
-  setTimeout(() => $('#login-name') && $('#login-name').focus(), 50);
+  setTimeout(() => { const f = $('#login-name'); if (f && document.activeElement?.tagName !== 'INPUT') f.focus(); }, 50); // wie bei der PIN: kein Feldwechsel mitten in der Eingabe
   $('#login-spaeter').onclick = () => { $('#dialog').close(); zeichneSync(); };
   if ($('#zur-pin')) $('#zur-pin').onclick = () => { ANSICHT.loginArt = 'PIN'; $('#dialog').close(); anmeldung(); };
   $('#login-form').onsubmit = async ev => {
@@ -2241,7 +2259,9 @@ async function legeAnlage(fallId, datei, praefix = '') {
   const name = praefix + (blob === datei ? datei.name : datei.name.replace(/\.[^.]+$/, '') + '.jpg');
   const id = uuid();
   await Dateien.lege(id, blob); // erst die Datei, dann der Eintrag: scheitert das Speichern, bleibt kein Eintrag ohne Datei
-  return merke('anlagen', { id, fallId, anzeigename: name, mimeType: blob.type || 'application/octet-stream', groesseBytes: blob.size, hinzugefuegtAm: jetztIso(), vorhanden: false });
+  const x = merke('anlagen', { id, fallId, anzeigename: name, mimeType: blob.type || 'application/octet-stream', groesseBytes: blob.size, hinzugefuegtAm: jetztIso(), vorhanden: false });
+  if (x.mimeType === 'application/pdf') setTimeout(() => { anlageKette = anlageKette.then(() => anlageEinlesen(x)).catch(() => {}); }, 3000); // Volltext-Suche: im Hintergrund, eine Datei nach der anderen
+  return x;
 }
 /** Öffnet eine Anlage: in den Apps mit dem passenden Programm, im Browser in einem neuen Tab. */
 async function oeffneAnlage(a) {
@@ -2279,7 +2299,7 @@ const NAV_UNTEN_VORGABE = ['uebersicht', 'touren', 'kalender', 'faelle'];
 const navUnten = () => { if (rolle() === 'FAHRER') return ['fahrer', 'zeiten', 'aufgaben', 'kalender'];
   const l = (S.einstellungen.navUnten || NAV_UNTEN_VORGABE).filter(k => BEREICHE[k]); return l.length ? l.slice(0, 4) : NAV_UNTEN_VORGABE; };
 /** Ist ein Bereich für die aktuelle Rolle sichtbar? */
-const bereichSichtbar = k => (k !== 'postfach' || !!MAIL.konto) && (rolle() !== 'FAHRER' || FAHRER_BEREICHE.has(k));
+const bereichSichtbar = k => (k !== 'postfach' || !!MAIL.konto) && (rolle() === 'FAHRER' ? FAHRER_BEREICHE.has(k) : !(S.einstellungen.bereicheAus || []).includes(k));
 /** Zahlen an den Bereichen der Navigation (fällige Termine, ungelesene Mails, offene Schäden …). */
 function navZahlen() {
   const w = wiedervorlagen();
@@ -2556,6 +2576,7 @@ function globaleSuche(text) {
     ...gruppe('Aufgaben', aufgabenListe().filter(a => p(a.titel, a.text)).map(a => ({ aufgabe: a.id, text: a.titel, unter: [a.erledigt ? 'erledigt' : a.faelligAm ? 'bis ' + datumText(a.faelligAm) : 'offen', maName(a.zustaendigId)].filter(Boolean).join(' · ') }))),
     ...gruppe('Rechnungen und Angebote', alle('belege').filter(b => p(b.nummer, (S.auftraggeber[b.firmaId] || {}).name)).map(b => ({ ziel: '#/beleg/' + b.id, bereich: 'finanzen', text: `${b.nummer} · ${(S.auftraggeber[b.firmaId] || {}).name || ''}`, unter: geld(belegSummen(b).brutto) }))),
     ...(MAIL.konto ? gruppe('E-Mails', mailListe().filter(m => mailOrdnerTyp(m) !== 'TRASH' && p(m.betreff, m.von, m.vonName, m.an)).map(m => ({ ziel: '#/mail/' + encodeURIComponent(m.id), bereich: 'postfach', text: m.betreff || '(ohne Betreff)', unter: m.von }))) : []),
+    ...gruppe('Text in Anlagen', anlagenTreffer(s)),
   ];
 }
 /** Globale Suche: Treffer aus allen Bereichen anzeigen. */
@@ -2733,6 +2754,10 @@ function weitereVorschlaege(l, t) {
   for (const f of faelle().filter(f => status(f).offen)) { const v = verjaehrung(f); if (v && v.regel <= plusTage(t, 90)) l.push({ art: 'fall', bezugId: f.id, titel: `Verjährung droht: Fall ${f.fallnummer}`, datum: v.regel, text: `${anzeigeName(f)} – Regelverjährung ${datumText(v.regel)}`, tage: tageZwischen(t, v.regel) }); }
   for (const x of alle('touren').filter(x => x.bewertung && x.bewertung <= 2 && x.datum >= plusTage(t, -30)))
     l.push({ art: 'tour', bezugId: x.id, titel: `Schlechte Bewertung (${x.bewertung}★): ${x.kundeName || tourAuftraggeberName(x) || 'Kunde'}`, datum: x.datum, text: 'Kunden anrufen und nachfragen, was schiefging', tage: tageZwischen(t, x.datum) });
+  const std = new Date().getHours(), mt = tourenAm(m).filter(x => x.status !== 'STORNIERT' && x.kennzeichen && teamVon(x).length);
+  const ungesendet = mt.filter(x => !x.gesendetAm || geaendertNachVersand(x)), unbestaetigt = mt.filter(x => x.gesendetAm && x.fahrerCode && !x.bestaetigtAm && !geaendertNachVersand(x));
+  if (std >= 14 && ungesendet.length) l.push({ art: '', bezugId: '', titel: `Morgen ${ungesendet.length} Tour(en) noch nicht gesendet`, datum: t, text: ungesendet.slice(0, 3).map(x => tourText(x) || x.kennzeichen).join(' · ') + ' – Tourenplanung → 💬', tage: 0 });
+  if (std >= 18 && mitCloud() && unbestaetigt.length) l.push({ art: '', bezugId: '', titel: `Morgen ${unbestaetigt.length} Tour(en) nicht bestätigt`, datum: t, text: unbestaetigt.map(x => `${maName(x.fahrerId) || 'ohne Fahrer'} (${x.kennzeichen})`).join(', ') + ' – bitte anrufen', tage: 0 });
   for (const b of alle('belege').filter(b => b.art === 'ANGEBOT' && b.status === 'OFFEN' && b.datum && b.datum <= plusTage(t, -30) && S.auftraggeber[b.firmaId]))
     l.push({ art: 'firma', bezugId: b.firmaId, titel: `Angebot ${b.nummer} abgelaufen: ${firmaName(S.auftraggeber[b.firmaId])}`, datum: plusTage(b.datum, 30), text: 'Neu anbieten oder als abgelehnt markieren', tage: tageZwischen(t, plusTage(b.datum, 30)) });
 }
@@ -2788,13 +2813,19 @@ function liquiditaetHtml() {
   const monate = [1, 2, 3].map(i => plusTage(t.slice(0, 7) + '-01', -28 * i).slice(0, 7)).filter((m, i, a) => a.indexOf(m) === i);
   const lohn = alle('personaleintraege').filter(x => x.art === 'LOHN' && monate.includes(String(x.datum).slice(0, 7))).reduce((n, x) => n + (x.kostenCent ?? x.bruttoCent ?? 0), 0) / Math.max(1, monate.length);
   if (lohn > 0) for (let i = 0; i < 3; i++) { const d = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)) + i, 0), w = platz(isoTag(d)); if (w && isoTag(d) >= t) w.aus += Math.round(lohn); }
+  for (const z of alle('fahrzeuge').filter(z => z.status !== 'STILLGELEGT')) {
+    const steuer = steuerNaechste({ ...z, steuerBis: z.steuerBis || '1900-01-01' });
+    for (const [d, c] of [[steuer, z.kfzSteuerCent], [z.versicherungBis, z.versicherungCent], ...[1, 2].map(i => [plusMonat(t.slice(0, 7) + '-01', i), z.leasingRateCent])]) {
+      const w = c && d && d >= t ? platz(d) : null; if (w) w.aus += c;
+    }
+  }
   if (!wo.some(w => w.ein || w.aus)) return '';
   let saldo = 0; const max = Math.max(...wo.flatMap(w => [w.ein, w.aus]), 1);
   return `<details class="karte block" style="margin-bottom:14px"><summary style="cursor:pointer"><b>💶 Geld in den nächsten 8 Wochen (Vorschau)</b></summary>
     <div class="tabelle-rahmen" tabindex="0"><table class="tabelle"><tr><th>Woche ab</th><th class="r">Eingang</th><th class="r">Ausgang</th><th class="r">Verlauf</th><th>Verhältnis</th></tr>
     ${wo.map(w => { saldo += w.ein - w.aus; return `<tr><td>${esc(datumText(w.von))}</td><td class="r">${geld(w.ein)}</td><td class="r">${geld(w.aus)}</td><td class="r ${saldo < 0 ? 'rot' : ''}"><b>${geld(saldo)}</b></td>
       <td><span style="display:inline-block;height:8px;width:${Math.round(w.ein / max * 80)}px;background:var(--sys-gruen);border-radius:4px"></span><span style="display:inline-block;height:8px;width:${Math.round(w.aus / max * 80)}px;background:var(--sys-rot);border-radius:4px;margin-left:2px"></span></td></tr>`; }).join('')}</table></div>
-    <p class="leise">Annahmen: offene Rechnungen werden am Fälligkeitstag bezahlt (überfällige in der ersten Woche); Löhne = Durchschnitt der letzten Monate, jeweils zum Monatsende. Keine Umsätze aus noch nicht geschriebenen Rechnungen.</p></details>`;
+    <p class="leise">Annahmen: offene Rechnungen werden am Fälligkeitstag bezahlt (überfällige in der ersten Woche); Löhne = Durchschnitt der letzten Monate, jeweils zum Monatsende; Fuhrpark: Kfz-Steuer am Abbuchungstag, Versicherung am Ablaufdatum (Jahresbeitrag), Leasing am Monatsersten. Keine Umsätze aus noch nicht geschriebenen Rechnungen.</p></details>`;
 }
 function zeichneUebersicht() {
   const k = finanzKennzahlen(), w = wiedervorlagen(), kz = kennzahlen(faelle()), t = heute();
@@ -3020,7 +3051,7 @@ function aktionsblatt(titel, text, aktionen, abbrechen = 'Abbrechen') {
 // ---------- Rechte: Exporte und Importe nur für Admins ----------
 /** Datenexporte (Sicherung, CSV, Excel, Buchhaltung, Lohn) und Importe – für Disposition und Fahrer gesperrt (ausgeblendet und blockiert). */
 const NUR_ADMIN = ['#crm-csv', '#sicherung-knopf', '#csv', '#belege-leeren', '[data-buchhaltung]', '[data-belege-csv]', '[data-personal-csv]', '[data-ma="tacho-xlsx"]', '[data-statistik-csv]',
-  '[data-statistik-druck]', '[data-aufgaben-csv]', '[data-zeit-csv]', '[data-zeit-xlsx]', '[data-zeit-xlsx-ma]', '[data-zeit-druck-alle]', '[data-fuhrpark-csv]', '[data-schaden-csv]', '[data-auswertung-csv]',
+  '[data-statistik-druck]', '[data-aufgaben-csv]', '[data-zeit-csv]', '[data-zeit-xlsx]', '[data-zeit-xlsx-ma]', '[data-zeit-druck-alle]', '[data-fuhrpark-csv]', '[data-schaden-csv]', '[data-schaden-xlsx]', '[data-auswertung-csv]',
   '[data-auswertung-druck]', 'label:has(#sicherung-import)', 'label:has(#personal-import)', 'label:has(#fuhrpark-import)', 'label:has(#firmen-csv-import)'];
 const NUR_ADMIN_DATEI = ['#sicherung-import', '#personal-import', '#fuhrpark-import', '#firmen-csv-import'];
 /** Ist der angemeldete Benutzer Admin? */
@@ -3284,7 +3315,7 @@ function zeichneListe(r = route()) {
     ? `<div class="leer">🚚<b>Noch keine Schadensfälle</b>Lege den ersten Fall an – so geht keine Wiedervorlage unter.<br><br><button class="knopf voll" data-neu>Ersten Fall anlegen</button></div>`
     : `<div class="leer"><b>${ANSICHT.suche.trim() ? 'Keine Treffer' : { FAELLIG: 'Nichts fällig', OFFEN: 'Keine offenen Fälle', ABGESCHLOSSEN: 'Noch nichts abgeschlossen', ALLE: 'Keine Fälle' }[ANSICHT.filter]}</b>
         ${ANSICHT.suche.trim() ? `Zu „${esc(ANSICHT.suche.trim())}“ wurde in dieser Ansicht nichts gefunden.` : ANSICHT.filter === 'FAELLIG' ? 'Heute muss bei keinem Fall nachgehakt werden.' : 'In dieser Ansicht gibt es derzeit keine Fälle.'}</div>`;
-  el.innerHTML = seitenkopf('Schadensfälle', '<button class="knopf voll" data-neu>＋ Neuer Fall</button>', '<button class="knopf" data-schaden-csv>CSV</button><button class="knopf" data-gehe-bereich="auswertung">📊 Auswertungen</button>' + auswahlStart('faelle')) + `
+  el.innerHTML = seitenkopf('Schadensfälle', '<button class="knopf voll" data-neu>＋ Neuer Fall</button>', '<button class="knopf" data-schaden-csv>CSV</button><button class="knopf" data-schaden-xlsx>Excel je Tour</button><button class="knopf" data-gehe-bereich="auswertung">📊 Auswertungen</button>' + auswahlStart('faelle')) + `
     <div class="kennzahlen">
       <button class="kennzahl ${k.faellig ? 'rot' : ''}" data-filter="FAELLIG"><b>${k.faellig}</b><span>Fällig</span></button>
       <button class="kennzahl" data-filter="OFFEN"><b>${k.offen}</b><span>Offen</span></button>
@@ -3430,7 +3461,7 @@ function zeichneDetail(r = route()) {
     el.innerHTML = `<div class="leer"><b>Nichts ausgewählt</b>Links etwas auswählen – oder oben suchen bzw. neu anlegen.<br><br><button class="knopf voll" data-neu-menue>＋ Neu anlegen</button>${hinweis.length ? `<div class="chips" style="justify-content:center;margin-top:14px">${hinweis.map(([n, l, k]) => `<button class="chip" data-gehe-bereich="${k}">${n} ${esc(l)}</button>`).join('')}</div>` : ''}</div>`;
     return;
   }
-  const fk = faelligkeit(f), anl = anlagenVon(f.id);
+  const fk = faelligkeit(f), anl = anlagenVon(f.id), tourAnl = fallTourAnlagen(f);
   const zeilen = paare => paare.filter(([, w]) => w && String(w).trim()).map(([l, w]) => `<dt>${l}</dt><dd>${esc(String(w).trim())}</dd>`).join('');
   const block = (titel, paare, leer) => { const z = zeilen(paare); return z || leer ? `<h3>${titel}</h3>${z ? `<dl>${z}</dl>` : `<p class="leise">${leer}</p>`}` : ''; };
   const zusatz = [f.wartetAuf && 'Wartet auf ' + PARTNER[f.wartetAuf], f.wiedervorlageNotiz].filter(Boolean).join(' · ');
@@ -3466,7 +3497,7 @@ function zeichneDetail(r = route()) {
         const leute = [f.fahrer, f.beifahrer1, f.beifahrer2].map(n => n && maZumNamen(n)).filter(Boolean);
         return t || z || leute.length ? `<div class="zeile" style="margin-top:6px">${t ? `<button class="knopf text" data-tour-tag="${t.datum}">🚚 Tour am ${esc(datumText(t.datum))}</button>` : f.schadensdatum && tourenAm(f.schadensdatum).length ? `<button class="knopf text" data-tour-tag="${f.schadensdatum}">🚚 Tagesplan ${esc(datumText(f.schadensdatum))}</button>` : ''}
           ${z ? `<button class="knopf text" data-fahrzeug="${z.id}">🚐 ${esc(z.kennzeichen)}</button>` : ''}${leute.map(m => `<button class="knopf text" data-mitarbeiter="${m.id}">👤 ${esc(m.name)}</button>`).join('')}</div>` : ''; })()}
-      ${block('Regulierung', [['Vergleich / Regulierung', f.vergleichCent != null ? geld(f.vergleichCent) : ''], ['Zahlungsfrist', datumText(f.zahlungsfrist)], ['Schadennr. Versicherung', f.versicherungsNummer]], '')}
+      ${block('Regulierung', [['Vergleich / Regulierung', f.vergleichCent != null ? geld(f.vergleichCent) : ''], ['Zahlungsfrist', datumText(f.zahlungsfrist)], ['Schadennr. Versicherung', f.versicherungsNummer], ['Gewicht', f.gewicht && f.gewicht + ' kg']], '')}
     </div>
     <div class="karte block">
       <h3>Anlagen${anl.length ? ` (${anl.length})` : ''}</h3>
@@ -3475,6 +3506,7 @@ function zeichneDetail(r = route()) {
         <button class="symbol weg" data-anlage-weg="${a.id}" aria-label="Anlage ${esc(a.anzeigename)} entfernen">✕</button></div>`).join('')}</div>` : '<p class="leise">Noch keine Fotos oder Belege.</p>'}
       <label class="knopf" style="margin-top:8px">📎 Foto oder Datei hinzufügen<input type="file" id="datei" multiple hidden></label>
     </div>
+    ${fallExtrasHtml(f, tourAnl)}
     <div class="zeile eng" style="margin:16px 0 8px"><h3 class="fuell" style="font-size:16px;margin:0">Verlauf</h3>
       ${MAIL.konto && (f.auftraggeberEmail || '').trim() && verlaufVon(f.id).length ? '<button class="knopf text" data-akt="an-auftraggeber" id="an-auftraggeber">An Auftraggeber melden</button>' : ''}</div>
     <form class="zeile eng" id="notiz-form"><input class="suche fuell" style="margin:0;border-radius:8px" id="notiz" placeholder="Notiz hinzufügen …" aria-label="Notiz" value="${esc(ANSICHT.notiz)}">
@@ -3484,7 +3516,7 @@ function zeichneDetail(r = route()) {
       ${MAIL.konto && v.typ === 'EMAIL_EINGANG' && mailZuVerlauf(v.id) ? `<button class="knopf text" data-antworten="${v.id}" style="padding-left:0">Antworten</button>` : ''}</div>
       <button class="symbol" data-verlauf-weg="${v.id}" aria-label="Eintrag löschen">✕</button></li>`).join('')}</ul>`;
   if (notizFokus) { const n = $('#notiz'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
-  for (const a of anl.filter(a => a.mimeType.startsWith('image/'))) {
+  for (const a of anl.concat(tourAnl).filter(a => a.mimeType.startsWith('image/'))) {
     Dateien.adresse(a).then(u => { const ziel = el.querySelector(`[data-bild="${a.id}"]`); if (u && ziel) ziel.innerHTML = `<img src="${u}" alt="">`; }).catch(() => {});
   }
 }
@@ -3512,7 +3544,7 @@ $('#detail').addEventListener('click', async e => {
   if (!akt || !f) return;
   ({ bearbeiten: () => gehe('#/bearbeiten/' + f.id), status: () => statusDialog(f), nachgehakt: () => wiedervorlageDialog(f, true), termin: () => wiedervorlageDialog(f, false),
     anrufen: () => anrufDialog(f), email: () => (MAIL.konto ? mailVorlagen(f) : vorlagenDialog(f, 'email')), nachricht: () => vorlagenDialog(f, 'nachricht'), mehr: () => mehrDialog(f),
-    'an-auftraggeber': () => mailSchreiben(f, { vorlage: 'SACHSTAND_AUFTRAGGEBER' }) })[akt.dataset.akt]();
+    'an-auftraggeber': () => mailSchreiben(f, { vorlage: 'SACHSTAND_AUFTRAGGEBER' }), beweis: () => beweisPaket(f), vergleichspaket: () => vergleichspaket(f), brief: () => vorlagenDialog(f, 'brief') })[akt.dataset.akt]();
 });
 
 // ---------- Dialoge ----------
@@ -3572,15 +3604,16 @@ function vorlagenDialog(f, art) {
     return `<h3>${info.ueberschrift}${fehlt}</h3>` + Object.entries(VORLAGEN).filter(([, v]) => v[2] === e)
       .map(([wert, [titel, beschreibung]]) => `<button class="vorlage" data-vorlage="${wert}"><b>${titel}</b><br><span class="leise">${beschreibung}</span></button>`).join('');
   }).join('');
-  dialog(`<h2>${art === 'email' ? 'E-Mail vorbereiten' : 'Nachricht vorbereiten'}</h2><p class="leise">Der Text wird vorbereitet und kann vor dem Senden angepasst werden.</p>
+  dialog(`<h2>${art === 'email' ? 'E-Mail vorbereiten' : art === 'brief' ? 'Brief vorbereiten' : 'Nachricht vorbereiten'}</h2><p class="leise">Der Text wird vorbereitet und kann vor dem Senden angepasst werden.</p>
     ${gruppen}<div class="dialog-knoepfe"><button class="knopf text" data-zu>Abbrechen</button></div>`).onclick = async e => {
     const v = e.target.closest('[data-vorlage]'); if (!v) return;
     $('#dialog').onclick = null; $('#dialog').close();
+    if (art === 'brief') { briefAusFall(f, v.dataset.vorlage); return; }
     const n = vorlageText(v.dataset.vorlage, f, S.einstellungen), titel = VORLAGEN[v.dataset.vorlage][0], an = EMPFAENGER[n.empfaenger];
     if (art === 'email') {
       oeffne(`mailto:${encodeURIComponent(an.email(f)).replace(/%40/g, '@')}?subject=${encodeURIComponent(n.betreff)}&body=${encodeURIComponent(n.text)}`);
-      Aktionen.notiz(f.id, 'EMAIL', `E-Mail an ${an.label} vorbereitet: ${titel}`);
-    } else if (await teile(n.betreff, n.text)) Aktionen.notiz(f.id, 'NACHRICHT', `Nachricht an ${an.label} vorbereitet: ${titel}`);
+      Aktionen.notiz(f.id, 'EMAIL', `E-Mail an ${an.label} vorbereitet: ${titel}`); vorlageFolge(f, v.dataset.vorlage);
+    } else if (await teile(n.betreff, n.text)) { Aktionen.notiz(f.id, 'NACHRICHT', `Nachricht an ${an.label} vorbereitet: ${titel}`); vorlageFolge(f, v.dataset.vorlage); }
   };
 }
 /** Wen anrufen? Fragt nur nach, wenn Geschädigter und Auftraggeber eine Nummer haben. */
@@ -3625,7 +3658,7 @@ const FELDER = [
   ['Auftraggeber', [['auftraggeber', 'Firma'], ['auftraggeberKontakt', 'Ansprechpartner'], ['auftraggeberTelefon', 'Telefon', 'tel'], ['auftraggeberEmail', 'E-Mail', 'email'], ['auftraggeberZeichen', 'Zeichen des Auftraggebers (steht im Mailbetreff)'], ['auftragsReferenz', 'Auftrags- / Lieferschein-Nr.']]],
   ['Transport', [['tour', 'Tour'], ['fahrzeug', 'Fahrzeug / Kennzeichen'], ['fahrer', 'Fahrer'], ['beifahrer1', 'Beifahrer 1'], ['beifahrer2', 'Beifahrer 2']]],
   ['Bearbeitung', [['status', 'Status', Object.fromEntries(Object.entries(STATUS).map(([k, s]) => [k, s.label]))], ['wiedervorlageAm', 'Wiedervorlage am', 'date'], ['wartetAuf', 'Wartet auf', { '': '–', ...PARTNER }], ['wiedervorlageNotiz', 'Nächster Schritt']]],
-  ['Regulierung', [['vergleich', 'Vergleichs- / Regulierungsbetrag (€)', 'geld'], ['zahlungsfrist', 'Zahlungsfrist', 'date'], ['versicherungsNummer', 'Schadennummer der Versicherung']]],
+  ['Regulierung', [['vergleich', 'Vergleichs- / Regulierungsbetrag (€)', 'geld'], ['zahlungsfrist', 'Zahlungsfrist', 'date'], ['versicherungsNummer', 'Schadennummer der Versicherung'], ['gewicht', 'Gewicht der Sendung in kg (für die Haftungsgrenze)']]],
 ];
 let formularStand = '';
 /** Aktuelle Werte des Fallformulars (zum Erkennen ungespeicherter Änderungen). */
@@ -3655,7 +3688,7 @@ function zeichneFormular(r) {
     <div class="zeile eng" style="margin-bottom:12px"><h2 class="gross fuell">${alt ? 'Fall bearbeiten' : 'Neuer Schadensfall'}</h2>
       <button type="button" class="knopf text" id="abbrechen">Abbrechen</button><button class="knopf voll">Speichern</button></div>
     <p class="fehlertext" role="alert" id="form-fehler" hidden></p>
-    ${FELDER.map(([titel, felder]) => `<div class="karte block"><h3>${titel}</h3>${titel === 'Auftraggeber' ? auftraggeberAuswahl() : ''}${titel === 'Transport' ? '<button type="button" class="knopf text" id="aus-touren" style="padding-left:0">Aus der Tourenplanung übernehmen (Tag = Schadensdatum)</button>' : ''}${felder.map(feld).join('')}</div>`).join('')}
+    ${FELDER.map(([titel, felder]) => `<div class="karte block"><h3>${titel}</h3>${titel === 'Auftraggeber' ? auftraggeberAuswahl() : ''}${titel === 'Transport' ? '<button type="button" class="knopf text" id="aus-touren" style="padding-left:0">Aus der Tourenplanung übernehmen (Tag = Schadensdatum)</button>' : ''}${felder.filter(([n]) => n !== 'gewicht' || api20()).map(feld).join('')}</div>`).join('')}
     ${['tourId', 'fahrerId', 'fahrzeugId'].map(k => `<input type="hidden" name="${k}" value="${esc(f[k] || '')}">`).join('')}
     <datalist id="fahrzeug-liste">${fahrzeugListe().filter(z => z.status !== 'STILLGELEGT').map(z => `<option value="${esc(z.kennzeichen)}">`).join('')}</datalist>
     <datalist id="fahrer-liste">${mitarbeiterNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist></form>`;
@@ -3684,7 +3717,7 @@ function zeichneFormular(r) {
     if (leer || !gueltig) { (leer ? $('#form-fehler') : el.querySelector('.fehlertext:not([hidden])')).scrollIntoView({ block: 'center' }); return; }
     const daten = {};
     for (const [, felder] of FELDER) for (const [name, , art] of felder) {
-      if (art === 'geld') continue;
+      if (art === 'geld' || !(name in w)) continue;
       daten[name] = art === 'date' || name === 'wartetAuf' ? w[name] || null : typeof art === 'object' ? w[name] : w[name].trim();
     }
     Object.assign(daten, { forderungCent, vergleichCent });
@@ -3727,7 +3760,9 @@ function zeichneEinstellungenVoll() {
   const e = S.einstellungen;
   $('#detail').innerHTML = `<div class="seitenkopf"><h1>Einstellungen</h1></div>
     <div class="karte block"><h3>Absender</h3><p class="leise" style="margin-bottom:8px">Erscheint als Grußformel in den Textvorlagen.</p>
-      ${[['firma', 'Firma'], ['bearbeiter', 'Bearbeiter/in'], ['funktion', 'Funktion']].map(([k, l]) => `<label class="feld">${l}<input data-einst="${k}" value="${esc(e[k])}"></label>`).join('')}</div>
+      ${[['firma', 'Firma'], ['bearbeiter', 'Bearbeiter/in'], ['funktion', 'Funktion']].map(([k, l]) => `<label class="feld">${l}<input data-einst="${k}" value="${esc(e[k])}"></label>`).join('')}
+      <label class="feld">Geschäftsführer unterschreibt Briefe ab Betrag (€) – Mahnung, Abmahnung und Kündigung immer<input data-einst="gfAbBetrag" inputmode="decimal" placeholder="z. B. 1.000" value="${esc(e.gfAbBetrag || '')}"></label>
+      <label class="feld">Wert von 1 SZR in € (Haftungsgrenze § 431 HGB, Kurs z. B. bei der Bundesbank)<input data-einst="szrKurs" inputmode="decimal" placeholder="z. B. 1,20" value="${esc(e.szrKurs || '')}"></label></div>
     <div class="karte block"><h3>Wiedervorlage</h3><p class="leise" style="margin-bottom:8px">Vorschlag für den ersten Termin eines neuen Falls und nach dem Nachhaken.</p>
       <div class="chips">${[[3, '3 Tage'], [7, '1 Woche'], [14, '2 Wochen'], [30, '30 Tage']].map(([t, l]) => `<button class="chip" data-wv-tage="${t}" aria-pressed="${e.wiedervorlageTage === t}">${l}</button>`).join('')}</div></div>
     <div class="karte block"><h3>Cloud</h3>
@@ -3792,6 +3827,7 @@ function zeichneEinstellungenVoll() {
       <label class="feld">Darstellung<select data-einst-wahl="thema">${[['auto', 'automatisch (wie das Gerät)'], ['hell', 'hell'], ['dunkel', 'dunkel']].map(([k, l]) => `<option value="${k}" ${(e.thema || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${DEMO ? '<button class="knopf" data-demo-ende>✕ Demo beenden</button>' : '<button class="knopf" data-demo-start>🎓 Fahrer-App ausprobieren (Demo)</button>'}<p class="leise" style="margin-bottom:8px">Diese vier Bereiche stehen am Handy in der unteren Leiste (die übrigen unter „Mehr“):</p>
       <div class="chips">${Object.entries(BEREICHE).map(([k, [l, sy]]) => `<button class="chip" data-nav-unten="${k}" aria-pressed="${navUnten().includes(k)}">${sy} ${l}</button>`).join('')}</div></div>
+    ${nutzungKarte()}
     <div class="karte block"><h3>Daten</h3><button class="knopf" id="csv">Fallliste für Excel exportieren (CSV)</button>
       <p class="leise" style="margin:10px 0 6px">Nach Tests: alle Angebote und Rechnungen samt erfasster Zahlungen entfernen – auf allen Geräten. Die Nummern beginnen danach wieder bei der Startnummer.</p>
       <button class="knopf text gefahr" id="belege-leeren">Alle Angebote und Rechnungen löschen</button></div>
@@ -4098,7 +4134,7 @@ function zeichneFirma(id) {
   const tel = e.telefon && e.telefon.replace(/[^\d+]/g, ''), web = e.website && (/^https?:/i.test(e.website) ? e.website : 'https://' + e.website);
   const unter = (vonFirma('adressen', id)[0] || {}).ort || ''; // Rechtsform steht schon im Namen
   const info = [e.telefon && ['Telefon', `<a href="tel:${esc(tel)}">${esc(e.telefon)}</a>`], e.email && ['E-Mail', `<button class="knopf text" style="padding:0;min-height:0" data-oeffne="mailto:${esc(e.email)}">${esc(e.email)}</button>`],
-    e.website && ['Website', `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(e.website)}</a>`], e.notizen && ['Notizen', esc(e.notizen)],
+    e.website && ['Website', `<a href="${esc(web)}" target="_blank" rel="noopener">${esc(e.website)}</a>`], e.notizen && ['Notizen', esc(e.notizen)], e.fahrerHinweis && ['Fahrer-Hinweis', esc(e.fahrerHinweis)],
     schlagwortListe(e).length && ['Schlagworte', schlagwortListe(e).map(w => '#' + esc(w)).join('  ')]].filter(Boolean);
   el.innerHTML = `<div class="kontaktkopf" id="stammdaten">
       <span class="avatar" style="--farbe:${avatarFarbe(e.name)}" aria-hidden="true">${esc(initialen(firmaName(e)))}</span>
@@ -4134,7 +4170,8 @@ const CRM_FELDER = {
     ['aliase', 'Frühere / andere Namen, durch Komma getrennt – Touren, Fälle und Importe mit diesen Namen gehören zu dieser Firma'],
     ['kundennummer', 'Kundennummer'], ['ustId', 'USt-IdNr. der Firma'], ['zahlungszielTage', 'Zahlungsziel in Tagen (leer = Standard)'],
     ['leitwegId', 'Leitweg-ID / Käuferreferenz für E-Rechnungen (bei Behörden Pflicht)'], ['eRechnungEmail', 'E-Mail für E-Rechnungen (leer = Ansprechpartner Abrechnung bzw. Firmen-E-Mail)', 'email'],
-    ['rechnungBank', 'Abweichende Bankverbindung auf Rechnungen an diese Firma: Bank (leer = Standard aus den Firmendaten)'], ['rechnungIban', 'Abweichende IBAN'], ['rechnungBic', 'Abweichende BIC'], ['notizen', 'Notizen', 'lang']]],
+    ['rechnungBank', 'Abweichende Bankverbindung auf Rechnungen an diese Firma: Bank (leer = Standard aus den Firmendaten)'], ['rechnungIban', 'Abweichende IBAN'], ['rechnungBic', 'Abweichende BIC'],
+    ['fahrerHinweis', 'Fester Hinweis für die Fahrer – steht in jeder Tournachricht (z. B. Anmeldung an Tor 3, Sicherheitsschuhe)', 'lang'], ['notizen', 'Notizen', 'lang']]],
   ansprechpartner: ['Ansprechpartner', [['name', 'Name', 'pflicht'], ['thema', 'Zuständig für (Disposition, Abrechnung, Schäden, Geschäftsführung …)'], ['telefon', 'Telefon', 'tel'], ['email', 'E-Mail', 'email'], ['notiz', 'Notiz', 'lang']]],
   adressen: ['Adresse', [['art', 'Art', ADRESS_ART], ['strasse', 'Straße und Hausnummer'], ['plz', 'PLZ'], ['ort', 'Ort', 'pflicht'], ['notiz', 'Notiz (z. B. Rampe, Öffnungszeiten)', 'lang']]],
   preise: ['Preis', [['bezeichnung', 'Bezeichnung (Einsatzart wie Tourpauschale, Montage … oder Tour/Ziel wie „Tour 12 – Hamburg“ – erscheint dann zur Auswahl in der Tourenplanung)', 'pflicht'], ['betrag', 'Betrag in Euro', 'geld'], ['einheit', 'Einheit (pro Tour, pro km …)'], ['gueltigAb', 'Gültig ab', 'date'], ['notiz', 'Notiz', 'lang']]],
@@ -4158,7 +4195,7 @@ function crmDialog(tabelle, eintrag, firmaId, danach) {
   const namen = tabelle === 'aktivitaeten' || tabelle === 'aufgaben' ? kontakteVon(firmaId).map(k => k.name) : [];
   const feld = f => formularFeld(e, f, f[0] === 'kontakt' && namen.length ? 'crm-kontakte' : '');
   dialog(`<form method="dialog" id="crm-form"><h2>${neu ? (tabelle === 'aktivitaeten' ? 'Kontakt festhalten' : (tabelle === 'auftraggeber' ? 'Neue Firma' : 'Neu: ' + titel)) : titel}</h2>
-    ${felder.map(feld).join('')}${tabelle === 'aktivitaeten' && neu ? '<label class="feld">Wiedervorlage am (optional)<input name="folgeAm" type="date"></label><label class="feld">Was ist dann zu tun?<input name="folgeText"></label>' : ''}
+    ${felder.filter(f => f[0] !== 'fahrerHinweis' || api20()).map(feld).join('')}${tabelle === 'aktivitaeten' && neu ? '<label class="feld">Wiedervorlage am (optional)<input name="folgeAm" type="date"></label><label class="feld">Was ist dann zu tun?<input name="folgeText"></label>' : ''}
     ${tabelle === 'auftraggeber' && !neu && auftraggeberListe().length > 1 ? `<details><summary class="knopf text" style="display:inline-flex">Mit anderer Firma zusammenführen …</summary>
       <label class="feld">In diese Firma überführen<select id="zusammen-ziel"><option value="">– Firma wählen –</option>${auftraggeberListe().filter(x => x.id !== eintrag.id).map(x => `<option value="${x.id}">${esc(firmaName(x))}</option>`).join('')}</select></label>
       <button type="button" class="knopf" id="zusammen-los">Zusammenführen</button></details>` : ''}${namen.length ? `<datalist id="crm-kontakte">${namen.map(n => `<option value="${esc(n)}">`).join('')}</datalist>` : ''}
@@ -5012,7 +5049,7 @@ function tankbelegeDialog(eingereicht = []) {
     const mitFz = fertig.filter(x => x.fz).length;
     toast(`${fertig.length} Tankbelege gespeichert${mitFz < fertig.length ? ` (${fertig.length - mitFz} ohne Fahrzeug als Ausgabe „Kraftstoff“)` : ''}`);
   };
-  setTimeout(() => tb.querySelector('input').focus(), 30);
+  setTimeout(() => { if (document.activeElement?.tagName !== 'INPUT') tb.querySelector('input').focus(); }, 30); // nicht zurückspringen, wenn schon getippt wird
 }
 $('#detail').addEventListener('change', e => {
   const k = e.target.dataset && e.target.dataset.leistung; if (!k) return;
@@ -5324,11 +5361,11 @@ function zeichneBeleg(id) {
   el.innerHTML = `<div class="karte"><div class="zeile eng"><h2 class="gross fuell">${esc(BELEG_ART[b.art][0])} ${esc(b.nummer)}</h2><span class="marke ${m[1]}">${esc(m[0])}</span></div>
       <p class="leise"><a href="#/firma/${b.firmaId}">${esc(firmaName(firma))}</a>${b.bezug && S.belege[b.bezug] ? ` · ${b.art === 'GUTSCHRIFT' ? 'zu' : 'aus'} <a href="#/beleg/${b.bezug}">${esc(S.belege[b.bezug].nummer)}</a>` : ''}${b.korrekturVon && S.belege[b.korrekturVon] ? ` · Korrektur zu <a href="#/beleg/${b.korrekturVon}">${esc(S.belege[b.korrekturVon].nummer)}</a>${b.status === 'ENTWURF' ? ' (ersetzt sie beim Versenden)' : ''}` : ''}${b.ersetztDurch && S.belege[b.ersetztDurch] ? ` · ersetzt durch <a href="#/beleg/${b.ersetztDurch}">${esc(S.belege[b.ersetztDurch].nummer)}</a>` : ''}${rechnung && gutschriftenZu(b).length ? ` · Gutschriften: ${gutschriftenZu(b).map(g => `<a href="#/beleg/${g.id}">${esc(g.nummer)}</a>`).join(', ')}` : ''}</p>
       <div class="zeile" style="margin-top:8px">
-        ${b.extern ? `<span class="marke grau">${b.gutschriftverfahren ? 'Gutschrift des Auftraggebers (Gutschriftverfahren)' : 'Externe Rechnung'} – nicht im System erstellt</span>${anlagenVon(b.id).map(a => `<button class="knopf" data-beleg-dok="${a.id}">📎 ${esc(a.anzeigename)}</button>`).join('')}` : `<button class="knopf voll" data-beleg-akt="pdf">PDF speichern</button><button class="knopf" data-beleg-akt="drucken">Drucken</button>${['RECHNUNG', 'GUTSCHRIFT'].includes(b.art) ? '<button class="knopf" data-beleg-akt="erechnung">E-Rechnung (XRechnung)</button>' : ''}
+        ${b.extern ? `<span class="marke grau">${b.gutschriftverfahren ? 'Gutschrift des Auftraggebers (Gutschriftverfahren)' : 'Externe Rechnung'} – nicht im System erstellt</span>${b.gutschriftverfahren ? `<button class="knopf" data-gv-pruefen="${b.id}">🔍 Gegen Touren prüfen</button>` : ''}${anlagenVon(b.id).map(a => `<button class="knopf" data-beleg-dok="${a.id}">📎 ${esc(a.anzeigename)}</button>`).join('')}` : `<button class="knopf voll" data-beleg-akt="pdf">PDF speichern</button><button class="knopf" data-beleg-akt="drucken">Drucken</button>${['RECHNUNG', 'GUTSCHRIFT'].includes(b.art) ? '<button class="knopf" data-beleg-akt="erechnung">E-Rechnung (XRechnung)</button>' : ''}
         ${MAIL.konto ? '<button class="knopf" data-beleg-akt="mail">Per E-Mail senden</button>' : ''}`}
         ${rechnung && istRechnungOffen(b) ? '<button class="knopf" data-beleg-akt="zahlung">Zahlung erfassen</button>' : ''}
         ${b.art !== 'GUTSCHRIFT' ? '<button class="knopf" data-beleg-akt="kopieren">⧉ Kopieren</button>' : ''}${rechnung && istUeberfaellig(b) ? '<button class="knopf" data-beleg-akt="zinsen">% Verzugszinsen</button>' : ''}
-        ${rechnung && istUeberfaellig(b) && MAIL.konto ? `<button class="knopf" data-beleg-akt="mahnung">${esc(MAHNSTUFEN[Math.min(b.mahnstufe || 0, 3)])} senden</button>` : ''}
+        ${rechnung && istUeberfaellig(b) && MAIL.konto ? `<button class="knopf" data-beleg-akt="mahnung">${esc(MAHNSTUFEN[Math.min(b.mahnstufe || 0, 3)])} senden</button>` : ''}${rechnung && istUeberfaellig(b) ? `<button class="knopf" data-mahnbrief="${b.id}">✉ Mahnung als Brief</button>` : ''}
         ${rechnung && !['ENTWURF', 'STORNIERT'].includes(b.status) ? '<button class="knopf" data-beleg-akt="gutschrift">↩ Gutschrift</button>' : ''}
         ${b.art === 'GUTSCHRIFT' && b.status === 'OFFEN' ? '<button class="knopf" data-beleg-akt="ausgezahlt">Als ausgezahlt / verrechnet markieren</button>' : ''}
         ${b.art === 'ANGEBOT' && !['ANGENOMMEN', 'ABGELEHNT'].includes(b.status) ? '<button class="knopf" data-beleg-akt="zurechnung">In Rechnung umwandeln</button><button class="knopf" data-beleg-akt="abgelehnt">Abgelehnt</button>' : ''}
@@ -5421,6 +5458,7 @@ async function belegMail(b, art = 'beleg') {
     const texte = art === 'mahnung'
       ? [`${MAHNSTUFEN[Math.min(b.mahnstufe || 0, 3)]}: ${BELEG_ART[b.art][0]} ${b.nummer}`, `unsere Rechnung ${b.nummer} vom ${datumText(b.datum)} über ${geld(s.brutto)} war am ${datumText(b.faelligAm)} fällig. Offen sind noch ${geld(offenCent(b))}.\n\nSicher ist die Zahlung nur übersehen worden. Bitte überweisen Sie den offenen Betrag innerhalb von 7 Tagen. Sollte sich die Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es bitte als gegenstandslos.\n\nDie Rechnung finden Sie noch einmal im Anhang.`]
       : [`${BELEG_ART[b.art][0]} ${b.nummer}`, `anbei erhalten Sie unser${{ RECHNUNG: 'e Rechnung', GUTSCHRIFT: 'e Gutschrift' }[b.art] || ' Angebot'} ${b.nummer} über ${geld(s.brutto)}${b.art === 'RECHNUNG' ? `, zahlbar bis ${datumText(b.faelligAm)}` : ''}.`];
+    const erFehlt = ['RECHNUNG', 'GUTSCHRIFT'].includes(b.art) && !b.extern ? eRechnungLuecken(b) : [];
     mailAnFirma({ firmaId: b.firmaId, an: (k && k.email) || firma.email || '', betreff: texte[0], inhalt: texte[1],
       // ZUGFeRD-PDF trägt die XRechnung schon in sich; nur wenn das Einbetten scheiterte, geht sie als eigene Datei mit.
       anhaenge: [{ name: belegDateiname(b), mimeType: 'application/pdf', base64: pdf }].concat(!xml && ['RECHNUNG', 'GUTSCHRIFT'].includes(b.art) && !eRechnungLuecken(b).length
@@ -5430,6 +5468,8 @@ async function belegMail(b, art = 'beleg') {
         if (art === 'mahnung') neu.mahnstufe = (neu.mahnstufe || 0) + 1; else if (neu.status === 'ENTWURF') neu.status = 'OFFEN';
         BelegAktionen.speichern(neu);
       } });
+    const ziel = $('#mail-fehler');
+    if (erFehlt.length && ziel) ziel.insertAdjacentHTML('beforebegin', `<p class="hinweis-box" id="er-warnung">⚠ E-Rechnung fehlt – es geht nur die PDF raus. Es fehlt: ${esc(erFehlt.join(', '))}</p>`);
   } catch (e) { toast(e.message, 6000); }
 }
 
@@ -5621,7 +5661,7 @@ const MITARBEITER_FELDER = [
     ['fuehrerschein', 'Führerscheinklassen (z. B. B, C1, CE)'], ['fahrerkarteNr', 'Fahrerkarten-Nummer'], ['nichtBei', 'Nicht einplanen bei (Auftraggeber, durch Komma getrennt)'],
     ['aliase', 'Andere Schreibweisen des Namens (durch ; getrennt, z. B. „Demir, Ali; A. Demir“)']]],
   ['Anstellung', [['personalnummer', 'Personalnummer'], ['anstellung', 'Anstellung', ANSTELLUNG], ['eintritt', 'Eintritt', 'date'], ['austritt', 'Austritt', 'date'],
-    ['wochenstunden', 'Wochenstunden', 'zahl'], ['stundenlohn', 'Stundenlohn in Euro', 'geld'], ['einsatzKosten', 'Kosten pro Einsatz in Euro (für die Statistik; leer = aus Lohn, Stundenlohn oder Tagessatz)', 'geld'], ['urlaubstage', 'Urlaubstage pro Jahr', 'zahl'], ['resturlaub', 'Resturlaub aus dem Vorjahr (Tage)', 'zahl']]],
+    ['wochenstunden', 'Wochenstunden', 'zahl'], ['stundenlohn', 'Stundenlohn in Euro', 'geld'], ['einsatzKosten', 'Kosten pro Einsatz in Euro (für die Statistik; leer = aus Lohn, Stundenlohn oder Tagessatz)', 'geld'], ['tagessatz', 'Tagessatz in Euro (Aushilfen – für die Monatsabrechnung)', 'geld'], ['urlaubstage', 'Urlaubstage pro Jahr', 'zahl'], ['resturlaub', 'Resturlaub aus dem Vorjahr (Tage)', 'zahl']]],
   ['Fristen', PERSONAL_FRISTEN.map(([k, l]) => [k, l, 'date'])],
   ['Notizen', [['notiz', 'Notizen', 'lang']]],
 ];
@@ -5824,7 +5864,7 @@ function zeichnePersonal(r) {
       ${fr && fr.tage <= FRIST_VORLAUF ? `<div style="margin-top:6px"><span class="marke ${fristFarbe(fr)}">⏱ ${esc(fr.label)}: ${esc(fristText(fr))}</span></div>` : ''}</button>`;
   }).join('');
   return seitenkopf('Personal', `<button class="knopf voll" data-neuer-mitarbeiter>＋ Mitarbeiter</button>`, `<button class="knopf" data-abwesenheiten>Abwesenheiten</button>
-      <button class="knopf" data-gehe-bereich="auswertung">📊 Auswertung</button><button class="knopf" data-anwesenheit>Anwesenheitsliste</button><button class="knopf" data-fristen-matrix>🎓 Fristen-Matrix</button>${rolle() !== 'FAHRER' ? '<button class="knopf" data-rundnachricht>💬 Rundnachricht</button>' : ''}${rolle() !== 'FAHRER' ? `<button class="knopf" data-ausruestung>🔑 Ausrüstung${ausruestungOffen().length ? ' (' + ausruestungOffen().length + ')' : ''}</button>` : ''}
+      <button class="knopf" data-gehe-bereich="auswertung">📊 Auswertung</button><button class="knopf" data-anwesenheit>Anwesenheitsliste</button><button class="knopf" data-fristen-matrix>🎓 Fristen-Matrix</button>${rolle() === 'ADMIN' && alle('mitarbeiter').some(m => m.tagessatzCent) ? '<button class="knopf" data-aushilfen>💶 Aushilfen abrechnen</button>' : ''}${rolle() !== 'FAHRER' ? '<button class="knopf" data-rundnachricht>💬 Rundnachricht</button>' : ''}${rolle() !== 'FAHRER' ? `<button class="knopf" data-ausruestung>🔑 Ausrüstung${ausruestungOffen().length ? ' (' + ausruestungOffen().length + ')' : ''}</button>` : ''}
       <label class="knopf">⤓ Import (Lohnabrechnungen)<input type="file" id="personal-import" accept=".json,application/json" hidden></label><button class="knopf" data-personal-csv>CSV</button>${rolle() === 'ADMIN' && maDoppelte().length ? `<button class="knopf" data-doppelte>🔁 Doppelte (${maDoppelte().length})</button>` : ''}`)
     + `<div class="kennzahlen vier">
       <button class="kennzahl" data-personal-filter="AKTIV"><b>${aktive.length}</b><span>Aktiv</span></button>
@@ -5871,9 +5911,10 @@ function zeichneMitarbeiter(id) {
       <div class="kontakt" style="margin:10px 0 0">
         <button class="knopf tonal" data-ma="anrufen" ${m.telefon ? '' : 'disabled'}>☎ Anrufen</button>
         <button class="knopf tonal" data-ma="whatsapp" ${m.telefon ? '' : 'disabled'}>💬 WhatsApp</button>
+        <button class="knopf tonal" data-wochenplan="${m.id}">📅 Wochenplan</button>
         <button class="knopf tonal" data-ma="email" ${m.email ? '' : 'disabled'}>✉ E-Mail</button></div>
       <div class="zeile" style="margin-top:8px"><button class="knopf voll" data-ma="abwesenheit">＋ Abwesenheit</button><button class="knopf" data-ma="eintrag">＋ Personalakte</button>
-        <button class="knopf" data-ma="zeit">＋ Arbeitszeit</button><button class="knopf" data-brief="BESCHAEFTIGUNG">✉ Brief</button><button class="knopf" data-brief="FRISTEN">✉ Fristenbrief</button><button class="knopf" data-ma="einarbeitung">🎓 Einarbeitung</button>${mitCloud() && rolle() === 'ADMIN' && PIN ? '<button class="knopf" data-ma="login">👤 Login</button>' : ''}<button class="knopf" data-neue-aufgabe data-bezug-art="mitarbeiter" data-bezug-id="${m.id}">＋ Aufgabe</button></div>
+        <button class="knopf" data-ma="zeit">＋ Arbeitszeit</button><button class="knopf" data-brief="BESCHAEFTIGUNG">✉ Brief</button><button class="knopf" data-brief="FRISTEN">✉ Fristenbrief</button><button class="knopf" data-ma="einarbeitung">🎓 Einarbeitung</button><button class="knopf" data-nachweis-neu="${m.id}">✍ Nachweis per Handy</button>${mitCloud() && rolle() === 'ADMIN' && PIN ? '<button class="knopf" data-ma="login">👤 Login</button>' : ''}<button class="knopf" data-neue-aufgabe data-bezug-art="mitarbeiter" data-bezug-id="${m.id}">＋ Aufgabe</button></div>
     </div>
     <div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">Auswertung · ${esc(zr.text)}</h3></div>
       <div class="chips" style="margin:8px 0">${Object.entries(ZEITRAEUME).map(([k, l]) => `<button class="chip" data-ma-zeitraum="${k}" aria-pressed="${(ANSICHT.maZeitraum || 'MONAT') === k}">${l}</button>`).join('')}</div>
@@ -5902,6 +5943,7 @@ function zeichneMitarbeiter(id) {
     <div class="karte block"><div class="zeile eng"><h3 class="fuell" style="margin:0">Abwesenheiten</h3><button class="knopf text" data-ma="abwesenheit">＋ Eintragen</button></div>
       ${kommend.length ? kommend.map(abwZeile).join('') : '<p class="leise">Keine aktuellen oder geplanten Abwesenheiten.</p>'}
       ${vergangen.length ? `<details><summary class="leise" style="cursor:pointer;margin:6px 0">${vergangen.length} vergangene</summary>${vergangen.map(abwZeile).join('')}</details>` : ''}</div>
+    ${nachweiseHtml(m)}
     <div class="karte block"><h3>Fristen</h3>
       ${fr.length ? fr.map(f => `<div class="zeile eng" style="margin:4px 0"><span class="fuell">${esc(f.label)}</span><span class="marke ${fristFarbe(f)}">${esc(fristText(f))}</span></div>`).join('')
         : '<p class="leise">Keine Fristen eingetragen – über ✎ Führerschein, Fahrerkarte, Modul 95, Unterweisung und Vorsorge eintragen.</p>'}</div>
@@ -5920,7 +5962,7 @@ function zeichneMitarbeiter(id) {
         <td class="r">${x.bruttoCent != null ? geld(x.bruttoCent) : ''}</td><td class="r">${x.nettoCent != null ? geld(x.nettoCent) : ''}</td><td class="r">${x.kostenCent != null ? geld(x.kostenCent) : ''}</td></tr>`).join('')}</table>` : ''}
       ${akte.filter(x => x.art !== 'LOHN').length ? `<ul class="verlauf">${akte.filter(x => x.art !== 'LOHN').map(x => `<li><span class="rund">${(PERSONAL_EINTRAG[x.art] || PERSONAL_EINTRAG.SONSTIGES)[1]}</span>
         <button class="vorlage fuell" data-pa-eintrag="${x.id}" style="margin:0"><span class="leise">${esc([(PERSONAL_EINTRAG[x.art] || PERSONAL_EINTRAG.SONSTIGES)[0], datumText(x.datum), x.bis && 'gültig bis ' + datumText(x.bis)].filter(Boolean).join(' · '))}</span>
-        ${x.text ? `<br><span style="white-space:pre-wrap">${esc(x.text)}</span>` : ''}</button></li>`).join('')}</ul>` : lohn.length ? '' : '<p class="leise">Gespräche, Schulungen, Unterweisungen, Ausrüstung, Lohnabrechnungen …</p>'}</div>
+        ${x.text ? `<br><span style="white-space:pre-wrap">${esc(x.text)}</span>` : ''}</button>${['ABMAHNUNG', 'VORFALL'].includes(x.art) && rolle() !== 'FAHRER' ? `<button class="symbol" data-brief="ABMAHNUNG" data-pa-quelle="${x.id}" aria-label="Als Abmahnung drucken" title="Als Abmahnung drucken">✉</button>` : ''}</li>`).join('')}</ul>` : lohn.length ? '' : '<p class="leise">Gespräche, Schulungen, Unterweisungen, Ausrüstung, Lohnabrechnungen …</p>'}</div>
     <div class="karte block"><h3>Dokumente${dok.length ? ` (${dok.length})` : ''}</h3>
       ${dok.length ? `<div class="anlagen">${dok.map(d => `<div class="anlage"><button class="anlage" data-ma-dok="${d.id}" title="${esc(d.anzeigename)}">
         <div class="bild" data-bild="${d.id}">${d.mimeType.startsWith('image/') ? '🖼' : '📄'}</div><span>${esc(d.anzeigename)}</span></button>
@@ -5930,7 +5972,7 @@ function zeichneMitarbeiter(id) {
     <div class="karte block"><h3>Stammdaten</h3>
       ${dl([['Telefon', m.telefon], ['E-Mail', m.email], ['Anschrift', m.adresse], ['Geburtstag', datumText(m.geburtstag)], ['Notfallkontakt', m.notfallkontakt],
         ['Eintritt', datumText(m.eintritt)], ['Austritt', datumText(m.austritt)], ['Wochenstunden', m.wochenstunden != null ? String(m.wochenstunden) : ''],
-        ['Stundenlohn', m.stundenlohnCent != null ? geld(m.stundenlohnCent) : ''], ['Kosten pro Einsatz', m.einsatzKostenCent != null ? geld(m.einsatzKostenCent) : ''], ['Nicht einplanen bei', m.nichtBei], ['Notizen', m.notiz]]) || '<p class="leise">Über ✎ ergänzen.</p>'}</div>
+        ['Stundenlohn', m.stundenlohnCent != null ? geld(m.stundenlohnCent) : ''], ['Kosten pro Einsatz', m.einsatzKostenCent != null ? geld(m.einsatzKostenCent) : ''], ['Tagessatz', m.tagessatzCent != null ? geld(m.tagessatzCent) : ''], ['Nicht einplanen bei', m.nichtBei], ['Notizen', m.notiz]]) || '<p class="leise">Über ✎ ergänzen.</p>'}</div>
     <div class="zeile" style="margin:12px 0">${rolle() === 'ADMIN' ? '<button class="knopf text" data-ma="zusammen">🔁 Mit anderem zusammenführen …</button>' : ''}<button class="knopf text gefahr" data-ma="loeschen">Mitarbeiter löschen</button></div>`;
   for (const d of dok.filter(d => d.mimeType.startsWith('image/'))) {
     Dateien.adresse(d).then(u => { const ziel = el.querySelector(`[data-bild="${d.id}"]`); if (u && ziel) ziel.innerHTML = `<img src="${u}" alt="">`; }).catch(() => {});
@@ -5940,10 +5982,10 @@ function zeichneMitarbeiter(id) {
 /** Mitarbeiter anlegen/bearbeiten. */
 function mitarbeiterDialog(m, vorgabe = {}) {
   const neu = !m;
-  const e = m ? { ...m, aktiv: maAktiv(m) || m.aktiv !== false ? 'ja' : 'nein', monteur: m.monteur ? 'ja' : 'nein', stundenlohn: m.stundenlohnCent != null ? geldOhneSymbol(m.stundenlohnCent) : '', einsatzKosten: m.einsatzKostenCent != null ? geldOhneSymbol(m.einsatzKostenCent) : '' }
+  const e = m ? { ...m, aktiv: maAktiv(m) || m.aktiv !== false ? 'ja' : 'nein', monteur: m.monteur ? 'ja' : 'nein', stundenlohn: m.stundenlohnCent != null ? geldOhneSymbol(m.stundenlohnCent) : '', einsatzKosten: m.einsatzKostenCent != null ? geldOhneSymbol(m.einsatzKostenCent) : '', tagessatz: m.tagessatzCent != null ? geldOhneSymbol(m.tagessatzCent) : '' }
     : { aktiv: 'ja', rolle: 'FAHRER', monteur: 'nein', anstellung: 'VOLLZEIT', ...vorgabe };
   dialog(`<form method="dialog" id="mitarbeiter-form"><h2>${neu ? 'Neuer Mitarbeiter' : 'Mitarbeiter bearbeiten'}</h2>
-    ${MITARBEITER_FELDER.map(([titel, felder]) => `<h3>${titel}</h3>${felder.map(f => formularFeld(e, f, f[0] === 'nichtBei' ? 'ma-firmen' : '')).join('')}`).join('')}
+    ${MITARBEITER_FELDER.map(([titel, felder]) => `<h3>${titel}</h3>${felder.filter(f => f[0] !== 'tagessatz' || api20()).map(f => formularFeld(e, f, f[0] === 'nichtBei' ? 'ma-firmen' : '')).join('')}`).join('')}
     <datalist id="ma-firmen">${auftraggeberListe().map(f => `<option value="${esc(f.name)}">`).join('')}</datalist>
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Speichern</button></div></form>`);
   $('#mitarbeiter-form').onsubmit = ev => {
@@ -5961,6 +6003,8 @@ function mitarbeiterDialog(m, vorgabe = {}) {
     w.stundenlohnCent = w.stundenlohn ? geldLesen(w.stundenlohn) : null; delete w.stundenlohn;
     if (!zeige('einsatzKosten', w.einsatzKosten && geldLesen(w.einsatzKosten) == null ? 'Bitte einen Betrag wie 180,00 eingeben.' : '')) return;
     w.einsatzKostenCent = w.einsatzKosten ? geldLesen(w.einsatzKosten) : null; delete w.einsatzKosten;
+    if (!zeige('tagessatz', w.tagessatz && geldLesen(w.tagessatz) == null ? 'Bitte einen Betrag wie 120,00 eingeben.' : '')) return;
+    if ('tagessatz' in w) w.tagessatzCent = w.tagessatz ? geldLesen(w.tagessatz) : null; delete w.tagessatz;
     w.aktiv = w.aktiv !== 'nein'; w.monteur = w.monteur === 'ja';
     for (const k of ['geburtstag', 'eintritt', 'austritt', ...PERSONAL_FRISTEN.map(([k]) => k)]) w[k] = w[k] || null;
     $('#dialog').close();
@@ -6116,8 +6160,8 @@ function personalImportDialog(text) {
 async function personalImportieren(text, zuordnung = null) {
   const d = JSON.parse(text);
   if (!d || !(Array.isArray(d.mitarbeiter) || Array.isArray(d.lohn))) throw new Error('Das ist keine Personal-Datei.');
-  const felder = new Set(MITARBEITER_FELDER.flatMap(([, f]) => f.map(([k]) => k)).concat(['stundenlohnCent', 'einsatzKostenCent']));
-  felder.delete('stundenlohn'); felder.delete('einsatzKosten');
+  const felder = new Set(MITARBEITER_FELDER.flatMap(([, f]) => f.map(([k]) => k)).concat(['stundenlohnCent', 'einsatzKostenCent', 'tagessatzCent']));
+  felder.delete('stundenlohn'); felder.delete('einsatzKosten'); felder.delete('tagessatz');
   const zuNr = {}, zuName = {}, ausgelassen = new Set();
   const finde = x => (x.personalnummer && zuNr[x.personalnummer] && maVon(zuNr[x.personalnummer])) || (x.personalnummer && ausgelassen.has(String(x.personalnummer)) ? null : personalFinde(x));
   let neu = 0, ergaenzt = 0, lohn = 0, abw = 0, doks = 0;
@@ -6538,6 +6582,7 @@ function tourHinweise(t, lage = tagesLage(t.datum)) {
     if (ist < soll) h.push(['gelb', `${soll - ist} Beifahrer fehlt${soll - ist > 1 ? 'en' : ''}`]);
     if (art.monteurNoetig && !teamVon(t).some(id => maVon(id) && maVon(id).monteur)) h.push(['gelb', 'Monteur fehlt']);
   }
+  if (geaendertNachVersand(t)) h.push(['gelb', 'Nach dem Versand geändert – Änderung senden']);
   return h;
 }
 
@@ -6623,7 +6668,7 @@ function zeichneTouren() {
       <label class="tf fahrer"><span>Fahrer</span><input data-feld="fahrer" list="tp-fahrer" value="${name(t.fahrerId)}" autocomplete="off"></label>
       <div class="tf team"><span>Beifahrer</span><div class="bf">${Array.from({ length: plaetze }, (_, k) => `<input data-feld="beifahrer" data-index="${k}" list="tp-bf" value="${name(bf[k])}" aria-label="Beifahrer ${k + 1}" autocomplete="off">`).join('')}</div></div>
       <div class="tour-hinweise">${t.status && t.status !== 'GEPLANT' ? `<button class="marke ${tourStatus(t)[1]}" data-tour-akt="details">${esc(tourStatus(t)[0])}${t.beginn ? ' ' + esc(t.beginn) : ''}${t.ende ? '–' + esc(t.ende) : ''}${tourKm(t) != null ? ' · ' + tourKm(t) + ' km' : ''}</button>` : ''}
-        ${anlagenVon(t.id).length ? `<span class="marke grau">📎 ${anlagenVon(t.id).length}${anlagenVon(t.id).some(a => /^Unterschrift/.test(a.anzeigename)) ? ' ✍' : ''}</span>` : ''}${h.map(([f, x]) => `<span class="marke ${f}">${esc(x)}</span>`).join('')}
+        ${anlagenVon(t.id).length ? `<span class="marke grau">📎 ${anlagenVon(t.id).length}${anlagenVon(t.id).some(a => /^Unterschrift/.test(a.anzeigename)) ? ' ✍' : ''}</span>` : ''}${h.map(([f, x]) => `<span class="marke ${f}">${esc(x)}</span>`).join('')}${t.gesendetAm && !geaendertNachVersand(t) ? `<span class="marke ${t.bestaetigtAm ? 'gruen' : 'grau'}" title="${esc(versandText(t))}">${t.bestaetigtAm ? '✓ bestätigt' : '📨 gesendet'}</span>` : ''}
         ${schaeden.map(f => `<button class="marke rot" data-fall-oeffnen="${f.id}">⚠ Fall ${esc(f.fallnummer)}</button>`).join('')}
         ${beleg ? `<button class="marke gruen" data-beleg-oeffnen="${beleg.id}">€ ${esc(beleg.nummer)}</button>` : ''}</div>
       <div class="tour-knoepfe">
@@ -7077,14 +7122,20 @@ function tourNachricht(t) {
   const mitNr = id => { const m = maVon(id); return m ? m.name + (m.telefon ? ' – ' + m.telefon : '') : maName(id); };
   return [`Tour am ${datumMitTag(t.datum)}${t.tourNr ? ' – ' + t.tourNr : ''}`, tourAuftraggeberName(t) && 'Auftraggeber: ' + tourAuftraggeberName(t),
     adr && 'Adresse: ' + adresseText(adr), t.name && 'Tour: ' + t.name, t.kennzeichen && 'Fahrzeug: ' + t.kennzeichen, t.uhrzeit && 'Ladezeit: ' + t.uhrzeit,
-    t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz,
+    t.einsatzart && 'Einsatz: ' + t.einsatzart, t.fahrerId && 'Fahrer: ' + mitNr(t.fahrerId), ...beifahrerVon(t).map(id => 'Beifahrer: ' + mitNr(id)), t.notiz && 'Hinweis: ' + t.notiz, ag && ag.fahrerHinweis && 'Beim Auftraggeber beachten: ' + ag.fahrerHinweis,
     stoppsVon(t.id).length && 'Stopps:\n' + stoppsVon(t.id).map(s => `${s.reihenfolge}. ${STOPP_ART[s.art] ? STOPP_ART[s.art][0] + ': ' : ''}${stoppText(s)}${s.zeitfenster ? ' (' + s.zeitfenster + ')' : ''}${s.kundeTelefon ? ' ☎ ' + s.kundeTelefon : ''}${s.betragCent ? ' 💶 ' + nachnahmeText(t, s.betragCent) : ''}${s.notiz ? ' – ' + s.notiz : ''}`).join('\n')].filter(Boolean).join('\n');
 }
 /** 💬 an der Tour: WhatsApp direkt mit dem Tourtext öffnen – dort Fahrer und Beifahrer gleichzeitig auswählen (wie in der alten Tourenplanung). */
-const tourWhatsapp = t => oeffneLink(`https://wa.me/?text=${encodeURIComponent(mitBitte(tourNachricht(t), kartenBitteGruppe(teamVon(t).map(maVon))))}`);
+const tourWhatsapp = t0 => {
+  const t = tourCode(t0);
+  oeffneLink(`https://wa.me/?text=${encodeURIComponent(mitBitte(aenderungKopf(t) + tourNachricht(t), kartenBitteGruppe(teamVon(t).map(maVon)), bestaetigText(t)))}`);
+  versandMerken(t, teamVon(t).map(maName));
+};
 /** Tour an das Team senden (SMS/WhatsApp/Mail). */
 function tourSenden(t) {
-  const text0 = tourNachricht(t), team = teamVon(t).map(maVon).filter(Boolean), text = mitBitte(text0, kartenBitteGruppe(team)), fuer = m => mitBitte(text0, kartenBitte(m));
+  t = tourCode(t);
+  const bitte = bestaetigText(t), text0 = aenderungKopf(t) + tourNachricht(t), team = teamVon(t).map(maVon).filter(Boolean), text = mitBitte(text0, kartenBitteGruppe(team), bitte), fuer = m => mitBitte(text0, kartenBitte(m), bitte);
+  const alleGesendet = () => versandMerken(t, team.map(m => m.name));
   const mitNr = team.filter(m => m.telefon);
   dialog(`<h2>Tour senden</h2><pre class="vorschau">${esc(text)}</pre>
     ${team.length > 1 ? `<div class="zeile" style="margin:8px 0;flex-wrap:wrap;gap:8px"><button class="knopf voll" id="tp-wa-alle">💬 WhatsApp an alle ${team.length}</button>${mitNr.length > 1 ? `<button class="knopf" id="tp-sms-alle">SMS an alle</button>` : ''}</div>
@@ -7096,12 +7147,14 @@ function tourSenden(t) {
     const wa = e.target.closest('[data-wa]'), sms = e.target.closest('[data-sms]');
     if (wa) whatsapp(maVon(wa.dataset.wa).telefon, fuer(maVon(wa.dataset.wa)));
     if (sms) oeffne(`sms:${intNummer(maVon(sms.dataset.sms).telefon)}?body=${encodeURIComponent(fuer(maVon(sms.dataset.sms)))}`);
+    if (wa || sms) versandMerken(t, [maVon((wa || sms).dataset.wa || (wa || sms).dataset.sms).name]);
   };
-  $('#tp-teilen').onclick = () => teile('Tour', text);
-  if ($('#tp-wa-alle')) $('#tp-wa-alle').onclick = () => oeffneLink(`https://wa.me/?text=${encodeURIComponent(text)}`);
+  $('#tp-teilen').onclick = () => { teile('Tour', text); alleGesendet(); };
+  if ($('#tp-wa-alle')) $('#tp-wa-alle').onclick = () => { oeffneLink(`https://wa.me/?text=${encodeURIComponent(text)}`); alleGesendet(); };
   if ($('#tp-sms-alle')) $('#tp-sms-alle').onclick = () => {
     const nr = mitNr.map(m => intNummer(m.telefon)).join(','), ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
     oeffne(ios ? `sms://open?addresses=${nr}&body=${encodeURIComponent(text)}` : `sms:${nr}?body=${encodeURIComponent(text)}`);
+    alleGesendet();
   };
 }
 /** Alle Touren des Tages: je Person eine Nachricht (WhatsApp nacheinander) oder als CSV für Sammel-SMS. */
@@ -7120,7 +7173,7 @@ function waReihe(eintraege, nachricht, gewaehlt = () => true) {
   const naechste = () => {
     const o = offen(); if (!o.length) { text(); return; }
     const i = o[0], x = eintraege[i], k = $(`[data-alle-wa="${i}"]`);
-    whatsapp(x.m.telefon, nachricht(x)); if (k) { k.textContent = '✓'; k.dataset.erledigt = '1'; }
+    whatsapp(x.m.telefon, nachricht(x)); versandMerken(x.t, [x.m.name]); if (k) { k.textContent = '✓'; k.dataset.erledigt = '1'; }
     zuletzt = i; pause = false; weg = false; text();
   };
   const halt = () => { clearInterval(uhr); uhr = null; };
@@ -7142,9 +7195,9 @@ function waReihe(eintraege, nachricht, gewaehlt = () => true) {
 }
 /** Alle Touren eines Tages an alle Fahrer/Beifahrer senden (in der App per Massen-SMS). */
 function alleSenden(tag) {
-  const eintraege = tourenAm(tag).filter(t => t.kennzeichen).flatMap(t => teamVon(t).map(id => ({ m: maVon(id), t }))).filter(x => x.m);
+  const eintraege = tourenAm(tag).filter(t => t.kennzeichen).map(tourCode).flatMap(t => teamVon(t).map(id => ({ m: maVon(id), t }))).filter(x => x.m);
   const smsMassen = window.desktop && window.desktop.sms && window.desktop.sms.massen, mitNr = eintraege.filter(x => x.m.telefon);
-  const nachricht = x => mitBitte(`Hallo ${x.m.name.split(' ')[0]},\n${tourNachricht(x.t)}`, kartenBitte(x.m));
+  const nachricht = x => mitBitte(`Hallo ${x.m.name.split(' ')[0]},\n${aenderungKopf(x.t)}${tourNachricht(x.t)}`, kartenBitte(x.m), bestaetigText(x.t));
   dialog(`<h2>Touren ${esc(datumText(tag))} an alle</h2><p class="leise">Je Person die eigene Tour. ${smsMassen ? 'Per SMS an alle auf einmal; wo die SMS nicht rausgeht, bitte per WhatsApp kontaktieren.' : 'WhatsApp öffnet sich für jede Person einzeln.'}</p>
     <div id="tp-alle">${eintraege.map((x, i) => `<div class="zeile eng" style="margin:6px 0"><span class="fuell"><b>${esc(x.m.name)}</b><br><span class="leise">${esc(x.t.kennzeichen)} · ${esc(tourText(x.t))}</span><span data-alle-sms="${i}"></span></span>
       ${x.m.telefon ? `<button class="knopf tonal" data-alle-wa="${i}" aria-label="${esc(x.m.name)} per WhatsApp">💬</button>` : '<span class="leise">keine Nr.</span>'}</div>`).join('') || '<p class="leise">Noch kein Team eingeplant.</p>'}</div>
@@ -7167,13 +7220,14 @@ function alleSenden(tag) {
     try {
       const r = await smsMassen(ziel.map(({ x }) => ({ nummer: intNummer(x.m.telefon), text: nachricht(x) })));
       let fehlt = 0, wartet = 0;
-      ziel.forEach((_, k) => { const ok = r[k] && r[k].ok, f = ok ? '' : (r[k] && r[k].fehler) || 'unbekannt'; if (smsUnterwegs(f)) wartet++; else if (!ok) fehlt++; markiere(k, f); });
+      ziel.forEach((_, k) => { const ok = r[k] && r[k].ok, f = ok ? '' : (r[k] && r[k].fehler) || 'unbekannt'; if (smsUnterwegs(f)) wartet++; else if (!ok) fehlt++; markiere(k, f); if (ok) versandMerken(ziel[k].x.t, [ziel[k].x.m.name], true); });
+      nachAenderung();
       const e = $('#tp-sms-ergebnis'); e.hidden = false; e.className = fehlt ? 'hinweis-box' : 'leise';
       e.textContent = `${ziel.length - fehlt - wartet} von ${ziel.length} SMS gesendet.` + (wartet ? ` ${wartet} noch unterwegs – Android fragt bei vielen SMS nach deiner Erlaubnis; nicht doppelt senden.` : '') + (fehlt ? ` ${fehlt} Person(en) bitte per WhatsApp kontaktieren (rot markiert, 💬).` : '') + (eintraege.length > ziel.length ? ` ${eintraege.length - ziel.length} ohne Telefonnummer.` : '');
       b.textContent = '📱 SMS gesendet';
     } catch (f) { b.disabled = false; b.textContent = `📱 Alle per SMS (${ziel.length})`; if (!/Abgebrochen/.test(f.message)) toast('SMS nicht möglich: ' + f.message, 6000); }
   };
-  $('#tp-alle').onclick = e => { const b = e.target.closest('[data-alle-wa]'); if (!b) return; const x = eintraege[Number(b.dataset.alleWa)]; whatsapp(x.m.telefon, nachricht(x)); b.textContent = '✓'; b.dataset.erledigt = '1'; };
+  $('#tp-alle').onclick = e => { const b = e.target.closest('[data-alle-wa]'); if (!b) return; const x = eintraege[Number(b.dataset.alleWa)]; whatsapp(x.m.telefon, nachricht(x)); versandMerken(x.t, [x.m.name]); b.textContent = '✓'; b.dataset.erledigt = '1'; };
   $('#tp-csv').onclick = () => {
     const zeilen = eintraege.filter(x => x.m.telefon).map(x => [intNummer(x.m.telefon), x.m.name.replace(/,/g, ' '), ('Hallo {name}, ' + mitBitte(tourNachricht(x.t), kartenBitte(x.m)).split('\n').filter(Boolean).join(' | '))]);
     ladeHerunter(`Touren_${tag}.csv`, ['nummer,name,nachricht', ...zeilen.map(z => z.map((v, i) => (i === 2 ? v : v)).join(','))].join('\r\n'));
@@ -7325,7 +7379,7 @@ function tourMehr(t) {
       <button class="vorlage" data-tm="details"><b>⏱ Status, Zeiten und Kilometer</b><br><span class="leise">${esc(tourStatus(t)[0])}${t.beginn ? ' · ' + esc(t.beginn) : ''}${t.ende ? '–' + esc(t.ende) : ''}${tourKm(t) != null ? ' · ' + tourKm(t) + ' km' : ''}</span></button>
       <button class="vorlage" data-tm="stopps"><b>📍 Stoppliste${stoppsVon(t.id).length ? ` (${stoppsVon(t.id).length})` : ''}</b><br><span class="leise">${stoppsVon(t.id).length ? `${stoppsVon(t.id).filter(x => x.status !== 'ERLEDIGT').length} offen · Route, Lieferavis je Kunde` : 'optional: mehrere Kunden/Adressen in dieser Tour'}</span></button>
       <button class="vorlage" data-tm="kunde"><b>📦 Endkunde, Lieferavis & Statuslink</b><br><span class="leise">${t.kundeName ? esc(t.kundeName) + ' · ' : ''}${t.bewertung ? sterne(t.bewertung) : t.statusCode ? 'Statuslink verschickt' : 'SMS/WhatsApp/E-Mail an den Kunden, Bewertung nach Lieferung'}</span></button>
-      ${teamVon(t).length ? '<button class="vorlage" data-tm="senden"><b>📨 Einzeln senden (WhatsApp/SMS je Person)</b></button>' : ''}
+      ${teamVon(t).length ? `<button class="vorlage" data-tm="senden"><b>📨 ${geaendertNachVersand(t) ? 'Änderung senden' : 'Einzeln senden (WhatsApp/SMS je Person)'}</b>${t.gesendetAm ? `<br><span class="leise" id="tm-versand">${esc(versandText(t))}</span>` : ''}</button>` : ''}
       <button class="vorlage" data-tm="begleitschein"><b>📄 Begleitschein / Liefernachweis drucken</b></button>
       <button class="vorlage" data-tm="nachweis"><b>🧾 Ablieferungsnachweis (Drucken / PDF)</b><br><span class="leise">${anlagenVon(t.id).filter(a => NACHWEIS_ANLAGE.test(a.anzeigename || '')).length} Belege: Unterschriften, Fotos, Nachnahme-Quittung</span></button>
       ${tourAdresse(t) ? `<button class="vorlage" data-tm="navi"><b>🧭 Navigation</b><br><span class="leise">${esc(tourAdresse(t))}</span></button>` : ''}
@@ -7704,6 +7758,7 @@ function personalTagKosten(id, datum) {
       if (!c.monatTouren) { c.monatTouren = new Map(); for (const t of alle('touren')) { const k2 = t.datum.slice(0, 7); (c.monatTouren.get(k2) || c.monatTouren.set(k2, []).get(k2)).push(t); } }
       const tage = new Set((c.monatTouren.get(datum.slice(0, 7)) || []).filter(t => teamVon(t).includes(id)).map(t => t.datum)).size;
       wert = Math.round((lohn.kostenCent ?? Math.round(lohn.bruttoCent * a.zuschlag)) / Math.max(1, tage)); quelle = 'Lohnabrechnung';
+    } else if (m && m.tagessatzCent) { wert = m.tagessatzCent; quelle = 'Tagessatz der Person';
     } else if (m && m.stundenlohnCent) {
       const std = m.wochenstunden ? m.wochenstunden / (Number(S.einstellungen.arbeitstageWoche) === 6 ? 6 : 5) : 8;
       wert = Math.round(m.stundenlohnCent * std * a.zuschlag); quelle = 'Stundenlohn';
@@ -8208,7 +8263,7 @@ function zeichneAuswertung() {
     <div class="chips">${Object.entries({ ...ZEITRAEUME, ALLES: 'Gesamter Zeitraum', FREI: 'Zeitraum wählen' }).map(([k, l]) => `<button class="chip" data-auswertung-zeitraum="${k}" aria-pressed="${(ANSICHT.auswertungZeitraum || 'MONAT') === k}">${l}</button>`).join('')}</div>
     ${(ANSICHT.auswertungZeitraum || 'MONAT') === 'FREI' ? `<div class="zeile" style="margin-bottom:10px"><label class="feld">Von<input type="date" id="auswertung-von" value="${zr.von}"></label><label class="feld">Bis<input type="date" id="auswertung-bis" value="${zr.bis}"></label></div>` : ''}
     <p class="leise" style="margin-bottom:10px">${esc(datumText(zr.von))} – ${esc(datumText(zr.bis))}</p>`;
-  if (reiter === 'bestenliste') return kopf + bestenlistenHtml(zr) + `<div class="dashboard">${bewertungRangHtml(zr)}${co2Html(zr)}</div>`;
+  if (reiter === 'bestenliste') return kopf + bestenlistenHtml(zr) + `<div class="dashboard">${schadenquoteHtml(zr)}${bewertungRangHtml(zr)}${co2Html(zr)}</div>`;
   if (reiter === 'guv') return kopf + guvHtml(zr);
   if (reiter === 'vergleich') {
     const art = ANSICHT.auswertungArt || 'PERSONAL', t = auswertungTabelle(art, zr.von, zr.bis);
@@ -8508,6 +8563,7 @@ function xlsxErstellen(blaetter) {
       if (c == null || c === '') return '';
       const ref = spalte(i) + (r + 1), fett = (b.fett || []).includes(r);
       if (typeof c === 'number') return `<c r="${ref}"${fett ? ' s="5"' : ''}><v>${c}</v></c>`;
+      if (typeof c === 'object' && c.formel) return `<c r="${ref}" t="str"><f>${xmlEsc(c.formel)}</f><v>${xmlEsc(c.text)}</v></c>`;
       if (typeof c === 'object') return `<c r="${ref}" s="${FORMATE[c.f] || 0}"><v>${c.z}</v></c>`;
       return `<c r="${ref}" t="inlineStr"${fett ? ' s="5"' : ''}><is><t xml:space="preserve">${xmlEsc(c)}</t></is></c>`;
     }).join('')}</row>`).join('')}</sheetData></worksheet>`;
@@ -8735,10 +8791,10 @@ function zeitenXlsx(liste, monat) {
   return xlsxErstellen([uebersicht, ...blaetter]);
 }
 /** Monatswerte für die Lohnabrechnung als CSV (Stunden, Soll, Saldo, Zuschläge). */
-function zeitenLohnCsv(liste, monat) {
-  return '﻿' + [['Personalnummer', 'Name', 'Monat', 'Arbeitstage', 'Stunden', 'Sollstunden', 'Saldo', 'Sonntagsstunden', 'Feiertagsstunden', 'Nachtstunden', 'Urlaubstage', 'Krankheitstage', 'offene Entwürfe', 'Überstundenkonto bis Vormonat', 'Tage Verpflegungspauschale', 'Verpflegungspauschale EUR'],
+function zeitenLohnCsv(liste, monat, vorschuss = null) {
+  return '﻿' + [['Personalnummer', 'Name', 'Monat', 'Arbeitstage', 'Stunden', 'Sollstunden', 'Saldo', 'Sonntagsstunden', 'Feiertagsstunden', 'Nachtstunden', 'Urlaubstage', 'Krankheitstage', 'offene Entwürfe', 'Überstundenkonto bis Vormonat', 'Tage Verpflegungspauschale', 'Verpflegungspauschale EUR', ...(vorschuss ? ['Vorschuss im Monat EUR', 'Rückzahlung im Monat EUR', 'Vorschuss offen am Monatsende EUR'] : [])],
     ...liste.map(m => { const z = zeitMonat(m, monat), a = maAuswertung(m, monat + '-01', isoTag(new Date(Number(monat.slice(0, 4)), Number(monat.slice(5, 7)), 0))), s = n => (n == null ? '' : (n / 60).toFixed(2).replace('.', ','));
-      return [m.personalnummer || '', m.name, monat, z.arbeitstage, s(z.summe), s(z.soll), s(z.ueber), s(z.sonntag), s(z.feiertag), s(z.nacht), a.urlaub, a.krank, z.entwuerfe, s(ueberstundenKonto(m)), z.vmaTage, (z.vmaTage * VMA_CENT / 100).toFixed(2).replace('.', ',')]; })]
+      return [m.personalnummer || '', m.name, monat, z.arbeitstage, s(z.summe), s(z.soll), s(z.ueber), s(z.sonntag), s(z.feiertag), s(z.nacht), a.urlaub, a.krank, z.entwuerfe, s(ueberstundenKonto(m)), z.vmaTage, (z.vmaTage * VMA_CENT / 100).toFixed(2).replace('.', ','), ...(vorschuss ? vorschussSpalten(vorschuss, m.id, monat) : [])]; })]
     .map(z => z.map(csvZelle).join(';')).join('\r\n') + '\r\n';
 }
 $('#liste').addEventListener('change', e => { if (e.target.id === 'zeit-monat' && e.target.value) { ANSICHT.zeitMonat = e.target.value; zeichneListe(); } });
@@ -8758,7 +8814,7 @@ $('#liste').addEventListener('click', e => {
   const xm = e.target.closest('[data-zeit-xlsx-ma]');
   if (xm) { const m = maVon(xm.dataset.zeitXlsxMa); ladeBlobHerunter(`Stundenzettel_${m.name.replace(/\s+/g, '_')}_${monat}.xlsx`, zeitenXlsx([m], monat)); return; }
   if (e.target.closest('[data-zeit-xlsx]')) { ladeBlobHerunter(`Zeiterfassung_${monat}.xlsx`, zeitenXlsx(personen(), monat)); return; }
-  if (e.target.closest('[data-zeit-csv]')) { ladeHerunter(`Lohnbuero_${monat}.csv`, zeitenLohnCsv(personen(), monat)); return; }
+  if (e.target.closest('[data-zeit-csv]')) { lohnbueroCsv(personen(), monat); return; }
   if (e.target.closest('[data-tacho-import-knopf]')) tachoImportDialog();
 });
 
@@ -8900,13 +8956,47 @@ const letzteAuslesung = m => (personalakteVon(m.id).filter(x => x.art === 'FAHRE
 /** Mitarbeiter zur Karte: Kartennummer, dann Name (auch „Nachname, Vorname“) und Aliase. */
 const maZurKarte = k => alle('mitarbeiter').find(m => m.fahrerkarteNr && m.fahrerkarteNr.replace(/\s/g, '') === k.kartenNr.replace(/\s/g, '')) || maZumNamen(`${k.vorname} ${k.nachname}`);
 /** Fahrerkarten-Dateien (.ddd …) einlesen und Mitarbeitern zuordnen. */
+/** Übernimmt eine gelesene Fahrerkarten-Datei für einen Mitarbeiter (Dialog und Ordner-Import). */
+async function tachoUebernehmen(g, mId, zeitenUebernehmen) {
+  let tage = 0, zeiten = 0, uebersprungen = 0, ziel = null;
+  const m = maVon(mId), jetzt = jetztIso();
+  merke('mitarbeiter', { ...m, fahrerkarteNr: g.karte.kartenNr, fahrerkarteBis: !m.fahrerkarteBis || m.fahrerkarteBis < g.karte.gueltigBis ? g.karte.gueltigBis : m.fahrerkarteBis,
+    geburtstag: m.geburtstag || g.karte.geburtstag || null, aliase: [...new Set([...String(m.aliase || '').split(';').map(x => x.trim()).filter(Boolean), `${g.karte.nachname}, ${g.karte.vorname}`])].join('; '), geaendertAm: jetzt });
+  for (const t of g.tage) {
+    const s = tachoTag(t); if (!s.LENKEN && !s.ARBEIT && !s.BEREIT) continue;
+    const tagesFz = g.fahrzeuge.filter(f => f.ab.slice(0, 10) <= t.datum && (f.bis || f.ab).slice(0, 10) >= t.datum).map(f => (fahrzeugZumKz(f.kennzeichen) || {}).kennzeichen || f.kennzeichen);
+    merke('tachotage', { id: kennungAus(`tacho|${g.karte.kartenNr}|${t.datum}`), firmaId: '', mitarbeiterId: mId, kartenNr: g.karte.kartenNr, fahrerName: `${g.karte.vorname} ${g.karte.nachname}`, datum: t.datum,
+      fahrMin: s.LENKEN, arbeitMin: s.ARBEIT, bereitMin: s.BEREIT, ruheMin: s.RUHE, beginn: s.beginn, ende: s.ende, km: t.km, fahrzeuge: [...new Set(tagesFz)].join(', '),
+      aktivitaeten: JSON.stringify(t.wechsel.map(w => [w.min, w.art, w.beifahrer ? 1 : 0])), geaendertAm: jetzt });
+    tage++;
+    if (zeitenUebernehmen && s.beginn) {
+      const eigene = zeitenVon(mId, t.datum, t.datum).filter(z => z.quelle !== 'TACHO' && z.quelle !== 'PLAN');
+      if (eigene.length) { uebersprungen++; continue; }
+      for (const z of zeitenVon(mId, t.datum, t.datum).filter(z => z.quelle === 'PLAN')) entferne('zeiten', z, { firmaId: '', geaendertAm: jetzt });
+      merke('zeiten', { id: kennungAus(`tachozeit|${mId}|${t.datum}`), firmaId: '', mitarbeiterId: mId, datum: t.datum, beginn: s.beginn, ende: s.ende, pauseMin: s.pausen, art: 'ARBEIT', quelle: 'TACHO', bestaetigt: true,
+        notiz: `Fahrerkarte: Lenken ${stdText(s.LENKEN)}, Arbeit ${stdText(s.ARBEIT)}, Bereitschaft ${stdText(s.BEREIT)}`, geaendertAm: jetzt });
+      zeiten++; ziel = { id: mId, name: m.name, monat: t.datum.slice(0, 7) };
+    }
+  }
+  // Kilometerstände in den Fuhrpark
+  for (const f of g.fahrzeuge) { const z = fahrzeugZumKz(f.kennzeichen); if (z && f.kmBis && (!z.kmStand || f.kmBis > z.kmStand)) merke('fahrzeuge', { ...S.fahrzeuge[z.id], kmStand: f.kmBis, geaendertAm: jetzt }); }
+  merke('personaleintraege', { id: uuid(), firmaId: '', mitarbeiterId: mId, art: 'FAHRERKARTE', datum: heute(), bis: plusTage(heute(), 28), text: `Fahrerkarte ausgelesen: ${g.tage.length} Tage, Datei ${g.datei.name}`, geaendertAm: jetzt });
+  if (!anlagenVon(mId).some(a => a.anzeigename === 'Fahrerkarte – ' + g.datei.name)) await legeAnlage(mId, new File([g.daten], g.datei.name, { type: 'application/octet-stream' }), 'Fahrerkarte – ');
+  return { tage, zeiten, uebersprungen, ziel };
+}
 function tachoImportDialog() {
   dialog(`<form method="dialog" id="tacho-form"><h2>💳 Fahrerkarte einlesen</h2>
     <p class="leise">Dateien aus dem Kartenleser bzw. der Download-Software (.ddd, .c1b, .tgd, .esm). Es können mehrere Dateien gleichzeitig gewählt werden.</p>
     <label class="knopf voll">Dateien wählen<input type="file" id="tacho-datei" multiple accept=".ddd,.DDD,.c1b,.C1B,.tgd,.esm,.v1b,application/octet-stream" hidden></label>
     <div id="tacho-vorschau"></div>
+    ${window.desktop && window.desktop.ordner ? `<p class="leise">📂 Automatisch aus einem Ordner einlesen (alle 15 Minuten): <b>${esc(localStorage.getItem('crm-tacho-ordner') || 'kein Ordner gewählt')}</b> <button type="button" class="knopf text" id="tacho-ordner-wahl">Ordner wählen …</button></p>` : ''}
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button><button class="knopf voll" id="tacho-los" disabled>Übernehmen</button></div></form>`);
   let gelesen = [];
+  if ($('#tacho-ordner-wahl')) $('#tacho-ordner-wahl').onclick = async () => {
+    const o = await window.desktop.ordner.waehlen(); if (!o) return;
+    localStorage.setItem('crm-tacho-ordner', o); localStorage.setItem('crm-tacho-seit', String(Date.now() - 28 * 864e5)); // beim ersten Mal nur die letzten 28 Tage
+    $('#dialog').close(); toast('Fahrerkarten-Ordner gespeichert – neue Dateien werden automatisch eingelesen'); tachoOrdnerAbruf();
+  };
   $('#tacho-datei').onchange = async ev => {
     gelesen = [];
     for (const datei of ev.target.files) {
@@ -8933,29 +9023,7 @@ function tachoImportDialog() {
       if (g.fehler) continue;
       const wahl = document.querySelector(`[data-tacho-ma="${i}"]`).value;
       const mId = wahl || PersonalAktionen.schnellAnlegen(`${g.karte.vorname} ${g.karte.nachname}`, 'FAHRER');
-      const m = maVon(mId), jetzt = jetztIso();
-      merke('mitarbeiter', { ...m, fahrerkarteNr: g.karte.kartenNr, fahrerkarteBis: !m.fahrerkarteBis || m.fahrerkarteBis < g.karte.gueltigBis ? g.karte.gueltigBis : m.fahrerkarteBis,
-        geburtstag: m.geburtstag || g.karte.geburtstag || null, aliase: [...new Set([...String(m.aliase || '').split(';').map(x => x.trim()).filter(Boolean), `${g.karte.nachname}, ${g.karte.vorname}`])].join('; '), geaendertAm: jetzt });
-      for (const t of g.tage) {
-        const s = tachoTag(t); if (!s.LENKEN && !s.ARBEIT && !s.BEREIT) continue;
-        const tagesFz = g.fahrzeuge.filter(f => f.ab.slice(0, 10) <= t.datum && (f.bis || f.ab).slice(0, 10) >= t.datum).map(f => (fahrzeugZumKz(f.kennzeichen) || {}).kennzeichen || f.kennzeichen);
-        merke('tachotage', { id: kennungAus(`tacho|${g.karte.kartenNr}|${t.datum}`), firmaId: '', mitarbeiterId: mId, kartenNr: g.karte.kartenNr, fahrerName: `${g.karte.vorname} ${g.karte.nachname}`, datum: t.datum,
-          fahrMin: s.LENKEN, arbeitMin: s.ARBEIT, bereitMin: s.BEREIT, ruheMin: s.RUHE, beginn: s.beginn, ende: s.ende, km: t.km, fahrzeuge: [...new Set(tagesFz)].join(', '),
-          aktivitaeten: JSON.stringify(t.wechsel.map(w => [w.min, w.art, w.beifahrer ? 1 : 0])), geaendertAm: jetzt });
-        tage++;
-        if (zeitenUebernehmen && s.beginn) {
-          const eigene = zeitenVon(mId, t.datum, t.datum).filter(z => z.quelle !== 'TACHO' && z.quelle !== 'PLAN');
-          if (eigene.length) { uebersprungen++; continue; }
-          for (const z of zeitenVon(mId, t.datum, t.datum).filter(z => z.quelle === 'PLAN')) entferne('zeiten', z, { firmaId: '', geaendertAm: jetzt });
-          merke('zeiten', { id: kennungAus(`tachozeit|${mId}|${t.datum}`), firmaId: '', mitarbeiterId: mId, datum: t.datum, beginn: s.beginn, ende: s.ende, pauseMin: s.pausen, art: 'ARBEIT', quelle: 'TACHO', bestaetigt: true,
-            notiz: `Fahrerkarte: Lenken ${stdText(s.LENKEN)}, Arbeit ${stdText(s.ARBEIT)}, Bereitschaft ${stdText(s.BEREIT)}`, geaendertAm: jetzt });
-          zeiten++; ziel = { id: mId, name: m.name, monat: t.datum.slice(0, 7) };
-        }
-      }
-      // Kilometerstände in den Fuhrpark
-      for (const f of g.fahrzeuge) { const z = fahrzeugZumKz(f.kennzeichen); if (z && f.kmBis && (!z.kmStand || f.kmBis > z.kmStand)) merke('fahrzeuge', { ...S.fahrzeuge[z.id], kmStand: f.kmBis, geaendertAm: jetzt }); }
-      merke('personaleintraege', { id: uuid(), firmaId: '', mitarbeiterId: mId, art: 'FAHRERKARTE', datum: heute(), bis: plusTage(heute(), 28), text: `Fahrerkarte ausgelesen: ${g.tage.length} Tage, Datei ${g.datei.name}`, geaendertAm: jetzt });
-      if (!anlagenVon(mId).some(a => a.anzeigename === 'Fahrerkarte – ' + g.datei.name)) await legeAnlage(mId, new File([g.daten], g.datei.name, { type: 'application/octet-stream' }), 'Fahrerkarte – ');
+      const r = await tachoUebernehmen(g, mId, zeitenUebernehmen); tage += r.tage; zeiten += r.zeiten; uebersprungen += r.uebersprungen; ziel = r.ziel || ziel;
     }
     $('#dialog').close(); nachAenderung();
     // Zeiten zeigen: beim Mitarbeiter der Karte, im Monat der zuletzt übernommenen Zeit (nicht im gerade offenen Monat)
@@ -8974,7 +9042,7 @@ function tachoBerichtHtml(m, von, bis) {
   const tage = tachotageVon(m.id, von, bis), h = lenkzeitPruefung(tachotageVon(m.id, plusTage(von, -14), bis));
   if (!tage.length) return '<p class="leise">Keine Fahrerkarten-Daten im Zeitraum.</p>';
   const s = k => tage.reduce((n, t) => n + (t[k] || 0), 0), verstoesse = Object.entries(h).filter(([d]) => d >= von && d <= bis).flatMap(([, l]) => l).filter(([f]) => f === 'rot').length;
-  return `<div class="kennzahlen vier" style="margin:0 0 8px">${[[stdText(s('fahrMin')), 'Lenkzeit'], [stdText(s('arbeitMin')), 'Arbeit'], [stdText(s('bereitMin')), 'Bereitschaft'], [verstoesse, 'Verstöße 561/2006', verstoesse ? 'rot' : '']]
+  return `${verstoesse && rolle() !== 'FAHRER' ? `<button class="knopf" data-belehrung="${m.id}" data-von="${von}" data-bis="${bis}" style="margin-bottom:8px">✍ Belehrung zum Unterschreiben aufs Handy</button>` : ''}<div class="kennzahlen vier" style="margin:0 0 8px">${[[stdText(s('fahrMin')), 'Lenkzeit'], [stdText(s('arbeitMin')), 'Arbeit'], [stdText(s('bereitMin')), 'Bereitschaft'], [verstoesse, 'Verstöße 561/2006', verstoesse ? 'rot' : '']]
     .map(([w, l, f]) => `<div class="kennzahl ${f || ''}"><b>${esc(w)}</b><span>${esc(l)}</span></div>`).join('')}</div>
     <div class="tabelle-rahmen" tabindex="0"><table class="tabelle"><tr><th>Tag</th><th>Beginn</th><th>Ende</th><th class="r">Lenken</th><th class="r">Arbeit</th><th class="r">Bereit</th><th class="r">km</th><th>Fahrzeuge</th><th class="r">Gebucht</th><th>Abgleich Zeiten</th><th>Hinweise</th></tr>
     ${tage.map(t => `<tr><td>${esc(datumMitTag(t.datum))}</td><td>${esc(t.beginn)}</td><td>${esc(t.ende)}</td><td class="r">${stdText(t.fahrMin)}</td><td class="r">${stdText(t.arbeitMin)}</td><td class="r">${stdText(t.bereitMin)}</td>
@@ -9360,6 +9428,8 @@ function datenqualitaet() {
     ['Personal ohne Telefon', mitarbeiterListe(true).filter(m => !m.telefon).map(m => m.name)],
     ['Fahrzeuge ohne HU-Datum', alle('fahrzeuge').filter(z => (z.status || 'AKTIV') === 'AKTIV' && !z.huBis).map(z => z.kennzeichen)],
     ['Vergangene Touren noch „geplant“', alle('touren').filter(x => x.datum < plusTage(t, -2) && (x.status || 'GEPLANT') === 'GEPLANT' && (x.kennzeichen || x.fahrerId)).map(x => `${datumText(x.datum)} ${tourText(x)}`)],
+    ['Firmen ohne vollständige E-Rechnungsdaten', firmen.filter(f => alle('belege').some(b => b.firmaId === f.id && b.art === 'RECHNUNG' && !b.extern)).map(f => [firmaName(f), eRechnungLuecken({ art: 'RECHNUNG', firmaId: f.id }).filter(x => /Kunden/.test(x))]).filter(([, l]) => l.length).map(([n, l]) => `${n}: ${l.join(', ')}`)],
+    ['Eigene Firmendaten für E-Rechnungen', eRechnungLuecken({ art: 'RECHNUNG', firmaId: '' }).filter(x => /^Eigene|IBAN/.test(x))],
     ['Rechnungsentwürfe älter als 14 Tage', alle('belege').filter(b => b.status === 'ENTWURF' && b.datum < plusTage(t, -14)).map(b => `${b.nummer} · ${(S.auftraggeber[b.firmaId] || {}).name || ''}`)],
   ];
 }
@@ -9407,6 +9477,569 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'notizblock') try { localStorage.setItem('crm-notizblock', e.target.value); } catch {} });
 
+// ============================== Runde 5 ==============================
+/** Tabellen je Bereich – für die Nutzungsanzeige. */
+const NUTZUNG = { touren: ['touren', 'stopps'], personal: ['mitarbeiter', 'personaleintraege', 'abwesenheiten'], zeiten: ['zeiten', 'tachotage'], fuhrpark: ['fahrzeuge', 'fahrzeugeintraege'], lager: ['lager'],
+  firmen: ['auftraggeber', 'ansprechpartner', 'adressen', 'preise', 'aktivitaeten', 'chancen', 'dokumente'], faelle: ['faelle', 'verlauf'], finanzen: ['belege', 'eingangsrechnungen'], aufgaben: ['aufgaben', 'aufgabenIntern'] };
+/** Einträge, Änderungen der letzten 30 Tage und letzte Änderung eines Bereichs. */
+function nutzung(k) {
+  const l = (NUTZUNG[k] || []).flatMap(t => alle(t)), ab = plusTage(heute(), -30), zeit = d => String(d.geaendertAm || d.erstelltAm || d.hinzugefuegtAm || d.zeitpunkt || '');
+  return { n: l.length, neu: l.filter(d => zeit(d).slice(0, 10) >= ab).length, letzte: l.map(zeit).sort().pop() || '' };
+}
+function nutzungKarte() {
+  const aus = S.einstellungen.bereicheAus || [];
+  return `<div class="karte block"><h3>Bereiche und Nutzung</h3><p class="leise" style="margin-bottom:8px">Einträge je Bereich. Häkchen entfernen blendet den Bereich auf diesem Gerät aus – die Daten bleiben.</p>
+    <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="nutzung"><tr><th>Bereich</th><th class="r">Einträge</th><th class="r">geändert (30 Tage)</th><th>zuletzt</th><th>zeigen</th></tr>
+    ${Object.entries(BEREICHE).filter(([k]) => !['uebersicht', 'fahrer'].includes(k)).map(([k, [l, sy]]) => { const n = NUTZUNG[k] ? nutzung(k) : null;
+      return `<tr><td>${sy} ${esc(l)}</td><td class="r">${n ? n.n : '–'}</td><td class="r">${n ? n.neu : '–'}</td><td>${n && n.letzte ? esc(datumText(n.letzte.slice(0, 10))) : '–'}</td>
+        <td><input type="checkbox" data-bereich-an="${k}" ${aus.includes(k) ? '' : 'checked'} aria-label="${esc(l)} zeigen"></td></tr>`; }).join('')}</table></div>
+    <div class="zeile" style="margin-top:10px"><span class="fuell leise" id="anlagen-index-text">Suche im Text von Anlagen: ${ANLAGE_TEXT.size} Datei(en) eingelesen (PDF${scanner() && scanner().lesen ? ', Fotos und Scans per Texterkennung' : ''}). Neue PDFs werden von selbst eingelesen.</span><button class="knopf" id="anlagen-index">Jetzt einlesen</button></div></div>`;
+}
+document.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.bereichAn; if (!k) return;
+  const aus = new Set(S.einstellungen.bereicheAus || []); if (e.target.checked) aus.delete(k); else aus.add(k);
+  S.einstellungen.bereicheAus = [...aus]; speichere(); zeichneNavi();
+});
+/** PDF-Textstücke zu Zeilen (gleiche Höhe = eine Zeile). */
+function pdfZeilen(teile) {
+  const m = new Map(); for (const t of teile) { const k = t.seite * 1e5 - Math.round(t.y); (m.get(k) || m.set(k, []).get(k)).push(t); }
+  return [...m.keys()].sort((a, b) => a - b).map(k => m.get(k).sort((p, q) => p.x - q.x).map(p => p.s).join(' ')).join('\n');
+}
+/** Text einer PDF-Anlage (leer, wenn nicht lesbar). */
+async function anlageText(a) {
+  try { const u = await Dateien.adresse(a); if (!u) return ''; return pdfZeilen(await pdfTextteile(await (await fetch(u)).blob())); } catch { return ''; }
+}
+/** Zeilen einer Gutschrift mit Datum (TT.MM.) und Betrag (letzter Betrag der Zeile). */
+function gutschriftZeilen(text) {
+  const l = [];
+  for (const z of String(text).split('\n')) {
+    const d = z.match(/\b(\d{1,2})\.(\d{1,2})\.(?:\d{2,4})?/), b = z.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)/g);
+    if (d && b) l.push({ tag: d[1].padStart(2, '0') + '.' + d[2].padStart(2, '0'), cent: geldLesen(b[b.length - 1]), zeile: z.trim() });
+  }
+  return l;
+}
+/** Gutschrift (Gutschriftverfahren) gegen gefahrene Touren der Firma im Leistungszeitraum (sonst Monat des Belegs). */
+function gutschriftAbgleich(b, text) {
+  const m = String(b.datum).slice(0, 7) + '-01', zr = leistungszeitraum(b) || { von: m, bis: plusTage(plusMonat(m, 1), -1) };
+  const touren = alle('touren').filter(t => t.auftraggeberId === b.firmaId && t.datum >= zr.von && t.datum <= zr.bis && tourGefahren(t)).sort((x, y) => x.datum.localeCompare(y.datum));
+  const zeilen = gutschriftZeilen(text), frei = new Set(zeilen.keys());
+  const erg = touren.map(t => {
+    const p = preisFuerTour(preiseZum(t.auftraggeberId, t.datum), t), soll = p && p.betragCent != null ? p.betragCent : null, tag = t.datum.slice(8, 10) + '.' + t.datum.slice(5, 7);
+    const kand = [...frei].filter(i => zeilen[i].tag === tag), merkmale = [t.tourNr, t.kennzeichen, ...stoppsVon(t.id).map(x => x.auftragNr)].filter(Boolean).map(String);
+    const i = kand.find(i => merkmale.some(x => zeilen[i].zeile.includes(x))) ?? kand[0];
+    if (i != null) frei.delete(i);
+    return { t, soll, ist: i != null ? zeilen[i].cent : null };
+  });
+  return { zr, erg, uebrig: [...frei].map(i => zeilen[i]), soll: erg.reduce((n, x) => n + (x.soll || 0), 0) };
+}
+function gutschriftPruefenDialog(b) {
+  const pdf = anlagenVon(b.id).find(a => /pdf/i.test(a.mimeType || a.anzeigename || ''));
+  dialog(`<form method="dialog" id="gv-form"><h2>🔍 Gutschrift ${esc(b.nummer)} prüfen</h2>
+    <p class="leise">Positionen der Gutschrift einfügen (aus der PDF kopieren). Jede Zeile mit Datum und Betrag wird einer Tour am selben Tag zugeordnet. Ohne Text: nur der Summenvergleich.</p>
+    <label class="feld">Positionen<textarea name="text" rows="5" placeholder="03.11.2026  Tour 12  Zustellung  145,00"></textarea></label>
+    ${pdf ? '<button type="button" class="knopf" id="gv-pdf">📄 Text aus der angehängten PDF lesen</button>' : ''}<div id="gv-erg"></div>
+    <div class="dialog-knoepfe"><button type="button" class="knopf voll" data-zu>Schließen</button></div></form>`);
+  const feld = $('#gv-form').elements.text;
+  const zeige = () => {
+    const r = gutschriftAbgleich(b, feld.value), mitText = !!feld.value.trim(), netto = belegSummen(b).netto;
+    const urteil = x => !mitText ? '' : x.ist == null ? '<span class="marke rot">fehlt</span>' : x.soll != null && x.ist < x.soll - 100 ? `<span class="marke gelb">zu niedrig (−${geld(x.soll - x.ist)})</span>` : '<span class="marke gruen">ok</span>';
+    $('#gv-erg').innerHTML = `<p style="margin-top:10px">Leistungszeitraum ${esc(datumText(r.zr.von))} – ${esc(datumText(r.zr.bis))}: <b>${r.erg.length} Touren</b>, laut Preisliste ${geld(r.soll)} · Gutschrift netto ${geld(netto)}
+      ${r.soll ? ` · <b class="${netto < r.soll - 100 ? 'rot' : ''}">Differenz ${geld(netto - r.soll)}</b>` : ''}</p>
+      <div class="tabelle-rahmen" tabindex="0"><table class="tabelle" id="gv-tabelle"><tr><th>Datum</th><th>Tour</th><th class="r">Preisliste</th><th class="r">Gutschrift</th><th></th></tr>
+      ${r.erg.map(x => `<tr><td>${esc(datumText(x.t.datum))}</td><td>${esc(tourGruppe(x.t))}</td><td class="r">${x.soll != null ? geld(x.soll) : '–'}</td><td class="r">${x.ist != null ? geld(x.ist) : '–'}</td><td>${urteil(x)}</td></tr>`).join('')}</table></div>
+      ${r.uebrig.length ? `<p class="leise">In der Gutschrift, aber ohne passende Tour: ${r.uebrig.map(z => esc(z.zeile)).join(' · ')}</p>` : ''}`;
+  };
+  feld.oninput = zeige; zeige();
+  if (pdf) $('#gv-pdf').onclick = async () => { toast('PDF wird gelesen …'); feld.value = await anlageText(pdf); if (!feld.value) toast('Kein Text in der PDF (nur Bild?) – bitte Positionen von Hand einfügen', 6000); zeige(); };
+}
+/** Statistik: Schadenquote = Schadenkosten / Umsatz je Auftraggeber, Fahrer, Fahrzeug. */
+function schadenquoteHtml(zr) {
+  const g = { af: {}, fa: {}, fz: {} }, add = (o, k, u, sch) => { if (!k) return; const x = o[k] = o[k] || { u: 0, s: 0 }; x.u += u; x.s += sch; };
+  for (const t of ergebnisZeilen(zr.von, zr.bis)) { const e = tourRechnung(t).erloes; add(g.af, t.auftraggeberId, e, 0); add(g.fa, t.fahrerId, e, 0); add(g.fz, kzNormal(t.kennzeichen), e, 0); }
+  for (const f of faelle().filter(f => (f.schadensdatum || f.meldedatum || '') >= zr.von && (f.schadensdatum || f.meldedatum || '') <= zr.bis)) {
+    const k = schadenKosten(f), t = f.tourId && S.touren[f.tourId]; if (!k) continue;
+    add(g.af, f.auftraggeberUuid || (t && t.auftraggeberId), 0, k); add(g.fa, f.fahrerId || (t && t.fahrerId), 0, k); add(g.fz, kzNormal(f.kennzeichen || (t && t.kennzeichen)), 0, k);
+  }
+  const liste = (o, name) => Object.entries(o).filter(([, x]) => x.s).sort((a, b) => b[1].s / (b[1].u || 1) - a[1].s / (a[1].u || 1)).slice(0, 6)
+    .map(([k, x]) => `<dt>${esc(name(k) || k)}</dt><dd>${geld(x.s)} ${x.u > 0 ? `<span class="leise">= ${(x.s / x.u * 100).toFixed(1).replace('.', ',')} % vom Umsatz</span>` : '<span class="leise">(kein Umsatz)</span>'}</dd>`).join('');
+  const teile = [['Auftraggeber', liste(g.af, k => firmaName(S.auftraggeber[k] || {}))], ['Fahrer', liste(g.fa, maName)], ['Fahrzeug', liste(g.fz, k => k)]].filter(([, h]) => h);
+  return `<div class="karte block" id="schadenquote"><h3>⚠ Schadenquote (Schäden in € gegen Umsatz)</h3>${teile.length ? teile.map(([t, h]) => `<p class="leise" style="margin-top:6px"><b>${t}</b></p><dl>${h}</dl>`).join('') : '<p class="leise">Keine Schäden mit Betrag im Zeitraum.</p>'}</div>`;
+}
+document.addEventListener('click', e => {
+  const gv = e.target.closest('[data-gv-pruefen]'); if (gv && S.belege[gv.dataset.gvPruefen]) { gutschriftPruefenDialog(S.belege[gv.dataset.gvPruefen]); return; }
+});
+
+// ---------- Runde 5: Schadensfälle (Vorlagen, Nachweise, Haftung) und Briefe ----------
+/** Neue Cloud-Felder (Gewicht, Tour-Bestätigung …) erst nutzen, wenn das Cloud-Skript sie kennt. */
+const api20 = () => !mitCloud() || Number(localStorage.getItem('crm-cloud-api') || 0) >= 20;
+/** Ablieferung = Tag der verknüpften Tour, sonst das Schadensdatum. */
+const ablieferTag = f => (fallTour(f) || {}).datum || f.schadensdatum || '';
+/** Tage zwischen Ablieferung und Meldung (null, wenn ein Datum fehlt). */
+const reklamationTage = f => (ablieferTag(f) && f.meldedatum ? tageZwischen(ablieferTag(f), f.meldedatum) : null);
+/** Fotos, Unterschrift und Belege der Tour sowie Mängelfotos der Abfahrtskontrolle vom Tourtag. */
+function fallTourAnlagen(f) {
+  const t = fallTour(f); if (!t) return [];
+  const z = fahrzeugZumKz(t.kennzeichen);
+  return anlagenVon(t.id).concat(z ? anlagenVon(z.id).filter(a => /^Foto Mangel/.test(a.anzeigename) && String(a.hinzugefuegtAm || '').slice(0, 10) === t.datum) : []);
+}
+/** Haftungsgrenze nach § 431 HGB: 8,33 SZR je kg Rohgewicht; in € nur mit eingetragenem SZR-Kurs. */
+function haftungsgrenze(f) {
+  const zahl = t => parseFloat(String(t || '').replace(/\s|kg/gi, '').replace(/\.(?=\d{3}\b)/g, '').replace(',', '.'));
+  const kg = zahl(f.gewicht), kurs = zahl(S.einstellungen.szrKurs);
+  if (!(kg > 0)) return null;
+  const szr = kg * 8.33;
+  return { kg, szr, cent: kurs > 0 ? Math.round(szr * kurs * 100) : null };
+}
+const zahlDe = n => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+/** Karte im Fall: Nachweise der Tour, Hinweise zu Anzeigefrist und Haftungsgrenze, Beweis-Paket, Vergleichspaket, Brief. */
+function fallExtrasHtml(f, tourAnl) {
+  const t = fallTour(f), z = t && fahrzeugZumKz(t.kennzeichen), spaet = reklamationTage(f), hg = haftungsgrenze(f);
+  const kontrollen = z ? eintraegeVon(z.id).filter(x => x.art === 'KONTROLLE' && x.datum === t.datum) : [];
+  return `<div class="karte block" id="fall-extras"><h3>Nachweise und Schreiben</h3>
+    ${t ? `<p class="leise">Tour am ${esc(datumMitTag(t.datum))}${t.kennzeichen ? ' · ' + esc(t.kennzeichen) : ''} · ${esc(tourText(t))}</p>
+      ${kontrollen.map(k => `<p>🔍 Abfahrtskontrolle: ${esc(k.text || '')}</p>`).join('') || '<p class="leise">Keine Abfahrtskontrolle an diesem Tag.</p>'}
+      ${tourAnl.length ? `<div class="anlagen">${tourAnl.map(a => `<div class="anlage"><button class="anlage" data-anlage="${a.id}" title="${esc(a.anzeigename)}">
+        <div class="bild" data-bild="${a.id}">${a.mimeType.startsWith('image/') ? '🖼' : '📄'}</div><span>${esc(a.anzeigename)}</span></button></div>`).join('')}</div>` : '<p class="leise">Keine Fotos oder Unterschrift an der Tour.</p>'}`
+      : '<p class="leise">Keine Tour verknüpft – über ✎ → Transport „Aus der Tourenplanung übernehmen“.</p>'}
+    ${spaet != null && spaet > 7 ? `<p class="hinweis-box" id="reklamation-spaet">⚠ Gemeldet ${spaet} Tage nach der Ablieferung. Für äußerlich nicht erkennbare Schäden gilt eine Anzeigefrist von 7 Tagen (§ 438 Abs. 2 HGB) – danach wird vermutet, dass das Gut unbeschädigt abgeliefert wurde. Hinweis, keine Rechtsberatung.</p>` : ''}
+    ${hg ? `<p id="haftungsgrenze">⚖ Haftungsgrenze (§ 431 HGB): ${zahlDe(hg.kg)} kg × 8,33 SZR = ${zahlDe(Math.round(hg.szr * 100) / 100)} SZR${hg.cent != null
+      ? ` ≈ <b>${geld(hg.cent)}</b>${f.forderungCent != null && f.forderungCent > hg.cent ? ' – <b>die Forderung liegt darüber</b>' : ''}` : ' <span class="leise">(SZR-Kurs unter ⚙ → Absender eintragen)</span>'}
+      <br><span class="leise">Gilt nicht bei Vorsatz oder Leichtfertigkeit (§ 435 HGB). Hinweis, keine Rechtsberatung.</span></p>` : ''}
+    <div class="zeile" style="margin-top:8px"><button class="knopf" data-akt="beweis">📦 Beweis-Paket (PDF)</button><button class="knopf" data-akt="vergleichspaket">🤝 Vergleichspaket</button><button class="knopf" data-akt="brief">✉ Brief</button></div></div>`;
+}
+/** PDF speichern (Windows/Android) bzw. Druckfenster im Browser; liefert die PDF als Base64 (im Browser null). */
+async function pdfAusgeben(name, html) {
+  if (!window.desktop || !window.desktop.pdf) { druckeHtml(html); toast('Im Browser: „Als PDF speichern“ im Druckfenster wählen'); return null; }
+  try { const b64 = await window.desktop.pdf(html), pfad = await window.desktop.speichere(name, b64); if (pfad) toast('Gespeichert: ' + pfad); return b64; }
+  catch (e) { toast('PDF nicht möglich: ' + e.message); return null; }
+}
+/** PDF als Anlage ablegen (Fall, Mitarbeiter …). */
+async function pdfAblegen(id, name, b64) {
+  if (await legeAnlage(id, new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type: 'application/pdf' }))) nachAenderung();
+}
+/** Beweis-Paket: Falldaten, Tour, Abfahrtskontrolle, Verlauf und alle Fotos in einer PDF. */
+async function beweisPaket(f) {
+  const t = fallTour(f), z = t && fahrzeugZumKz(t.kennzeichen), liste = anlagenVon(f.id).concat(fallTourAnlagen(f)), bilder = [];
+  toast('Beweis-Paket wird erstellt …');
+  for (const a of liste.filter(a => a.mimeType.startsWith('image/'))) {
+    try { await Dateien.adresse(a); const blob = await Dateien.hole(a.id); if (blob) bilder.push([a, `data:${a.mimeType};base64,${await alsBase64(blob)}`]); } catch { /* Bild fehlt auf diesem Gerät – nur der Name erscheint */ }
+  }
+  const zeile = (l, w) => (w && String(w).trim() ? `<tr><th>${esc(l)}</th><td>${esc(String(w).trim())}</td></tr>` : '');
+  const kontrollen = z ? eintraegeVon(z.id).filter(x => x.art === 'KONTROLLE' && x.datum === t.datum) : [];
+  const spaet = reklamationTage(f), hg = haftungsgrenze(f), rd = rechnungsDaten(), ohneBild = liste.filter(a => !bilder.some(([b]) => b.id === a.id));
+  const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Beweis-Paket ${esc(f.fallnummer)}</title><style>@page{size:A4;margin:15mm}body{font:10pt/1.45 Arial,Helvetica,sans-serif;color:#111}
+    h1{font-size:15pt;margin:0 0 1mm}h2{font-size:12pt;margin:6mm 0 2mm;border-bottom:1px solid #999}table{border-collapse:collapse;width:100%}th{text-align:left;width:48mm;vertical-align:top;padding:1mm 3mm 1mm 0;font-weight:600}
+    td{padding:1mm 0;white-space:pre-wrap;vertical-align:top}figure{break-inside:avoid;margin:0 0 5mm}img{max-width:100%;max-height:115mm}figcaption{font-size:8.5pt;color:#444}</style></head><body>
+    <h1>Beweis-Paket · Fall ${esc(f.fallnummer)}</h1><p>${esc(rd.name || S.einstellungen.firma || '')} · erstellt am ${esc(datumText(heute()))}</p>
+    <h2>Schaden</h2><table>${zeile('Schadensdatum', datumText(f.schadensdatum))}${zeile('Gemeldet am', datumText(f.meldedatum))}${zeile('Schadensart', SCHADENSART[f.schadensart])}${zeile('Schadensort', f.schadensort)}
+      ${zeile('Beschreibung', f.beschreibung)}${zeile('Forderung', f.forderungCent != null ? geld(f.forderungCent) : '')}${zeile('Gewicht', f.gewicht && f.gewicht + ' kg')}
+      ${zeile('Haftungsgrenze § 431 HGB', hg && `${zahlDe(Math.round(hg.szr * 100) / 100)} SZR${hg.cent != null ? ' ≈ ' + geld(hg.cent) : ''}`)}${zeile('Meldung nach Ablieferung', spaet != null && spaet > 7 ? `${spaet} Tage (Anzeigefrist § 438 Abs. 2 HGB: 7 Tage)` : '')}</table>
+    <h2>Beteiligte</h2><table>${zeile('Geschädigter', [f.kundeName, f.kundeFirma, f.kundeAnschrift].filter(Boolean).join('\n'))}${zeile('Zeichen', f.kundenAktenzeichen)}
+      ${zeile('Auftraggeber', [f.auftraggeber, f.auftraggeberKontakt].filter(Boolean).join(', '))}${zeile('Auftrag', f.auftragsReferenz)}</table>
+    <h2>Transport</h2><table>${zeile('Tour', t ? `${datumText(t.datum)} · ${tourText(t)}` : f.tour)}${zeile('Fahrzeug', f.fahrzeug)}${zeile('Fahrer', [f.fahrer, beifahrer(f)].filter(Boolean).join(', '))}
+      ${kontrollen.map(k => zeile('Abfahrtskontrolle', k.text)).join('')}</table>
+    <h2>Verlauf</h2><table>${verlaufVon(f.id).slice().reverse().map(v => zeile(`${zeitText(v.zeitpunkt)} · ${(VERLAUF[v.typ] || VERLAUF.NOTIZ)[0]}`, v.text)).join('')}</table>
+    <h2>Fotos und Anlagen (${liste.length})</h2>${bilder.map(([a, u]) => `<figure><img src="${u}" alt=""><figcaption>${esc(a.anzeigename)}${a.hinzugefuegtAm ? ' · ' + esc(zeitText(a.hinzugefuegtAm)) : ''}</figcaption></figure>`).join('')}
+    ${ohneBild.length ? `<p>Weitere Anlagen: ${esc(ohneBild.map(a => a.anzeigename).join(', '))}</p>` : ''}</body></html>`;
+  await pdfAusgeben(`Beweis-Paket_${String(f.fallnummer).replace(/[^\w-]+/g, '_')}_${heute()}.pdf`, html);
+}
+/** Folgeschritt nach einer Vorlage: beim Vergleichsangebot wird die Antwortfrist zur Wiedervorlage. */
+function vorlageFolge(f, art) { if (art === 'VERGLEICHSANGEBOT' && f) Aktionen.wiedervorlage(f.id, plusTage(heute(), 14), 'ANSPRUCHSTELLER', 'Antwort auf Vergleichsangebot'); }
+const fallAnschrift = f => [f.kundeFirma, f.kundeName, f.kundeAnschrift].filter(x => x && String(x).trim()).join('\n');
+/** Fall-Vorlage als Brief (Anschrift des Empfängers, Text ohne Anrede und Gruß). */
+function briefAusFall(f, art) {
+  const n = vorlageText(art, f, S.einstellungen), fa = f.auftraggeberUuid && S.auftraggeber[f.auftraggeberUuid], adr = fa ? rechnungsAdresse(fa.id) : null;
+  const anschrift = n.empfaenger === 'GESCHAEDIGTER' ? fallAnschrift(f) : n.empfaenger === 'AUFTRAGGEBER'
+    ? [f.auftraggeber, f.auftraggeberKontakt && 'z. Hd. ' + f.auftraggeberKontakt, adr && adr.strasse, adr && [adr.plz, adr.ort].filter(Boolean).join(' ')].filter(Boolean).join('\n') : '';
+  briefDialog({ vorgabe: { anschrift, betreff: n.betreff, anrede: n.anrede, text: n.rumpf, fallId: f.id, betragCent: art === 'VERGLEICHSANGEBOT' ? f.vergleichCent : f.forderungCent, folge: () => vorlageFolge(f, art) } });
+}
+/** Abtrennbare Vergleichsvereinbarung (zweite Seite): Gegenzeichnung und Kontofeld der Gegenseite. */
+function vereinbarungHtml(f, wer) {
+  const rd = rechnungsDaten(), firma = rd.name || S.einstellungen.firma || '', gegen = [f.kundeName, f.kundeFirma].filter(Boolean).join(', ') || '____________________';
+  const strich = t => `<div style="flex:1"><div style="border-bottom:1px solid #111;height:14mm"></div><div style="font-size:8.5pt;margin-top:1mm">${t}</div></div>`;
+  return `<div class="seite" style="break-before:page;page-break-before:always"><p style="font-size:8pt;color:#666;border-bottom:1px dashed #999;padding-bottom:1mm;margin:0 0 6mm">✂ Bitte unterschrieben zurücksenden</p>
+    <h1 style="text-align:center;font-size:14pt;margin:0 0 6mm">Vergleichsvereinbarung</h1>
+    <p>zwischen</p><p><b>${esc(gegen)}</b>${f.kundeAnschrift ? '<br>' + esc(f.kundeAnschrift).replace(/\n/g, '<br>') : ''}<br>– nachfolgend „Anspruchsteller“ –</p>
+    <p>und</p><p><b>${esc(firma)}</b>${rd.strasse || rd.plzOrt ? '<br>' + esc([rd.strasse, rd.plzOrt].filter(Boolean).join(', ')) : ''}</p>
+    <p><b>1. Gegenstand:</b> Schadensfall vom ${esc(f.schadensdatum ? datumText(f.schadensdatum) : '__________')}${f.kundenAktenzeichen ? ', Ihr Zeichen ' + esc(f.kundenAktenzeichen) : ''}, unser Vorgang ${esc(f.fallnummer)}.</p>
+    <p><b>2. Zahlung:</b> ${esc(firma)} zahlt zur Erledigung des Schadensfalls einen Betrag von <b>${geld(f.vergleichCent)}</b> – ohne Anerkennung einer Rechtspflicht.</p>
+    <p><b>3. Abgeltung:</b> Mit Eingang der Zahlung sind alle Ansprüche des Anspruchstellers aus diesem Schadensfall – gleich aus welchem Rechtsgrund – abgegolten und erledigt.</p>
+    <p><b>4. Überweisung</b> innerhalb von 14 Tagen nach Eingang dieser unterschriebenen Vereinbarung auf das Konto:</p>
+    <table style="width:100%;border-collapse:collapse;margin:3mm 0 8mm">${['Kontoinhaber', 'IBAN', 'Bank / BIC'].map(l => `<tr><td style="width:32mm;padding:4mm 0 1mm">${l}</td><td style="border-bottom:1px solid #111"></td></tr>`).join('')}</table>
+    <div style="display:flex;gap:10mm">${strich('Ort, Datum')}${strich('Unterschrift Anspruchsteller')}</div>
+    <div style="display:flex;gap:10mm;margin-top:8mm">${strich('Ort, Datum')}${strich(esc([...wer, firma].filter(Boolean).join(', ')))}</div>
+    ${rd.iban ? `<p style="font-size:8pt;color:#444;margin-top:10mm">Bankverbindung ${esc(firma)}: ${esc([rd.bank, 'IBAN ' + rd.iban, rd.bic && 'BIC ' + rd.bic].filter(Boolean).join(' · '))}</p>` : ''}</div>`;
+}
+/** Vergleichspaket: Anschreiben mit Angebot und abtrennbarer Vereinbarung; die Rücksendefrist wird Wiedervorlage. */
+function vergleichspaket(f) {
+  if (f.vergleichCent == null) { toast('Bitte zuerst den Vergleichsbetrag im Fall eintragen (✎ → Regulierung).', 6000); return; }
+  const n = vorlageText('VERGLEICHSANGEBOT', f, S.einstellungen), frist = plusTage(heute(), 14);
+  const vorfall = f.schadensdatum ? `zum Vorfall vom ${datumText(f.schadensdatum)}` : 'zu dem gemeldeten Vorfall';
+  briefDialog({ vorgabe: { anschrift: fallAnschrift(f), betreff: n.betreff, anrede: n.anrede, fallId: f.id, betragCent: f.vergleichCent,
+    text: `zur gütlichen Erledigung Ihrer Schadensmeldung ${vorfall} bieten wir Ihnen – ohne Anerkennung einer Rechtspflicht – einen Betrag von ${geld(f.vergleichCent)} an.\n\nAnbei erhalten Sie dazu die Vergleichsvereinbarung. Bitte tragen Sie Ihre Bankverbindung ein und senden Sie uns die Vereinbarung unterschrieben bis zum ${datumText(frist)} zurück. Die Zahlung erfolgt innerhalb von 14 Tagen nach Eingang.`,
+    anhang: wer => vereinbarungHtml(f, wer), folge: () => Aktionen.wiedervorlage(f.id, frist, 'ANSPRUCHSTELLER', 'Unterschriebene Vergleichsvereinbarung zurück?') } });
+}
+/** Wer unterschreibt: Geschäftsführer bei Mahnung, Abmahnung und Kündigung sowie ab dem eingestellten Betrag – sonst „i.A.“ die Bearbeiterin bzw. der Bearbeiter. */
+function briefUnterzeichner(vorlage, betragCent) {
+  const ab = geldLesen(String(S.einstellungen.gfAbBetrag || ''));
+  return ['MAHNUNG', 'ABMAHNUNG', 'KUENDIGUNG', 'KUENDIGUNG_AUFTRAG'].includes(vorlage) || (ab > 0 && betragCent != null && betragCent >= ab) ? 'GF' : '';
+}
+/** Unterschriftszeilen eines Briefs (ohne Firmenname). */
+function briefGruss(wer) {
+  const gf = String(rechnungsDaten().geschaeftsfuehrer || '').trim(), n = String(S.einstellungen.bearbeiter || '').trim();
+  if (wer === 'GF' && gf) return [gf, 'Geschäftsführer'];
+  return [n && (n === gf ? n : 'i.A. ' + n), String(S.einstellungen.funktion || '').trim()].filter(Boolean);
+}
+const briefVorlagen = () => ({ ...BRIEF_VORLAGEN, ...(S.einstellungen.briefVorlagen || {}) });
+/** Erkennt in einer Schadensmeldung Datum, Kennzeichen, Betrag und Aktenzeichen – nur Vorschläge, im Formular prüfbar. */
+function fallFelderAusText(text) {
+  const t = String(text || ''), w = {}, d = datumIn(t);
+  if (d) w.schadensdatum = d;
+  const kz = [...t.matchAll(/\b([A-ZÄÖÜ]{1,3})[- ]([A-Z]{1,2})[- ]?(\d{1,4}[EH]?)\b/g)].map(m => `${m[1]}-${m[2]} ${m[3]}`);
+  const bekannt = kz.map(k => fahrzeugZumKz(k)).find(Boolean);
+  if (bekannt || kz.length) w.fahrzeug = bekannt ? bekannt.kennzeichen : kz[0];
+  const b = t.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:€|EUR\b|Euro\b)|(?:€|EUR)\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i);
+  if (b && geldLesen(b[1] || b[2]) != null) w.forderung = b[1] || b[2];
+  const az = t.match(/\b(?:Aktenzeichen|Az\.?|Unser Zeichen|Schaden-?(?:nummer|nr\.?)|Vorgangs?-?(?:nummer|nr\.?))(?:\s*[:.]\s*|\s+)([A-Z0-9][\w\/.-]{2,30})/i);
+  if (az) w.kundenAktenzeichen = az[1].replace(/[.\/-]+$/, '');
+  return w;
+}
+/** Wer saß zur Tatzeit am Steuer: Touren des Tages, Fahrerkarten und fest zugeordneter Fahrer. */
+function fahrerZurTatzeit(kz, tag) {
+  const n = kzNormal(kz), treffer = new Map();
+  if (!n || !tag) return [];
+  for (const t of tourenAm(tag)) if (kzNormal(t.kennzeichen) === n && t.fahrerId) treffer.set(t.fahrerId, 'Tour: ' + tourText(t));
+  for (const x of alle('tachotage')) if (x.datum === tag && x.mitarbeiterId && String(x.fahrzeuge || '').split(',').some(k => kzNormal(k) === n)) treffer.set(x.mitarbeiterId, `Fahrerkarte ${x.beginn || ''}–${x.ende || ''}`);
+  const z = fahrzeugZumKz(kz), fest = z && z.fahrer && maZumNamen(z.fahrer);
+  if (fest && !treffer.has(fest.id)) treffer.set(fest.id, 'fest zugeordnet (nicht belegt)');
+  return [...treffer].map(([id, quelle]) => ({ m: maVon(id), quelle })).filter(x => x.m);
+}
+/** Bußgeld-Anhörung: Fahrer zur Tatzeit finden, dann Fahrerbenennung als Brief. */
+function bussgeldDialog(fahrzeugId = '') {
+  const z0 = S.fahrzeuge[fahrzeugId];
+  dialog(`<form method="dialog" id="bg-form"><h2>📮 Bußgeld-Anhörung</h2><p class="leise">Kennzeichen und Tatzeit aus dem Anhörungsbogen – die App sucht, wer gefahren ist.</p>
+    <label class="feld">Kennzeichen<input name="kz" list="bg-kz" value="${esc(z0 ? z0.kennzeichen : '')}"></label><datalist id="bg-kz">${fahrzeugListe().map(z => `<option value="${esc(z.kennzeichen)}">`).join('')}</datalist>
+    <label class="feld">Tatzeit<input type="datetime-local" name="zeit"></label><label class="feld">Aktenzeichen<input name="az"></label>
+    <label class="feld">Anschrift der Bußgeldstelle<textarea name="an" style="min-height:80px"></textarea></label>
+    <div id="bg-treffer"></div>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Brief erstellen</button></div></form>`);
+  const f = $('#bg-form');
+  const suche = () => {
+    const tag = String(f.zeit.value).slice(0, 10), l = fahrerZurTatzeit(f.kz.value, tag);
+    $('#bg-treffer').innerHTML = !tag || !f.kz.value.trim() ? '' : l.length ? `<h3>Gefahren hat</h3>${l.map((x, i) => `<label class="auswahl"><input type="radio" name="ma" value="${x.m.id}" ${i ? '' : 'checked'}> <span>${esc(x.m.name)}<br><span class="leise">${esc(x.quelle)}</span></span></label>`).join('')}`
+      : '<p class="leise" id="bg-nichts">Keine Tour und keine Fahrerkarte zu diesem Kennzeichen an dem Tag – Fahrer bitte im Brief eintragen.</p>';
+  };
+  f.oninput = e => { if (e.target.name === 'kz' || e.target.name === 'zeit') suche(); };
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    const m = maVon(new FormData(f).get('ma') || ''), [tag, uhr] = String(f.zeit.value).split('T');
+    briefDialog({ vorlage: 'BUSSGELD', vorgabe: { anschrift: f.an.value, mitarbeiterId: m ? m.id : '', werte: { AZ: f.az.value.trim() || '[Aktenzeichen]', KENNZEICHEN: f.kz.value.trim() || '[Kennzeichen]',
+      TATZEIT: tag ? datumText(tag) + (uhr ? `, ${uhr.slice(0, 5)} Uhr` : '') : '[Tatzeit]', FAHRER: m ? [m.name, m.geburtstag && 'geboren am ' + datumText(m.geburtstag), m.adresse].filter(Boolean).join('\n') : '[Name, Geburtsdatum und Anschrift des Fahrers]' } } });
+  };
+}
+/** Mahnung als Brief (Geschäftsführer unterschreibt); erhöht die Mahnstufe einmal. */
+function mahnBrief(b) {
+  const s = belegSummen(b);
+  briefDialog({ vorlage: 'MAHNUNG', firmaId: b.firmaId, vorgabe: { betragCent: offenCent(b), werte: { STUFE: MAHNSTUFEN[Math.min(b.mahnstufe || 0, 3)], NR: b.nummer, RDATUM: datumText(b.datum), BETRAG: geld(s.brutto), FAELLIG: datumText(b.faelligAm), OFFEN: geld(offenCent(b)) },
+    folge: () => BelegAktionen.speichern({ ...S.belege[b.id], mahnstufe: (S.belege[b.id].mahnstufe || 0) + 1 }) } });
+}
+/** Schadens-Excel: Übersicht mit Links und ein Blatt je Tour (Fälle mit Betrag, Status und Anlagen). */
+function schadenTrackerXlsx() {
+  const gruppen = new Map();
+  for (const f of alle('faelle').sort((a, b) => String(a.schadensdatum || '').localeCompare(String(b.schadensdatum || '')))) {
+    const k = String(f.tour || '').trim() || String(f.fahrzeug || '').trim() || 'Ohne Tour'; gruppen.set(k, [...(gruppen.get(k) || []), f]);
+  }
+  const namen = new Set(['Übersicht']), blattName = k => { const roh = k.replace(/[\\/?*[\]:']/g, ' ').trim().slice(0, 28) || 'Tour'; let n = roh, i = 2; while (namen.has(n)) n = `${roh.slice(0, 24)} (${i++})`; namen.add(n); return n; };
+  const blaetter = [...gruppen].map(([k, liste]) => ({ name: blattName(k), k, liste })), cent = c => (c != null ? { z: c / 100, f: 'geld' } : '');
+  return xlsxErstellen([
+    { name: 'Übersicht', breiten: [28, 8, 8, 14, 14, 10], fett: [0], zeilen: [['Tour', 'Fälle', 'offen', 'Forderung', 'Vergleich', 'Blatt'],
+      ...blaetter.map(b => [b.k, b.liste.length, b.liste.filter(f => status(f).offen).length, cent(b.liste.reduce((n, f) => n + (f.forderungCent || 0), 0)), cent(b.liste.reduce((n, f) => n + (f.vergleichCent || 0), 0)),
+        { formel: `HYPERLINK("#'${b.name}'!A1","öffnen")`, text: 'öffnen' }])] },
+    ...blaetter.map(b => ({ name: b.name, breiten: [12, 12, 24, 40, 12, 14, 12, 18, 30], fett: [0], zeilen: [['Fall-Nr.', 'Datum', 'Kunde', 'Schaden', 'Betrag', 'Status', 'Fahrzeug', 'Fahrer', 'Anlagen'],
+      ...b.liste.map(f => [f.fallnummer || '', f.schadensdatum ? xlDatum(f.schadensdatum) : '', [f.kundeName, f.kundeFirma].filter(Boolean).join(', '), String(f.beschreibung || '').slice(0, 300), cent(f.forderungCent), status(f).label,
+        f.fahrzeug || '', f.fahrer || '', anlagenVon(f.id).map(a => a.anzeigename).join(', ')])] })),
+  ]);
+}
+document.addEventListener('click', e => {
+  const bg = e.target.closest('[data-bussgeld]'); if (bg) { bussgeldDialog(bg.dataset.bussgeld); return; }
+  const mb = e.target.closest('[data-mahnbrief]'); if (mb && S.belege[mb.dataset.mahnbrief]) { mahnBrief(S.belege[mb.dataset.mahnbrief]); return; }
+  if (e.target.closest('[data-schaden-xlsx]')) ladeBlobHerunter(`Schadensfaelle_${heute()}.xlsx`, schadenTrackerXlsx());
+});
+
+// ---------- Touren: Versand-Nachweis, Änderung, Bestätigung, Wochenplan ----------
+/** Prüfsumme des Tourtexts: weicht sie vom gesendeten Stand ab, wurde die Tour nach dem Versand geändert. */
+function tourHash(t) { let h = 5381; for (const c of tourNachricht(t)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h.toString(36); }
+function geaendertNachVersand(t) { return !!t.gesendetHash && t.gesendetHash !== tourHash(t); }
+const aenderungKopf = t => (geaendertNachVersand(t) ? '⚠ ÄNDERUNG – bitte nur noch diese Fassung beachten:\n' : '');
+/** Code für den Bestätigungslink – nur mit Cloud ab API 20 (sie nimmt die Bestätigung an). */
+function tourCode(t) { return t.fahrerCode || !mitCloud() || !api20() ? t : merke('touren', { ...(S.touren[t.id] || t), fahrerCode: neuerStatusCode(), geaendertAm: jetztIso() }); }
+function bestaetigText(t) { return t.fahrerCode && mitCloud() ? `Bitte kurz bestätigen, dass du die Tour gelesen hast: ${new URL('bestaetigen.html', appAdresse()).href}?b=${t.fahrerCode}&c=${encodeURIComponent(apiUrl() || '')}` : ''; }
+/** Versand-Nachweis: wann, an wen, welche Fassung. Eine neue Fassung braucht eine neue Bestätigung. */
+function versandMerken(t, namen, spaeter) {
+  const x = t && S.touren[t.id]; if (!x) return; // Rundnachricht (waReihe ohne Tour): nichts zu vermerken
+  const hash = tourHash(x), gleich = x.gesendetHash === hash;
+  const an = [...new Set([...(gleich && x.gesendetAn ? x.gesendetAn.split(', ') : []), ...namen.filter(Boolean)])].join(', ');
+  merke('touren', { ...x, gesendetAm: jetztIso(), gesendetAn: an, gesendetHash: hash, bestaetigtAm: gleich ? x.bestaetigtAm || '' : '', geaendertAm: jetztIso() });
+  if (!spaeter) nachAenderung();
+}
+function versandText(t) {
+  return `Gesendet ${zeitText(t.gesendetAm)}${t.gesendetAn ? ' an ' + t.gesendetAn : ''}${t.bestaetigtAm ? ' · ✓ bestätigt ' + zeitText(t.bestaetigtAm) : t.fahrerCode ? ' · noch nicht bestätigt' : ''}${geaendertNachVersand(t) ? ' · danach geändert' : ''}`;
+}
+/** Wochenplan einer Person: die nächsten 7 Tage ab morgen. */
+function wochenplanText(m, ab = plusTage(heute(), 1)) {
+  const tage = Array.from({ length: 7 }, (_, i) => plusTage(ab, i));
+  return [`Hallo ${m.name.split(' ')[0]}, dein Plan ab ${datumText(ab)}:`, ...tage.map(d => {
+    const ts = tourenAm(d).filter(t => t.status !== 'STORNIERT' && teamVon(t).includes(m.id)), a = abwesendAm(m.id, d);
+    return `${datumMitTag(d)}: ${ts.length ? ts.map(t => [t.uhrzeit && 'ab ' + t.uhrzeit, t.kennzeichen, tourAuftraggeberName(t), t.name, t.fahrerId === m.id ? 'Fahrer' : 'Beifahrer'].filter(Boolean).join(' · ')).join(' | ') : a ? a.grund || 'abwesend' : 'noch offen'}`;
+  }), 'Änderungen bekommst du wie immer per Nachricht.'].join('\n');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-wochenplan]'); if (!b) return;
+  const m = maVon(b.dataset.wochenplan); if (!m) return;
+  const text = wochenplanText(m);
+  dialog(`<h2>Wochenplan ${esc(m.name)}</h2><pre class="vorschau" id="wp-text">${esc(text)}</pre>
+    <div class="dialog-knoepfe"><button class="knopf" id="wp-teilen">Teilen / kopieren</button>${m.telefon ? '<button class="knopf voll" id="wp-wa">💬 WhatsApp</button>' : ''}<button class="knopf text" data-zu>Schließen</button></div>`);
+  $('#wp-teilen').onclick = () => teile('Wochenplan', text);
+  if ($('#wp-wa')) $('#wp-wa').onclick = () => whatsapp(m.telefon, text);
+});
+
+// ---------- Pflichten: Massenspeicher, Belehrung, Unterweisung, Führerschein, Fahrerkarten-Ordner ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-massenspeicher]'); if (!b) return;
+  const z = S.fahrzeuge[b.dataset.massenspeicher]; if (!z) return;
+  FuhrparkAktionen.speichern({ ...z, massenspeicherBis: plusTage(heute(), 90) });
+  merke('fahrzeugeintraege', { id: uuid(), firmaId: '', fahrzeugId: z.id, art: 'PRUEFUNG', datum: heute(), text: 'Tacho-Massenspeicher ausgelesen', geaendertAm: jetztIso() }); nachAenderung();
+  toast(`Nächstes Auslesen bis ${datumText(plusTage(heute(), 90))}`);
+});
+/** Unterweisungen zum Unterschreiben in der Fahrer-App – jeder Satz einzeln, damit die App ihn in die Sprache des Fahrers übersetzt (sprachen.json). */
+const UNTERWEISUNGEN = {
+  Ladungssicherung: ['Ladung immer formschlüssig laden und mit Gurten, Netzen oder Sperrbalken sichern.', 'Zulässiges Gesamtgewicht und Achslasten nicht überschreiten, schwere Teile nach unten.', 'Vor der Abfahrt und nach jedem Stopp die Sicherung prüfen.'],
+  Abfahrtskontrolle: ['Vor jeder Fahrt Reifen, Licht, Bremsen, Spiegel und Flüssigkeiten prüfen.', 'Mängel sofort im Büro melden und in der App eintragen.', 'Mit einem nicht verkehrssicheren Fahrzeug nicht losfahren.'],
+  'Verhalten bei Unfall und Schaden': ['Unfallstelle absichern, Warnweste anziehen, Verletzten helfen und 112 rufen.', 'Fotos machen, Daten der Beteiligten notieren und sofort das Büro anrufen.', 'Keine Schuld anerkennen und nichts unterschreiben außer dem Unfallbericht.'],
+  'Lenk- und Ruhezeiten': ['Höchstens 9 Stunden Lenkzeit am Tag, zweimal pro Woche 10 Stunden.', 'Nach 4,5 Stunden Lenkzeit mindestens 45 Minuten Pause.', 'Mindestens 11 Stunden tägliche Ruhezeit, die Fahrerkarte immer stecken.'],
+};
+const UNTERWEISUNG_SCHLUSS = 'Ich habe die Unterweisung verstanden und halte mich daran.';
+/** Aufgabe für den Fahrer: ✍ = unterschreiben, 🪪 = Führerschein fotografieren. Erledigt er sie in der App, prüft das Büro im Mitarbeiter. */
+function nachweisAnfordern(m, titel, text) {
+  AufgabeAktionen.speichern({ titel, text, zustaendigId: m.id, bezugArt: 'mitarbeiter', bezugId: m.id, faelligAm: plusTage(heute(), 7), prioritaet: 'HOCH' });
+  toast(`${m.name.split(' ')[0]} sieht das jetzt in „Meine Touren“${mitCloud() ? '' : ' (ohne Cloud nur auf diesem Gerät)'}`, 6000);
+}
+const nachweisThema = a => String(a.titel || '').replace(/^\S+ /, '');
+function nachweiseHtml(m) {
+  const l = alle('aufgabenIntern').filter(a => a.zustaendigId === m.id && /^(✍|🪪) /.test(a.titel || ''));
+  if (!l.length) return '';
+  return `<div class="karte block" id="nachweise"><h3>✍ Nachweise aus der Fahrer-App</h3>${l.map(a => { const doks = anlagenVon(m.id).filter(x => x.anzeigename.includes(nachweisThema(a)));
+    return `<div class="zeile eng" style="margin:6px 0;flex-wrap:wrap"><span class="fuell"><b>${esc(nachweisThema(a))}</b><br><span class="leise">${a.erledigt ? `erledigt am ${esc(datumText(a.erledigtAm))} – bitte prüfen` : `wartet auf ${esc(m.name.split(' ')[0])} (seit ${esc(datumText(String(a.geaendertAm || '').slice(0, 10)))})`}</span></span>
+      ${doks.map(x => `<button class="knopf text" data-nachweis-anlage="${x.id}">📎 ${esc(x.anzeigename.replace(/^\S+ – /, ''))}</button>`).join('')}${a.erledigt ? `<button class="knopf tonal" data-nachweis-ok="${a.id}">✓ Geprüft – in die Personalakte</button>` : ''}</div>`; }).join('')}</div>`;
+}
+/** Karte in „Meine Touren“: offene Unterschriften und Fotos. */
+function nachweisKarte(ich) {
+  const l = alle('aufgabenIntern').filter(a => !a.erledigt && a.zustaendigId === ich.id && /^(✍|🪪) /.test(a.titel || ''));
+  return l.length ? `<div class="karte block" id="fahrer-nachweise"><h3>✍ ${esc(T('Zu erledigen'))}</h3>${l.map(a => `<button class="vorlage mit-pfeil" data-nachweis="${a.id}"><b>${esc(a.titel)}</b></button>`).join('')}</div>` : '';
+}
+/** Fahrer: lesen und unterschreiben bzw. Führerschein vorne und hinten fotografieren. */
+function nachweisDialog(a) {
+  const foto = /^🪪/.test(a.titel);
+  dialog(`<form method="dialog" id="nachweis-form"><h2>${esc(nachweisThema(a))}</h2>${String(a.text || '').split('\n').filter(Boolean).map(z => `<p>${esc(z)}</p>`).join('')}
+    ${foto ? `<div class="zeile" style="gap:8px;flex-wrap:wrap"><label class="knopf">📷 ${esc(T('Vorderseite'))}<input type="file" name="vorne" accept="image/*" capture="environment" hidden></label>
+      <label class="knopf">📷 ${esc(T('Rückseite'))}<input type="file" name="hinten" accept="image/*" capture="environment" hidden></label></div><p class="leise" id="nw-fotos"></p>`
+      : `<canvas id="nw-sig" width="600" height="220" class="unterschrift-feld" dir="ltr"></canvas><button type="button" class="knopf text" id="nw-weg">${esc(T('Unterschrift löschen'))}</button>`}
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>${esc(T('Abbrechen'))}</button><button class="knopf voll">${esc(T('Absenden'))}</button></div></form>`);
+  const sig = foto ? null : unterschriftFeld($('#nw-sig'));
+  if (sig) $('#nw-weg').onclick = () => sig.loeschen();
+  else $('#nachweis-form').onchange = () => { $('#nw-fotos').textContent = [...document.querySelectorAll('#nachweis-form input[type=file]')].filter(i => i.files[0]).length + ' / 2 ✓'; };
+  $('#nachweis-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const knopf = ev.submitter; if (knopf) { if (knopf.disabled) return; knopf.disabled = true; } // Doppeltippen würde doppelt speichern
+    const name = `${nachweisThema(a)} ${heute()}`;
+    try {
+      if (foto) {
+        const d = [...ev.target.querySelectorAll('input[type=file]')].map(i => i.files[0]);
+        if (d.some(x => !x)) throw new Error(T('Bitte beide Seiten fotografieren.'));
+        for (const [i, f] of d.entries()) if (!await legeAnlage(ichId(), new File([f], `${name} ${i ? 'Rückseite' : 'Vorderseite'}.jpg`, { type: f.type || 'image/jpeg' }), 'Führerschein – ')) throw new Error(T('Nicht gespeichert'));
+      } else {
+        if (sig.leer()) throw new Error(T('Bitte unterschreiben.'));
+        if (!await legeAnlage(ichId(), new File([await sig.blob()], name + '.png', { type: 'image/png' }), 'Unterschrift – ')) throw new Error(T('Nicht gespeichert'));
+      }
+    } catch (x) { if (knopf) knopf.disabled = false; toast(x.message, 6000); return; }
+    $('#dialog').close(); AufgabeAktionen.erledigt(S.aufgabenIntern[a.id] || a); toast(T('Gespeichert') + ' ✓');
+  };
+}
+/** Büro: Unterweisung oder Führerscheinkontrolle anfordern. */
+function nachweisNeuDialog(m) {
+  dialog(`<form method="dialog" id="nw-neu"><h2>✍ Nachweis per Handy</h2><p class="leise">${esc(m.name)} bekommt das in der Fahrer-App („Meine Touren“) in der eigenen Sprache und unterschreibt bzw. fotografiert dort. Du prüfst es danach hier beim Mitarbeiter.</p>
+    <label class="feld">Was?<select name="art">${Object.keys(UNTERWEISUNGEN).map(k => `<option value="${esc(k)}">Unterweisung ${esc(k)}</option>`).join('')}<option value="">Führerscheinkontrolle (Foto vorne und hinten)</option></select></label>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Anfordern</button></div></form>`);
+  $('#nw-neu').onsubmit = ev => {
+    ev.preventDefault(); const k = new FormData(ev.target).get('art'); $('#dialog').close();
+    if (k) nachweisAnfordern(m, `✍ Unterweisung ${k}`, [...UNTERWEISUNGEN[k], UNTERWEISUNG_SCHLUSS].join('\n'));
+    else nachweisAnfordern(m, '🪪 Führerscheinkontrolle', 'Bitte fotografiere die Vorder- und Rückseite deines Führerscheins.');
+  };
+}
+document.addEventListener('click', e => {
+  const neu = e.target.closest('[data-nachweis-neu]'), fa = e.target.closest('[data-nachweis]'), ok = e.target.closest('[data-nachweis-ok]'), anl = e.target.closest('[data-nachweis-anlage]'), bel = e.target.closest('[data-belehrung]');
+  if (neu && maVon(neu.dataset.nachweisNeu)) nachweisNeuDialog(maVon(neu.dataset.nachweisNeu));
+  if (fa && S.aufgabenIntern[fa.dataset.nachweis]) nachweisDialog(S.aufgabenIntern[fa.dataset.nachweis]);
+  if (anl && S.anlagen[anl.dataset.nachweisAnlage]) oeffneAnlage(S.anlagen[anl.dataset.nachweisAnlage]);
+  if (bel) {
+    const m = maVon(bel.dataset.belehrung), { von, bis } = bel.dataset, h = lenkzeitPruefung(tachotageVon(m.id, plusTage(von, -14), bis));
+    const liste = Object.entries(h).filter(([d]) => d >= von && d <= bis).flatMap(([d, l]) => l.filter(([f]) => f === 'rot').map(([, x]) => `${datumText(d)}: ${x}`));
+    nachweisAnfordern(m, '✍ Belehrung Lenk- und Ruhezeiten', ['Bei der Auswertung deiner Fahrerkarte wurden Verstöße gegen die Lenk- und Ruhezeiten festgestellt:', ...liste, ...UNTERWEISUNGEN['Lenk- und Ruhezeiten'],
+      'Verstöße können Bußgelder für dich und die Firma nach sich ziehen.', 'Ich wurde belehrt und halte mich künftig an die Vorschriften.'].join('\n'));
+  }
+  if (ok) {
+    const a = S.aufgabenIntern[ok.dataset.nachweisOk]; if (!a) return;
+    const thema = nachweisThema(a), art = /^🪪/.test(a.titel) ? 'FUEHRERSCHEIN' : /^Unterweisung/.test(thema) ? 'UNTERWEISUNG' : 'GESPRAECH';
+    merke('aufgabenIntern', { ...a, titel: '✓ ' + thema, geaendertAm: jetztIso() });
+    PersonalAktionen.eintrag({ mitarbeiterId: a.zustaendigId, art, datum: heute(), bis: art === 'FUEHRERSCHEIN' ? plusMonat(heute(), 6) : art === 'UNTERWEISUNG' ? plusMonat(heute(), 12) : '',
+      text: `${thema} – in der Fahrer-App ${art === 'FUEHRERSCHEIN' ? 'fotografiert' : 'unterschrieben'} am ${datumText(a.erledigtAm)}, im Büro geprüft` });
+    toast('In der Personalakte vermerkt');
+  }
+});
+/** Fahrerkarten-Ordner (nur Windows-App): neue Dateien einlesen, sofern die Karte einem Mitarbeiter gehört. */
+async function tachoOrdnerAbruf() {
+  const ordner = localStorage.getItem('crm-tacho-ordner');
+  if (!ordner || !(window.desktop && window.desktop.ordner) || NEBENFENSTER || ['FAHRER', 'GESPERRT'].includes(rolle()) || !mitarbeiterListe().length || tachoOrdnerAbruf.laeuft) return;
+  tachoOrdnerAbruf.laeuft = true;
+  try {
+    const dateien = await window.desktop.ordner.tacho(ordner, Number(localStorage.getItem('crm-tacho-seit') || 0));
+    let n = 0; const offen = [];
+    for (const d of dateien) {
+      try {
+        const daten = Uint8Array.from(atob(d.base64), c => c.charCodeAt(0)).buffer, g = { datei: { name: d.name }, daten, ...tachoLesen(daten) }, m = maZurKarte(g.karte);
+        if (m) { await tachoUebernehmen(g, m.id, true); n++; } else offen.push(d.name);
+      } catch { offen.push(d.name); }
+      localStorage.setItem('crm-tacho-seit', String(d.zeit));
+    }
+    if (n) { nachAenderung(); toast(`📂 ${n} Fahrerkarten-Datei(en) aus dem Ordner eingelesen`, 6000); }
+    if (offen.length) toast(`📂 ${offen.length} Datei(en) im Fahrerkarten-Ordner nicht übernommen (keine Fahrerkarte oder Fahrer unbekannt) – bitte über „Fahrerkarte einlesen“: ${offen.slice(0, 3).join(', ')}`, 10000);
+  } catch (x) { console.warn('Fahrerkarten-Ordner:', x.message); } finally { tachoOrdnerAbruf.laeuft = false; }
+}
+setTimeout(tachoOrdnerAbruf, 30000); setInterval(tachoOrdnerAbruf, 15 * 60000);
+
+// ---------- Nachfassen, Volltext in Anlagen, Aushilfen ----------
+/** Aufgabe „Nachfassen“ zur gesendeten Mail; erledigt sich, sobald vom Empfänger etwas kommt. */
+function nachfassenAnlegen(mail, am, firma) {
+  const an = mailAdresse(adressenLesen(mail.an)[0] || adressenLesen(mail.cc)[0] || '');
+  AufgabeAktionen.speichern({ titel: `⏰ Nachfassen: ${mail.betreff || '(ohne Betreff)'}${firma ? ' · ' + firma.name : ''}`, text: `Keine Antwort auf die E-Mail vom ${datumText(heute())} an ${mail.an}? Dann nachfassen.`,
+    faelligAm: am, zustaendigId: ichId() || '', bezugArt: 'mail', bezugId: an });
+  toast(`Nachfassen am ${datumText(am)} – erledigt sich, wenn ${an} antwortet`);
+}
+function nachfassenErledigen(adresse, zeitpunkt) {
+  const a = mailAdresse(adresse), z = zeitpunkt || jetztIso(); if (!a) return;
+  for (const x of alle('aufgabenIntern').filter(x => !x.erledigt && x.bezugArt === 'mail' && x.bezugId === a && String(x.geaendertAm || '') < z))
+    AufgabeAktionen.erledigt({ ...x, text: `${x.text || ''}\nAntwort eingegangen am ${zeitText(z)}.`.trim() });
+}
+
+// shortcut: Index liegt nur auf diesem Gerät (IndexedDB) und Bild-PDFs ohne Textebene bleiben leer; bei Bedarf Index in die Cloud
+const ANLAGE_TEXT = new Map();
+let anlageKette = Promise.resolve();
+Dateien.hole('suchindex-anlagen').then(o => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) ANLAGE_TEXT.set(k, v); }).catch(() => {});
+function anlageTextSpeichern() { return Dateien.lege('suchindex-anlagen', Object.fromEntries(ANLAGE_TEXT)).catch(() => {}); }
+const anlageLesbar = a => a.mimeType === 'application/pdf' || (/^image\//.test(a.mimeType || '') && !!(scanner() && scanner().lesen));
+/** Text einer Anlage; null = (noch) nicht lesbar, später erneut versuchen. */
+async function anlageTextLesen(a) {
+  if (!(await Dateien.adresse(a).catch(() => null))) return null;
+  if (a.mimeType === 'application/pdf') return anlageText(a);
+  try { return (await scanner().lesen((await anlageAlsSeite(a)).base64)).text || ''; } catch { return null; }
+}
+async function anlageEinlesen(a, speichern = true) {
+  const t = await anlageTextLesen(a); if (t == null) return false;
+  ANLAGE_TEXT.set(a.id, t.toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 50000));
+  if (speichern) await anlageTextSpeichern();
+  return true;
+}
+function anlagenTreffer(s) {
+  return alle('anlagen').filter(a => String(a.anzeigename || '').toLowerCase().includes(s) || (ANLAGE_TEXT.get(a.id) || '').includes(s)).map(a => {
+    const t = ANLAGE_TEXT.get(a.id) || '', i = t.indexOf(s), f = S.faelle[a.fallId];
+    return { befehl: () => oeffneAnlage(a), text: a.anzeigename, unter: i >= 0 ? '…' + t.slice(Math.max(0, i - 30), i + s.length + 40) + '…' : f ? `Fall ${f.fallnummer}` : maName(a.fallId) || '' };
+  });
+}
+document.addEventListener('click', async e => {
+  const k = e.target.closest('#anlagen-index'); if (!k || k.disabled) return;
+  const offen = alle('anlagen').filter(a => !ANLAGE_TEXT.has(a.id) && anlageLesbar(a));
+  if (!offen.length) { toast('Alles eingelesen'); return; }
+  k.disabled = true; let n = 0, ok = 0;
+  for (const a of offen) {
+    if (await anlageEinlesen(a, false)) ok++;
+    if (++n % 10 === 0) { k.textContent = `${n} / ${offen.length} …`; await anlageTextSpeichern(); }
+  }
+  await anlageTextSpeichern(); k.disabled = false; k.textContent = 'Jetzt einlesen';
+  const t = $('#anlagen-index-text'); if (t) t.textContent = `Suche im Text von Anlagen: ${ANLAGE_TEXT.size} Datei(en) eingelesen.`;
+  toast(`${ok} von ${offen.length} Datei(en) eingelesen${ok < offen.length ? ' – der Rest ist noch nicht auf diesem Gerät' : ''}`, 6000);
+});
+
+/** Aushilfen: Einsatztage im Monat (Tour, nicht storniert, oder erfasste Arbeitszeit) × Tagessatz. */
+function aushilfenAbrechnung(monat) {
+  const von = monat + '-01', bis = plusTage(plusMonat(von, 1), -1);
+  return alle('mitarbeiter').filter(m => m.tagessatzCent).map(m => {
+    const tage = [...new Set([...einsaetzeVon(m.id, von, bis).filter(t => t.status !== 'STORNIERT').map(t => t.datum),
+      ...zeitenVon(m.id, von, bis).filter(z => zeitZaehlt(z) && (z.art || 'ARBEIT') === 'ARBEIT').map(z => z.datum)])].sort();
+    return { m, tage, summe: tage.length * m.tagessatzCent };
+  }).filter(x => x.tage.length).sort((a, b) => a.m.name.localeCompare(b.m.name));
+}
+function aushilfenDialog(monat = heute().slice(0, 7)) {
+  const l = aushilfenAbrechnung(monat), titel = new Date(monat + '-15').toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const tabelle = `<table class="tabelle"><tr><th>Name</th><th class="r">Tage</th><th class="r">Tagessatz</th><th class="r">Betrag</th><th>Einsatztage</th></tr>${l.map(x => `<tr><td>${esc(x.m.name)}</td><td class="r">${x.tage.length}</td><td class="r">${geld(x.m.tagessatzCent)}</td><td class="r">${geld(x.summe)}</td><td>${esc(x.tage.map(d => d.slice(8, 10) + '.').join(' '))}</td></tr>`).join('')}
+    <tr><th>Summe</th><th class="r">${l.reduce((n, x) => n + x.tage.length, 0)}</th><th></th><th class="r">${geld(l.reduce((n, x) => n + x.summe, 0))}</th><th></th></tr></table>`;
+  dialog(`<form method="dialog" id="aushilfen"><h2>💶 Aushilfen abrechnen</h2>
+    <label class="feld">Monat<input type="month" id="ah-monat" value="${monat}"></label>
+    ${l.length ? `<div class="tabelle-rahmen" tabindex="0">${tabelle}</div>` : '<p class="leise">In diesem Monat keine Einsätze von Personen mit Tagessatz.</p>'}
+    <p class="leise">Einsatztag = Tour (nicht storniert) oder erfasste Arbeitszeit, je Tag einmal. Vor der Auszahlung prüfen.</p>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button>${l.length ? '<button type="button" class="knopf" id="ah-csv">CSV</button><button type="button" class="knopf voll" id="ah-druck">🖨 Drucken</button>' : ''}</div></form>`);
+  $('#ah-monat').onchange = e => { if (e.target.value) aushilfenDialog(e.target.value); };
+  if (!l.length) return;
+  $('#ah-csv').onclick = () => ladeHerunter(`Aushilfen_${monat}.csv`, '﻿' + [['Name', 'Personalnummer', 'Einsatztage', 'Tagessatz', 'Betrag', 'Tage'],
+    ...l.map(x => [x.m.name, x.m.personalnummer || '', x.tage.length, geldOhneSymbol(x.m.tagessatzCent), geldOhneSymbol(x.summe), x.tage.map(datumText).join(', ')])].map(z => z.map(csvZelle).join(';')).join('\r\n') + '\r\n');
+  $('#ah-druck').onclick = () => druckeHtml(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Aushilfen ${esc(titel)}</title><style>body{font:11pt Arial,sans-serif}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}.r{text-align:right}</style></head>
+    <body><h1>Aushilfen ${esc(titel)}</h1><p>${esc(rechnungsDaten().name || '')}</p>${tabelle}</body></html>`);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-aushilfen]')) aushilfenDialog(); });
+
+// ---------- Steuerberater-Paket, Vorschüsse im Lohnbüro-Export ----------
+/** ZIP: Rechnungsausgangsbuch, Eingangsrechnungen und Tankbelege (CSV) plus deren Belegdateien. */
+async function steuerberaterPaket(von, bis) {
+  if (!von || !bis || von > bis) { toast('Bitte einen gültigen Zeitraum wählen'); return; }
+  toast('Paket wird erstellt …');
+  const enc = x => new TextEncoder().encode(x), zahl = c => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','));
+  const tab = (kopf, zeilen) => '﻿' + [kopf, ...zeilen].map(z => z.map(csvZelle).join(';')).join('\r\n') + '\r\n';
+  const sauber = x => String(x || '').normalize('NFKD').replace(/[^\w.-]+/g, '_').replace(/_+/g, '_').slice(0, 60);
+  const endung = a => (String(a.anzeigename).match(/\.[a-z0-9]{2,5}$/i) || [''])[0];
+  const er = alle('eingangsrechnungen').filter(e => e.datum >= von && e.datum <= bis).sort((a, b) => a.datum.localeCompare(b.datum));
+  const tank = alle('fahrzeugeintraege').filter(x => x.art === 'TANKEN' && x.datum >= von && x.datum <= bis).sort((a, b) => a.datum.localeCompare(b.datum));
+  const anl = alle('anlagen'), proId = new Map(anl.map(a => [a.id, a])), kz = x => (S.fahrzeuge[x.fahrzeugId] || {}).kennzeichen || '';
+  // Tankbeleg-Datei: gescannt am Fahrzeug („Tankbeleg TT.MM.JJJJ – “) oder Fahrerfoto, auf das der Eintrag verweist („Beleg <id>“)
+  const tankDateien = x => [...anl.filter(a => a.fallId === x.fahrzeugId && String(a.anzeigename).startsWith(`Tankbeleg ${datumText(x.datum)} – `)),
+    ...[...String(x.text || '').matchAll(/Beleg ([\w-]{8,})/g)].map(m => proId.get(m[1])).filter(Boolean)];
+  const belege = [...er.flatMap(e => anlagenVon(e.id).map((a, i) => [`Eingangsrechnungen/${e.datum}_${sauber(e.lieferant)}_${sauber(e.nummer)}_${i + 1}${endung(a)}`, a])),
+    ...[...new Map(tank.flatMap(x => tankDateien(x).map(a => [a.id, [x, a]]))).values()].map(([x, a], i) => [`Tankbelege/${x.datum}_${sauber(kz(x))}_${i + 1}${endung(a)}`, a])];
+  const dateien = [['Rechnungsausgangsbuch.csv', enc(buchhaltungCsv(von, bis))],
+    ['Eingangsrechnungen.csv', enc(tab(['Datum', 'Lieferant', 'Nummer', 'Art', 'Kategorie', 'Netto', 'USt', 'Brutto', 'Fällig', 'Status', 'Bezahlt am', 'E-Rechnung', 'Dateien'],
+      er.map(e => [datumText(e.datum), e.lieferant, e.nummer, e.art, e.kategorie, zahl(e.nettoCent), zahl(e.mwstCent), zahl((e.nettoCent || 0) + (e.mwstCent || 0)), datumText(e.faelligAm), e.status, datumText(e.bezahltAm), e.eRechnung ? 'ja' : '', anlagenVon(e.id).length]))) ],
+    ['Tankbelege.csv', enc(tab(['Datum', 'Kennzeichen', 'Liter', 'Betrag brutto', 'km-Stand', 'Tankstelle', 'Text'],
+      tank.map(x => [datumText(x.datum), kz(x), zahl(x.menge), zahl(x.betragCent), x.kmStand ?? '', x.werkstatt || '', x.text || ''])))]];
+  let fehlt = 0;
+  for (const [pfad, a] of belege) {
+    try { const u = await Dateien.adresse(a); if (!u) throw new Error(); dateien.push([pfad, new Uint8Array(await (await fetch(u)).arrayBuffer())]); } catch { fehlt++; }
+  }
+  ladeHerunter(`Steuerberater_${von}_${bis}.zip`, zipErstellen(dateien), 'application/zip');
+  toast(`Paket: ${er.length} Eingangsrechnung(en), ${tank.length} Tankbeleg(e), ${belege.length - fehlt} Datei(en)${fehlt ? ` – ${fehlt} Datei(en) nicht geladen (offline?)` : ''}`, 8000);
+}
+/** Vorschuss-Spalten fürs Lohnbüro: im Monat gezahlt, im Monat zurück, offen am Monatsende. */
+function vorschussSpalten(v, id, monat) {
+  const l = v.filter(e => e.mitarbeiterId === id && e.datum <= monat + '-31'), im = l.filter(e => e.datum.startsWith(monat));
+  const summe = (x, art) => x.filter(e => e.art === art).reduce((n, e) => n + (e.betragCent || 0), 0), z = c => (c / 100).toFixed(2).replace('.', ',');
+  return [z(summe(im, 'VORSCHUSS')), z(summe(im, 'RUECKZAHLUNG')), z(summe(l, 'VORSCHUSS') - summe(l, 'RUECKZAHLUNG'))];
+}
+async function lohnbueroCsv(liste, monat) {
+  let v = null;
+  if (mitCloud() && PIN && istHauptadmin()) {
+    try { v = ((await api('vorschussLaden', PIN)).eintraege || []).filter(e => !e.geloescht); }
+    catch (x) { toast('Vorschüsse nicht geladen – CSV ohne Vorschüsse: ' + x.message, 6000); }
+  }
+  ladeHerunter(`Lohnbuero_${monat}.csv`, zeitenLohnCsv(liste, monat, v));
+}
+
 // ============================== Fahrer-Modus („Meine Touren“) ==============================
 /** Für das Handy des Fahrers: eigene Touren, Stempeluhr, Losfahren, Abliefern mit Unterschrift und Foto, Schaden melden. */
 const stempel = () => { try { return JSON.parse(localStorage.getItem('stempel') || 'null'); } catch { return null; } };
@@ -9446,7 +10079,7 @@ function zeichneFahrer() {
       ${heuteZeiten.length ? `<p class="leise">${heuteZeiten.map(z => `${z.beginn}–${z.ende}`).join(', ')}</p>` : laufend ? '' : `<p class="leise">${esc(T('noch nichts erfasst'))}</p>`}
       <div class="fahrer-knoepfe">${!laufend ? `<button class="knopf voll" data-stempel="start">⏵ ${esc(T('Arbeitsbeginn'))}</button>`
         : `${st.pauseAb ? `<button class="knopf voll" data-stempel="weiter">⏵ ${esc(T('Pause beenden'))}</button>` : `<button class="knopf tonal" data-stempel="pause">⏸ ${esc(T('Pause'))}</button>`}<button class="knopf voll" data-stempel="ende">⏹ ${esc(T('Feierabend'))}</button>`}</div></div>
-    <div class="gruppe-kopf" style="margin-top:8px"><h3>${esc(T('Meine Touren (7 Tage)'))}</h3></div>${meine.map(karte).join('') || `<div class="leer"><b>${esc(T('Keine Touren eingeplant'))}</b>${esc(T('Sobald die Disposition dich einteilt, erscheint die Tour hier.'))}</div>`}
+    ${nachweisKarte(ich)}<div class="gruppe-kopf" style="margin-top:8px"><h3>${esc(T('Meine Touren (7 Tage)'))}</h3></div>${meine.map(karte).join('') || `<div class="leer"><b>${esc(T('Keine Touren eingeplant'))}</b>${esc(T('Sobald die Disposition dich einteilt, erscheint die Tour hier.'))}</div>`}
     ${abwesenheitenVon(ich.id).filter(a => (a.bis || a.von) >= t).slice(-3).reverse().map(a => `<p class="leise">🏖 ${esc(a.grund || T('Abwesend'))}: ${esc(datumText(a.von))} – ${esc(datumText(a.bis || a.von))}</p>`).join('')}
     <div class="karte liste" style="margin-top:8px"><button class="vorlage mit-pfeil" data-fahrer-beleg><b>🧾 ${esc(T('Beleg einreichen'))}</b></button><button class="vorlage mit-pfeil" data-fahrer-urlaub><b>🏖 ${esc(T('Urlaub beantragen'))}</b></button><button class="vorlage mit-pfeil" data-fahrer-krank><b>🤒 ${esc(T('Krank melden'))}</b></button></div>`;
 }
@@ -9727,7 +10360,7 @@ function monatsabrechnungDialog() {
 
 // ============================== Briefe ==============================
 /** Brief nach DIN 5008 (Form B) mit den eigenen Firmendaten aus ⚙ → Eigene Firmendaten. */
-function briefHtml({ an = [], betreff = '', anrede = 'Sehr geehrte Damen und Herren,', text = '', datum = heute(), ort = '' }) {
+function briefHtml({ an = [], betreff = '', anrede = 'Sehr geehrte Damen und Herren,', text = '', datum = heute(), ort = '', unterschrift = briefGruss(''), empfang = '', anhang = '' }) {
   const rd = rechnungsDaten(), firma = rd.name || S.einstellungen.firma || '', absOrt = ort || String(rd.plzOrt || '').replace(/^\d+\s*/, '');
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${esc(betreff || 'Brief')}</title><style>@page{size:A4;margin:0}body{font:11pt/1.5 Arial,Helvetica,sans-serif;color:#111;margin:0}
     .seite{padding:20mm 20mm 30mm 25mm;position:relative;min-height:247mm}.kopf{position:absolute;top:12mm;right:20mm;text-align:right;font-weight:bold;font-size:13pt}
@@ -9737,9 +10370,11 @@ function briefHtml({ an = [], betreff = '', anrede = 'Sehr geehrte Damen und Her
     <div class="kopf">${esc(firma)}</div><div class="absender">${esc([firma, rd.strasse, rd.plzOrt].filter(Boolean).join(' · '))}</div>
     <div class="empf">${esc(an.filter(Boolean).join('\n'))}</div><div class="datum">${esc([absOrt, datumText(datum)].filter(Boolean).join(', '))}</div>
     <h1>${esc(betreff)}</h1><p>${esc(anrede)}</p><div class="text">${esc(text)}</div>
-    <p>Mit freundlichen Grüßen</p><p style="margin-top:14mm">${esc(S.einstellungen.bearbeiter || '')}${S.einstellungen.funktion ? '<br>' + esc(S.einstellungen.funktion) : ''}<br>${esc(firma)}</p>
+    <p>Mit freundlichen Grüßen</p><p style="margin-top:14mm">${unterschrift.map(z => esc(z) + '<br>').join('')}${esc(firma)}</p>
+    ${empfang ? `<div style="margin-top:10mm;border-top:1px dashed #999;padding-top:3mm"><b>Empfangsbestätigung</b><p>Ich habe dieses Schreiben am ____________________ erhalten.</p>
+      <div style="display:flex;gap:10mm;margin-top:12mm"><div style="flex:1;border-top:1px solid #111;font-size:8.5pt">Ort, Datum</div><div style="flex:1;border-top:1px solid #111;font-size:8.5pt">Unterschrift ${esc(empfang)}</div></div></div>` : ''}
     <div class="fuss"><div>${esc(firma)}<br>${esc(rd.strasse || '')}<br>${esc(rd.plzOrt || '')}</div><div>${rd.telefon ? 'Tel. ' + esc(rd.telefon) + '<br>' : ''}${esc(rd.email || '')}</div>
-      <div>${rd.geschaeftsfuehrer ? 'Geschäftsführer: ' + esc(rd.geschaeftsfuehrer) + '<br>' : ''}${rd.steuer ? 'St.-Nr. ' + esc(rd.steuer) + '<br>' : ''}${rd.ustId ? 'USt-IdNr. ' + esc(rd.ustId) : ''}</div><div>${esc(rd.bank || '')}<br>${rd.iban ? 'IBAN ' + esc(rd.iban) : ''}</div></div></div></body></html>`;
+      <div>${rd.geschaeftsfuehrer ? 'Geschäftsführer: ' + esc(rd.geschaeftsfuehrer) + '<br>' : ''}${rd.steuer ? 'St.-Nr. ' + esc(rd.steuer) + '<br>' : ''}${rd.ustId ? 'USt-IdNr. ' + esc(rd.ustId) : ''}</div><div>${esc(rd.bank || '')}<br>${rd.iban ? 'IBAN ' + esc(rd.iban) : ''}</div></div></div>${anhang}</body></html>`;
 }
 /** Vorlagen: [Titel, für (FIRMA|MITARBEITER|FREI), Betreff, Text]; {NAME}, {ANSCHRIFT}-Felder werden ersetzt. */
 const BRIEF_VORLAGEN = {
@@ -9750,50 +10385,100 @@ const BRIEF_VORLAGEN = {
   FRISTEN: ['Fristen und Nachweise', 'MITARBEITER', 'Anstehende Fristen und Nachweise', 'bei Ihnen stehen folgende Nachweise und Termine an:\n\n{FRISTEN}\n\nBitte legen Sie die Unterlagen rechtzeitig im Büro vor bzw. sprechen Sie uns für einen Termin an.\n\nVielen Dank.'],
   AUFTRAG: ['Auftragsbestätigung', 'FIRMA', 'Auftragsbestätigung', 'vielen Dank für Ihren Auftrag. Hiermit bestätigen wir:\n\nLeistung: [Leistung]\nTermin: [Datum, Uhrzeit]\nOrt: [Adresse]\n\nEs gelten die vereinbarten Konditionen:\n{PREISE}\n\nBei Fragen erreichen Sie uns jederzeit.'],
   PREISE: ['Preisanpassung', 'FIRMA', 'Anpassung unserer Preise zum [Datum]', 'aufgrund gestiegener Kosten für Kraftstoff, Maut und Personal passen wir unsere Preise zum [Datum] wie folgt an:\n\n{PREISE}\n\nWir danken für Ihr Verständnis und freuen uns auf die weitere Zusammenarbeit.'],
+  MAHNUNG: ['Mahnung (Rechnung)', 'FIRMA', '{STUFE}: Rechnung {NR} vom {RDATUM}', 'unsere Rechnung {NR} vom {RDATUM} über {BETRAG} war am {FAELLIG} fällig. Bis heute ist der Betrag von {OFFEN} nicht bei uns eingegangen.\n\nBitte überweisen Sie den offenen Betrag bis zum {FRIST} auf unser unten genanntes Konto. Sollte sich Ihre Zahlung mit diesem Schreiben überschnitten haben, betrachten Sie es bitte als gegenstandslos.'],
+  ABMAHNUNG: ['Abmahnung', 'MITARBEITER', 'Abmahnung', 'hiermit mahnen wir Sie wegen des folgenden Verhaltens ab:\n\n{VORFALL}\n\nDamit haben Sie gegen Ihre Pflichten aus dem Arbeitsvertrag verstoßen, nämlich [welche Pflicht, z. B. pünktlicher Arbeitsbeginn, Lenk- und Ruhezeiten, Weisung vom …].\n\nWir fordern Sie auf, dieses Verhalten künftig zu unterlassen und Ihre arbeitsvertraglichen Pflichten einzuhalten. Im Wiederholungsfall müssen Sie mit weiteren arbeitsrechtlichen Maßnahmen bis hin zur Kündigung des Arbeitsverhältnisses rechnen.\n\nEine Kopie dieses Schreibens nehmen wir zu Ihrer Personalakte. Sie können dazu eine Gegendarstellung abgeben, die ebenfalls zur Personalakte genommen wird.'],
+  KUENDIGUNG: ['Kündigung (Arbeitsverhältnis)', 'MITARBEITER', 'Kündigung Ihres Arbeitsverhältnisses', 'hiermit kündigen wir das mit Ihnen bestehende Arbeitsverhältnis ordentlich und fristgerecht zum [Datum], hilfsweise zum nächstmöglichen Termin.\n\nBitte geben Sie bis zu Ihrem letzten Arbeitstag alle Arbeitsmittel zurück (Schlüssel, Tankkarte, Arbeitskleidung, Unterlagen). Ihr restlicher Urlaubsanspruch für {JAHR} beträgt {REST} Tage.\n\nSie sind verpflichtet, sich spätestens drei Monate vor Beendigung des Arbeitsverhältnisses persönlich bei der Agentur für Arbeit arbeitsuchend zu melden; liegen zwischen Kenntnis und Beendigung weniger als drei Monate, innerhalb von drei Tagen (§ 38 Abs. 1 SGB III). Eine verspätete Meldung kann zu Nachteilen beim Arbeitslosengeld führen.\n\nFür Ihre Mitarbeit bedanken wir uns.'],
+  BUSSGELD: ['Fahrerbenennung (Bußgeld)', 'FREI', 'Ihr Aktenzeichen {AZ} – Fahrerbenennung', 'in dem oben genannten Verfahren wegen einer Verkehrsordnungswidrigkeit am {TATZEIT} mit dem Fahrzeug {KENNZEICHEN} teilen wir Ihnen mit, dass das Fahrzeug zur Tatzeit von folgender Person geführt wurde:\n\n{FAHRER}\n\nWir bitten Sie, das Verfahren an den Fahrer zu richten.'],
   KUENDIGUNG_AUFTRAG: ['Beendigung der Zusammenarbeit', 'FIRMA', 'Beendigung unseres Rahmenvertrags', 'hiermit kündigen wir den Rahmenvertrag vom [Datum] fristgerecht zum [Datum].\n\nBis dahin führen wir alle vereinbarten Touren wie gewohnt aus.\n\nWir bedanken uns für die bisherige Zusammenarbeit.'],
 };
-/** Brief schreiben (Vorlage, Firma/Mitarbeiter) und als PDF/Druck ausgeben. */
-function briefDialog({ vorlage = 'FREI', firmaId = '', mitarbeiterId = '', abwesenheitId = '' } = {}) {
-  const firmen = auftraggeberListe(), leute = mitarbeiterListe();
+/** Brief schreiben (Vorlage, Firma/Mitarbeiter) und drucken, als PDF speichern oder mailen. vorgabe: Text, Werte und Ablage aus Fall, Rechnung oder Bußgeld-Dialog. */
+function briefDialog({ vorlage = 'FREI', firmaId = '', mitarbeiterId = '', abwesenheitId = '', eintragId = '', vorgabe = {} } = {}) {
+  const firmen = auftraggeberListe(), leute = mitarbeiterListe(), mitMail = !!(MAIL.konto && window.desktop && window.desktop.pdf), rd = rechnungsDaten();
   dialog(`<form method="dialog" id="brief-form"><h2>✉ Brief</h2>
-    <label class="feld">Vorlage<select name="vorlage">${Object.entries(BRIEF_VORLAGEN).map(([k, [l]]) => `<option value="${k}" ${k === vorlage ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    <label class="feld">Vorlage<select name="vorlage">${Object.entries(briefVorlagen()).map(([k, [l]]) => `<option value="${k}" ${k === vorlage ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+    <p class="hinweis-box" id="brief-hinweis" hidden></p>
     <label class="feld">An<select name="an"><option value="">– frei eintragen –</option><optgroup label="Firmen">${firmen.map(f => `<option value="f:${f.id}" ${f.id === firmaId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</optgroup>
       <optgroup label="Mitarbeiter">${leute.map(m => `<option value="m:${m.id}" ${m.id === mitarbeiterId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</optgroup></select></label>
     <label class="feld">Anschrift<textarea name="anschrift" style="min-height:90px"></textarea></label>
     <label class="feld">Betreff<input name="betreff"></label><label class="feld">Anrede<input name="anrede"></label>
     <label class="feld">Text<textarea name="text" style="min-height:220px"></textarea></label>
-    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button><button type="button" class="knopf" id="brief-pdf">PDF</button><button class="knopf voll">🖨 Drucken</button></div></form>`);
+    <label class="feld">Unterschrift<select name="wer"><option value="">${esc(briefGruss('').join(', ') || 'Bearbeiter/in')}</option><option value="GF">${esc(rd.geschaeftsfuehrer ? rd.geschaeftsfuehrer + ', Geschäftsführer' : 'Geschäftsführer/in (Name fehlt unter ⚙ → Eigene Firmendaten)')}</option></select></label>
+    <div class="zeile"><button type="button" class="knopf text" id="brief-vorlage-neu">💾 Als eigene Vorlage speichern</button><button type="button" class="knopf text gefahr" id="brief-vorlage-weg" hidden>🗑 Vorlage löschen</button></div>
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Schließen</button>${mitMail ? '<button type="button" class="knopf" id="brief-mail">✉ Per Mail</button>' : ''}<button type="button" class="knopf" id="brief-pdf">PDF</button><button class="knopf voll">🖨 Drucken</button></div></form>`);
   const f = $('#brief-form');
   const empfaenger = () => { const [art, id] = String(f.an.value).split(':'); return art === 'f' ? { firma: S.auftraggeber[id] } : art === 'm' ? { ma: maVon(id) } : {}; };
-  const fuellen = () => {
-    const [, , betreff, text] = BRIEF_VORLAGEN[f.vorlage.value], { firma, ma } = empfaenger();
+  const fuellen = nurAdresse => {
+    const [, , betreff, text] = briefVorlagen()[f.vorlage.value] || BRIEF_VORLAGEN.FREI, { firma, ma } = empfaenger();
     const adr = firma ? rechnungsAdresse(firma.id) : null, k = firma ? kontakteVon(firma.id)[0] : null;
     f.anschrift.value = firma ? [firmaName(firma), k && 'z. Hd. ' + k.name, adr && adr.strasse, adr && [adr.plz, adr.ort].filter(Boolean).join(' ')].filter(Boolean).join('\n') : ma ? [ma.name, ma.adresse].filter(Boolean).join('\n') : '';
     f.anrede.value = k ? `Guten Tag ${k.name},` : ma ? `Hallo ${ma.name.split(' ')[0]},` : 'Sehr geehrte Damen und Herren,';
+    if (nurAdresse) return;
     const abw = (abwesenheitId && S.abwesenheiten[abwesenheitId]) || (ma && abwesenheitenVon(ma.id).filter(a => grundArt(a.grund) === 'Urlaub' && (a.bis || a.von) >= heute()).pop());
     const u = ma ? urlaubskonto(ma, abw ? abw.von.slice(0, 4) : heute().slice(0, 4)) : null;
     const ersetze = t => String(t).replace(/\{NAME}/g, ma ? ma.name : firma ? firma.name : '').replace(/\{VON}/g, abw ? datumText(abw.von) : '[von]').replace(/\{BIS}/g, abw ? datumText(abw.bis || abw.von) : '[bis]')
       .replace(/\{TAGE}/g, abw ? arbeitstage(abw.von, abw.bis || abw.von) : '[Tage]').replace(/\{JAHR}/g, abw ? abw.von.slice(0, 4) : heute().slice(0, 4)).replace(/\{REST}/g, u ? u.rest : '[Rest]')
       .replace(/\{GEBURT}/g, ma && ma.geburtstag ? `, geboren am ${datumText(ma.geburtstag)},` : '').replace(/\{EINTRITT}/g, ma && ma.eintritt ? datumText(ma.eintritt) : '[Eintritt]')
       .replace(/\{ROLLE}/g, ma ? ROLLE[ma.rolle] || 'Mitarbeiter' : '').replace(/\{ANSTELLUNG}/g, ma ? ANSTELLUNG[ma.anstellung] || 'Vollzeit' : '').replace(/\{STUNDEN}/g, ma && ma.wochenstunden ? `, ${ma.wochenstunden} Stunden pro Woche` : '')
-      .replace(/\{FRIST}/g, datumText(plusTage(heute(), 7))).replace(/\{FRISTEN}/g, ma ? personalFristen(ma).map(x => `– ${x.label}: ${datumText(x.datum)}${x.tage < 0 ? ' (abgelaufen)' : ''}`).join('\n') || '– derzeit keine' : '[Fristen]').replace(/\{PREISE}/g, firma && vonFirma('preise', firma.id).length ? preislisteText(firma).split('\n').slice(1).join('\n') : '[Leistungen und Preise]');
+      .replace(/\{FRIST}/g, datumText(plusTage(heute(), 7))).replace(/\{FRISTEN}/g, ma ? personalFristen(ma).map(x => `– ${x.label}: ${datumText(x.datum)}${x.tage < 0 ? ' (abgelaufen)' : ''}`).join('\n') || '– derzeit keine' : '[Fristen]').replace(/\{PREISE}/g, firma && vonFirma('preise', firma.id).length ? preislisteText(firma).split('\n').slice(1).join('\n') : '[Leistungen und Preise]')
+      .replace(/\{([A-Z]+)}/g, (m, k) => (k in werte ? werte[k] : m));
+    const pe = eintragId && S.personaleintraege[eintragId];
+    const werte = { STUFE: 'Mahnung', NR: '[Rechnungsnummer]', RDATUM: '[Datum]', BETRAG: '[Betrag]', FAELLIG: '[Fälligkeit]', OFFEN: '[offener Betrag]', AZ: '[Aktenzeichen]', TATZEIT: '[Tatzeit]', KENNZEICHEN: '[Kennzeichen]',
+      FAHRER: '[Name, Geburtsdatum und Anschrift des Fahrers]', VORFALL: pe ? `Am ${datumText(pe.datum)}: ${pe.text || ''}`.trim() : '[Datum, Uhrzeit und was genau vorgefallen ist]', ...(vorgabe.werte || {}) };
     f.betreff.value = ersetze(betreff); f.text.value = ersetze(text);
+    f.wer.value = briefUnterzeichner(f.vorlage.value, vorgabe.betragCent);
+    const h = { KUENDIGUNG: 'Kündigung nur auf Papier mit Originalunterschrift (§ 623 BGB) – nicht per Mail, Fax oder WhatsApp. Persönlich übergeben und den Empfang unten quittieren lassen.',
+      ABMAHNUNG: 'Vorfall konkret beschreiben (Datum, Uhrzeit, was genau). Persönlich übergeben und den Empfang quittieren lassen.', BUSSGELD: 'Fahrer nur benennen, wenn die Zuordnung sicher ist (Tour, Fahrerkarte).' }[f.vorlage.value] || '';
+    $('#brief-hinweis').textContent = h; $('#brief-hinweis').hidden = !h;
+    $('#brief-vorlage-weg').hidden = !String(f.vorlage.value).startsWith('EIGEN_');
   };
-  f.vorlage.onchange = fuellen; f.an.onchange = fuellen; fuellen();
-  const html = () => briefHtml({ an: f.anschrift.value.split('\n'), betreff: f.betreff.value, anrede: f.anrede.value, text: f.text.value });
+  f.vorlage.onchange = () => fuellen(false); f.an.onchange = () => fuellen(!!vorgabe.text); fuellen(false);
+  for (const k of ['anschrift', 'betreff', 'anrede', 'text']) if (vorgabe[k] != null) f[k].value = vorgabe[k];
+  const html = () => {
+    const wer = briefGruss(f.wer.value), { ma } = empfaenger();
+    return briefHtml({ an: f.anschrift.value.split('\n'), betreff: f.betreff.value, anrede: f.anrede.value, text: f.text.value, unterschrift: wer,
+      empfang: ['KUENDIGUNG', 'ABMAHNUNG'].includes(f.vorlage.value) ? (ma ? ma.name : 'Empfänger/in') : '', anhang: vorgabe.anhang ? vorgabe.anhang(wer) : '' });
+  };
+  let folgeErledigt = false;
   const vermerken = () => {
-    const { firma, ma } = empfaenger();
+    const { firma, ma } = empfaenger(), maId = (ma && ma.id) || vorgabe.mitarbeiterId || '';
     if (firma) Aktionen.crmSpeichern('aktivitaeten', { firmaId: firma.id, datum: heute(), art: 'SONSTIGES', kontakt: '', text: `Brief: ${f.betreff.value}\n${f.text.value.slice(0, 500)}` });
-    if (ma && rolle() !== 'FAHRER') PersonalAktionen.eintrag({ mitarbeiterId: ma.id, art: 'SONSTIGES', datum: heute(), text: `Brief: ${f.betreff.value}` });
+    if (maId && rolle() !== 'FAHRER') PersonalAktionen.eintrag({ mitarbeiterId: maId, art: 'SONSTIGES', datum: heute(), text: `Brief: ${f.betreff.value}` });
+    if (vorgabe.fallId) Aktionen.notiz(vorgabe.fallId, 'BRIEF', `Brief: ${f.betreff.value}`);
+    if (vorgabe.folge && !folgeErledigt) { folgeErledigt = true; vorgabe.folge(); }
   };
+  // Ablage der PDF beim Fall bzw. in der Personalakte; bei Firmen steht der Brief in der Kontakthistorie
+  const ablegen = async (name, b64) => { const { ma } = empfaenger(), id = vorgabe.fallId || (ma && ma.id) || vorgabe.mitarbeiterId; if (id) await pdfAblegen(id, name, b64); };
+  const dateiname = () => `Brief_${f.betreff.value.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 40)}_${heute()}.pdf`;
   f.onsubmit = ev => { ev.preventDefault(); druckeHtml(html()); vermerken(); };
   $('#brief-pdf').onclick = async () => {
-    if (!window.desktop || !window.desktop.pdf) { druckeHtml(html()); toast('Im Browser: „Als PDF speichern“ im Druckfenster wählen'); vermerken(); return; }
-    try { const pfad = await window.desktop.speichere(`Brief_${f.betreff.value.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 40)}_${heute()}.pdf`, await window.desktop.pdf(html())); if (pfad) toast('Gespeichert: ' + pfad); vermerken(); } catch (e) { toast('PDF nicht möglich: ' + e.message); }
+    const name = dateiname(), b64 = await pdfAusgeben(name, html());
+    if (b64 || !(window.desktop && window.desktop.pdf)) vermerken();
+    if (b64) await ablegen(name, b64);
+  };
+  if (mitMail) $('#brief-mail').onclick = async () => {
+    if (f.vorlage.value === 'KUENDIGUNG') { toast('Eine Kündigung per Mail ist unwirksam – bitte drucken und persönlich übergeben.', 6000); return; }
+    try {
+      const name = dateiname(), b64 = await window.desktop.pdf(html()), { firma, ma } = empfaenger(), betreff = f.betreff.value;
+      const an = firma ? ((kontakteVon(firma.id).find(k => k.email) || {}).email || firma.email || '') : (ma && ma.email) || '';
+      mailAnFirma({ firmaId: firma ? firma.id : '', an, betreff, inhalt: `anbei erhalten Sie unser Schreiben „${betreff}“ als PDF.`, anhaenge: [{ name, mimeType: 'application/pdf', base64: b64 }],
+        nachSenden: () => { vermerken(); ablegen(name, b64); } });
+    } catch (e) { toast('PDF nicht möglich: ' + e.message); }
+  };
+  $('#brief-vorlage-neu').onclick = () => {
+    const k = 'EIGEN_' + uuid().slice(0, 8), titel = '★ ' + (f.betreff.value.trim() || 'Eigene Vorlage');
+    // shortcut: eigene Vorlagen liegen in den Einstellungen dieses Geräts, nicht in der Cloud – bei Bedarf als Cloud-Tabelle führen
+    S.einstellungen.briefVorlagen = { ...(S.einstellungen.briefVorlagen || {}), [k]: [titel, 'FREI', f.betreff.value, f.text.value] }; speichere();
+    f.vorlage.insertAdjacentHTML('beforeend', `<option value="${k}">${esc(titel)}</option>`); f.vorlage.value = k; $('#brief-vorlage-weg').hidden = false;
+    toast('Vorlage gespeichert: ' + titel);
+  };
+  $('#brief-vorlage-weg').onclick = () => {
+    const k = f.vorlage.value; if (!k.startsWith('EIGEN_')) return;
+    const rest = { ...(S.einstellungen.briefVorlagen || {}) }; delete rest[k]; S.einstellungen.briefVorlagen = rest; speichere();
+    f.vorlage.querySelector(`option[value="${k}"]`).remove(); f.vorlage.value = 'FREI'; fuellen(false); toast('Vorlage gelöscht');
   };
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-brief]'); if (b) { const r = route(); briefDialog({ vorlage: b.dataset.brief || 'FREI', firmaId: r.art === 'firma' ? r.id : '', mitarbeiterId: (b.dataset.abwesenheit && S.abwesenheiten[b.dataset.abwesenheit]?.mitarbeiterId) || (r.art === 'mitarbeiter' ? r.id : ''), abwesenheitId: b.dataset.abwesenheit || '' }); return; }
+  const b = e.target.closest('[data-brief]'); if (b) { const r = route(); briefDialog({ vorlage: b.dataset.brief || 'FREI', firmaId: r.art === 'firma' ? r.id : '', mitarbeiterId: (b.dataset.abwesenheit && S.abwesenheiten[b.dataset.abwesenheit]?.mitarbeiterId) || (r.art === 'mitarbeiter' ? r.id : ''), abwesenheitId: b.dataset.abwesenheit || '', eintragId: b.dataset.paQuelle || '' }); return; }
   if (e.target.closest('[data-monatsabrechnung]')) monatsabrechnungDialog();
 });
 
@@ -9801,7 +10486,8 @@ document.addEventListener('click', e => {
 const FAHRZEUG_ART = { TRANSPORTER: 'Transporter', LKW: 'LKW', PKW: 'PKW', ANHAENGER: 'Anhänger', SONSTIGES: 'Sonstiges' };
 const FAHRZEUG_STATUS = { AKTIV: ['Im Einsatz', 'gruen'], WERKSTATT: ['In der Werkstatt', 'gelb'], RESERVE: ['Reserve', 'grau'], STILLGELEGT: ['Abgemeldet / verkauft', 'grau'] };
 const FRISTEN = [['huBis', 'HU (TÜV)'], ['spBis', 'SP (Sicherheitsprüfung)'], ['uvvBis', 'UVV-Prüfung'], ['tachoBis', 'Tachograph-Prüfung'], ['ladeBis', 'Ladebordwand-Prüfung'],
-  ['wartungBis', 'Wartung / Inspektion'], ['versicherungBis', 'Versicherung läuft ab'], ['leasingBis', 'Leasing / Finanzierung endet'], ['steuerBis', 'Kfz-Steuer (nächste Abbuchung)']];
+  ['wartungBis', 'Wartung / Inspektion'], ['versicherungBis', 'Versicherung läuft ab'], ['leasingBis', 'Leasing / Finanzierung endet'], ['steuerBis', 'Kfz-Steuer (nächste Abbuchung)'],
+  ['massenspeicherBis', 'Tacho-Massenspeicher auslesen (alle 90 Tage)']];
 const FAHRZEUG_EINTRAG = { WARTUNG: ['Wartung / Inspektion', '🔧'], REPARATUR: ['Reparatur', '🛠'], REIFEN: ['Reifen', '⭕'], TANKEN: ['Tanken', '⛽'], PRUEFUNG: ['Prüfung (HU, SP, UVV …)', '✅'],
   SCHADEN: ['Schaden', '⚠'], KONTROLLE: ['Abfahrtskontrolle', '🔍'], KM: ['Kilometerstand', '📍'], FAHRER: ['Fahrerwechsel / Übergabe', '👤'], KOSTEN: ['Sonstige Kosten (Steuer, Maut …)', '€'] };
 const FAHRZEUG_DOKUMENTE = ['Fahrzeugschein (Teil I)', 'Fahrzeugbrief (Teil II)', 'Versicherung', 'Kfz-Steuerbescheid', 'HU-/SP-Bericht', 'UVV-Prüfung', 'Leasing-/Kaufvertrag', 'Rechnung', 'Foto', 'Sonstiges'];
@@ -10072,14 +10758,15 @@ function zeichneFahrzeug(id) {
       <div class="zeile" style="margin-top:10px"><span class="marke ${fahrzeugStatus(z)[1]}">${esc(fahrzeugStatus(z)[0])}</span>
         ${z.fahrer ? (maZumNamen(z.fahrer) ? `<button class="knopf text" data-mitarbeiter="${maZumNamen(z.fahrer).id}">👤 ${esc(z.fahrer)}</button>` : `<span class="leise">Fahrer: ${esc(z.fahrer)}</span>`) : ''}${z.leihfahrzeug ? '<span class="marke grau">Leihfahrzeug</span>' : ''}<span class="fuell"></span>${z.kmStand != null ? `<b>${esc(zahlText(z.kmStand, 'km'))}</b>` : ''}</div>
       <div class="zeile" style="margin-top:10px"><button class="knopf voll" data-fz="eintrag">＋ Eintrag (Werkstatt, Tanken, km …)</button>
-        <button class="knopf" data-fz="tanken">⛽ Tanken</button><button class="knopf" data-fz="km">📍 km-Stand</button><button class="knopf" data-fz="qr">🏷 QR-Aufkleber</button><button class="knopf" data-neue-aufgabe data-bezug-art="fahrzeug" data-bezug-id="${z.id}">＋ Aufgabe</button></div>
+        <button class="knopf" data-fz="tanken">⛽ Tanken</button><button class="knopf" data-fz="km">📍 km-Stand</button><button class="knopf" data-fz="qr">🏷 QR-Aufkleber</button><button class="knopf" data-bussgeld="${z.id}">📮 Bußgeld-Anhörung</button><button class="knopf" data-neue-aufgabe data-bezug-art="fahrzeug" data-bezug-id="${z.id}">＋ Aufgabe</button></div>
     </div>
     <div class="karte block"><h3>Einsätze (Tourenplanung)</h3><div id="fz-touren">${fahrzeugTourenHtml(z)}</div>
       ${(() => { const fb = tourenVonFahrzeug(z).filter(t => tourKm(t) != null).sort((a, b) => b.datum.localeCompare(a.datum)); return fb.length ? `<details><summary class="leise" style="cursor:pointer;margin:6px 0">Fahrtenbuch (${fb.length} Fahrten, ${fb.reduce((n, t) => n + tourKm(t), 0)} km)</summary>
         <div class="tabelle-rahmen" tabindex="0"><table class="tabelle"><tr><th>Tag</th><th>Fahrer</th><th>Ziel</th><th class="r">km von</th><th class="r">km bis</th><th class="r">km</th></tr>${fb.slice(0, 60).map(t => `<tr><td>${esc(datumText(t.datum))}</td><td>${esc(maName(t.fahrerId))}</td><td>${esc(tourAuftraggeberName(t) || t.name || '')}</td><td class="r">${t.kmStart}</td><td class="r">${t.kmEnde}</td><td class="r">${tourKm(t)}</td></tr>`).join('')}</table></div></details>` : ''; })()}
       ${z.aliase ? `<p class="leise">Aliase: ${esc(z.aliase)}</p>` : ''}</div>
     <div class="karte block"><h3>Fristen</h3>
-      ${fr.length || wartungKmFaellig(z) ? `<div id="fristen">${fr.map(f => `<div class="zeile eng" style="margin:4px 0"><span class="fuell">${esc(f.label)}</span><span class="marke ${fristFarbe(f)}">${esc(fristText(f))}</span></div>`).join('')}
+      ${fr.length || wartungKmFaellig(z) ? `<div id="fristen">${fr.map(f => `<div class="zeile eng" style="margin:4px 0"><span class="fuell">${esc(f.label)}</span><span class="marke ${fristFarbe(f)}">${esc(fristText(f))}</span>${f.feld === 'massenspeicherBis' ? `<button class="knopf text" data-massenspeicher="${z.id}">✓ heute ausgelesen</button>` : ''}</div>`).join('')}
+        ${z.tachoBis && !z.massenspeicherBis && api20() ? `<div class="zeile eng" style="margin:4px 0"><span class="fuell">Tacho-Massenspeicher auslesen (alle 90 Tage)</span><span class="marke gelb">noch nie erfasst</span><button class="knopf text" data-massenspeicher="${z.id}">✓ heute ausgelesen</button></div>` : ''}
         ${z.wartungKm != null ? `<div class="zeile eng" style="margin:4px 0"><span class="fuell">Wartung nach km</span><span class="marke ${wartungKmFaellig(z) ? 'gelb' : 'grau'}">bei ${esc(zahlText(z.wartungKm, 'km'))}</span></div>` : ''}</div>`
         : '<p class="leise">Keine Fristen eingetragen – über ✎ HU, SP, UVV, Tacho und Wartung eintragen.</p>'}</div>
     <div class="karte block"><h3>Kosten</h3>
@@ -10120,7 +10807,7 @@ function fahrzeugDialog(z) {
   const neu = !z, e = z ? { ...z, leihfahrzeug: z.leihfahrzeug ? 'ja' : 'nein', leasingRate: z.leasingRateCent != null ? geldOhneSymbol(z.leasingRateCent) : '', kfzSteuer: z.kfzSteuerCent != null ? geldOhneSymbol(z.kfzSteuerCent) : '', versicherungBeitrag: z.versicherungCent != null ? geldOhneSymbol(z.versicherungCent) : '', einsatzKosten: z.einsatzKostenCent != null ? geldOhneSymbol(z.einsatzKostenCent) : '' } : { art: 'TRANSPORTER', status: 'AKTIV', leihfahrzeug: 'nein' };
   const feld = f => formularFeld(e, f, f[0] === 'fahrer' ? 'fz-fahrer-liste' : '');
   dialog(`<form method="dialog" id="fahrzeug-form"><datalist id="fz-fahrer-liste">${mitarbeiterNamen().map(n => `<option value="${esc(n)}">`).join('')}</datalist><h2>${neu ? 'Neues Fahrzeug' : 'Fahrzeug bearbeiten'}</h2>
-    ${FAHRZEUG_FELDER.map(([titel, felder], i) => `<h3>${titel}</h3>${i === 2 ? '<p class="leise">Die Angaben stehen im Fahrzeugschein – die Buchstaben in Klammern zeigen das Feld.</p>' : ''}${felder.map(feld).join('')}`).join('')}
+    ${FAHRZEUG_FELDER.map(([titel, felder], i) => `<h3>${titel}</h3>${i === 2 ? '<p class="leise">Die Angaben stehen im Fahrzeugschein – die Buchstaben in Klammern zeigen das Feld.</p>' : ''}${felder.filter(f => f[0] !== 'massenspeicherBis' || api20()).map(feld).join('')}`).join('')}
     <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Speichern</button></div></form>`);
   $('#fahrzeug-form').onsubmit = ev => {
     ev.preventDefault();
@@ -10817,6 +11504,7 @@ async function postfachAbrufenV1(sichtbar = false) {
           ablegen(m.messageId, { ...ziel, konto: art, eingehend: true, von: m.von, vonName: m.vonName || '', an: m.an, betreff: m.betreff, text: m.text, zeitpunkt: m.zeitpunkt,
             anhaenge: m.anhaenge.map(a => a.name) }, `Von: ${absender}\nBetreff: ${m.betreff}${anh}\n\n${m.text}`);
           neu.push({ id: m.messageId, ziel, absender, betreff: m.betreff });
+          nachfassenErledigen(m.von, m.zeitpunkt);
         }
         setzeMailStand(art, { letzteUid: r.letzteUid, uidValidity: r.uidValidity, letzterAbruf: Date.now(), fehler: '' });
       } catch (e) {
@@ -11361,8 +12049,10 @@ document.addEventListener('click', e => { const a = e.target.closest('[data-pf-l
 /** Fall aus einer Mail: Absender als Geschädigter oder Auftraggeber, Text als Beschreibung. */
 function fallAusMail(id) {
   const m = mails()[id], firma = (m.firmaId && S.auftraggeber[m.firmaId]) || firmaZuAdresse(m.von);
-  ANSICHT.fallVorgabe = firma ? { auftraggeber: firma.name, auftraggeberUuid: firma.id, auftraggeberEmail: mailAdresse(m.von), beschreibung: String(m.text || '').slice(0, 1500) }
-    : { kundeEmail: mailAdresse(m.von), kundeName: m.vonName || '', beschreibung: String(m.text || '').slice(0, 1500) };
+  const erkannt = fallFelderAusText(`${m.betreff || ''}\n${m.text || ''}`);
+  if (firma && erkannt.kundenAktenzeichen) { erkannt.auftraggeberZeichen = erkannt.kundenAktenzeichen; delete erkannt.kundenAktenzeichen; } // Zeichen des Auftraggebers, nicht des Kunden
+  ANSICHT.fallVorgabe = { ...erkannt, ...(firma ? { auftraggeber: firma.name, auftraggeberUuid: firma.id, auftraggeberEmail: mailAdresse(m.von), beschreibung: String(m.text || '').slice(0, 1500) }
+    : { kundeEmail: mailAdresse(m.von), kundeName: m.vonName || '', beschreibung: String(m.text || '').slice(0, 1500) }) };
   ANSICHT.fallAusMail = id;
   gehe('#/neu');
 }
@@ -11542,7 +12232,7 @@ function mailAnFirma({ firmaId = '', an = '', cc = '', antwortAuf = '', allen = 
     <div class="vf-leiste" role="toolbar" aria-label="${esc(t('Nachricht'))}">
       <button class="knopf voll" id="mail-senden" title="${esc(t('Senden (Strg+Eingabe)'))}">➤ ${esc(t('Senden'))}</button><button type="button" class="knopf" id="vf-spaeter" title="${esc(t('Später senden'))}">⏲ ▾</button>
       <label class="knopf" title="${esc(t('Datei anfügen'))}">📎 ${esc(t('Anfügen'))}<input type="file" id="mail-datei" multiple hidden></label>
-      <button type="button" class="knopf" id="vf-signatur">✍ ${esc(t('Signatur'))} ▾</button><button type="button" class="knopf" id="vf-vorlagen">📄 ${esc(t('Vorlagen'))} ▾</button>
+      <button type="button" class="knopf" id="vf-signatur">✍ ${esc(t('Signatur'))} ▾</button><button type="button" class="knopf" id="vf-vorlagen">📄 ${esc(t('Vorlagen'))} ▾</button><button type="button" class="knopf" id="vf-nachfassen" aria-pressed="false" title="Erinnerung als Aufgabe, falls keine Antwort kommt – erledigt sich bei Antwort von selbst">⏰ <span id="vf-nachfassen-text">${esc(t('Nachfassen'))}</span> ▾</button>
       ${v2 ? `<button type="button" class="knopf" id="vf-wichtig" aria-pressed="${wichtig.wert === 'HOCH'}" title="${esc(t('Wichtigkeit: hoch'))}">❗</button><button type="button" class="knopf" id="vf-unwichtig" aria-pressed="${wichtig.wert === 'NIEDRIG'}" title="${esc(t('Wichtigkeit: niedrig'))}">↓</button>
         <button type="button" class="knopf" id="vf-lese" aria-pressed="${lese.wert}" title="${esc(t('Lesebestätigung anfordern'))}">📨</button>` : ''}
       <span class="fuell"></span><button type="button" class="knopf text" id="mail-verwerfen">🗑 ${esc(t('Verwerfen'))}</button></div>
@@ -11667,6 +12357,11 @@ function mailAnFirma({ firmaId = '', an = '', cc = '', antwortAuf = '', allen = 
     if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter') { ev.preventDefault(); form.requestSubmit(); }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); entwurfSpeichern(); }
   });
+  let nachfassAm = '';
+  $('#vf-nachfassen').onclick = () => menueAn($('#vf-nachfassen'), [[3, 'in 3 Tagen'], [7, 'in 1 Woche'], [14, 'in 2 Wochen'], [0, 'Kein Nachfassen']].map(([n, l]) => ({ text: l, symbol: n ? '⏰' : '✕', aktion: () => {
+    nachfassAm = n ? plusTage(heute(), n) : '';
+    $('#vf-nachfassen').setAttribute('aria-pressed', String(!!n)); $('#vf-nachfassen-text').textContent = n ? `${t('Nachfassen')} ${datumText(nachfassAm)}` : t('Nachfassen');
+  } })));
   $('#vf-spaeter').onclick = () => menueAn($('#vf-spaeter'), [...spaeterOptionen().filter(([w]) => w).map(([w, l]) => ({ text: l, symbol: '⏲', aktion: () => senden(w) })),
     { text: 'Datum und Uhrzeit wählen …', symbol: '📅', aktion: () => dialogKlein(`<h3>${esc(t('Später senden'))}</h3><input type="datetime-local" id="sp-zeit" value="${plusTage(heute(), 1)}T08:00" class="feld-win" style="width:100%">`, () => senden(new Date($('#sp-zeit').value).toISOString())) }]);
   const zeige = txt => { const f = $('#mail-fehler'); f.textContent = txt; f.hidden = false; f.scrollIntoView({ block: 'nearest' }); };
@@ -11683,8 +12378,9 @@ function mailAnFirma({ firmaId = '', an = '', cc = '', antwortAuf = '', allen = 
       const anh = [...dateien.map(({ groesse, ...d }) => d), ...extra];
       clearInterval(autosave); $('#dialog').close();
       delete entwuerfe()[id]; speichere();
-      if (sendeAm) { await planen(id, mail, anh, sendeAm); toast(`${t('Wird gesendet')}: ${zeitText(sendeAm)} (${t('die App muss dann laufen')})`); zeichneListe(); return; }
-      try { await sendenMitRueckgaengig(mail, anh, { id, nachSenden }); } catch (e) { toast(e.message, 8000); }
+      const nf = nachfassAm ? () => nachfassenAnlegen(mail, nachfassAm, firma) : null; // erst beim echten Senden (nicht bei „Rückgängig“)
+      if (sendeAm) { if (nf) nf(); await planen(id, mail, anh, sendeAm); toast(`${t('Wird gesendet')}: ${zeitText(sendeAm)} (${t('die App muss dann laufen')})`); zeichneListe(); return; }
+      try { await sendenMitRueckgaengig(mail, anh, { id, nachSenden: nf ? () => { nf(); if (nachSenden) nachSenden(); } : nachSenden }); } catch (e) { toast(e.message, 8000); }
     };
     const fragen = [];
     if (!w.betreff.trim()) fragen.push(t('Die Nachricht hat keinen Betreff.'));
@@ -12289,6 +12985,7 @@ async function regelAnwenden(r, id) {
 async function eingangVerarbeiten(id) {
   const m = mails()[id]; if (!m) return false;
   const a = mailAdresse(m.von), dom = a.split('@')[1] || '';
+  nachfassenErledigen(a, m.zeitpunkt);
   const sicher = sichereAbsender().some(x => x === a || x === '@' + dom);
   if (!sicher && (S.einstellungen.mailBlockiert || []).some(x => x === a || x === '@' + dom || x === dom)) { await mailAktion([id], 'verschieben', '@JUNK', { still: true }); return false; }
   if ((S.einstellungen.mailIgnoriert || []).includes(fadenVon(m))) { await mailAktion([id], 'verschieben', '@TRASH', { still: true }); return false; }
@@ -12812,6 +13509,7 @@ function mailSchreiben(f, { vorlage, empfaenger, antwortAufVerlauf } = {}) {
       const anh = anhaenge.length ? '\nAnhänge: ' + anhaenge.map(a => a.name).join(', ') : '';
       vermerkeMail(S.faelle[f.id], { messageId, konto, von: MAIL.konten[konto].adresse, an: entwurf.an, betreff: entwurf.betreff, text: entwurf.text, zeitpunkt: jetztIso(), anhaenge: anhaenge.map(a => a.name) },
         `An: ${entwurf.an}${bcc ? '\nBcc: ' + bcc : ''}\nBetreff: ${entwurf.betreff}${anh}\n\n${entwurf.text}`, false);
+      if (vorlage) vorlageFolge(S.faelle[f.id], vorlage);
       $('#dialog').close(); nachAenderung(); toast('E-Mail gesendet');
     } catch (e) {
       zeige(e.message || 'Die E-Mail konnte nicht gesendet werden.'); knopf.disabled = false; knopf.textContent = 'Senden';
@@ -13091,9 +13789,10 @@ winRahmen();
 setTimeout(() => { try { tagesHinweiseZeigen(); } catch {} }, 2500);
 document.addEventListener('click', e => {
   if (e.target.closest('[data-kalkulator]')) { kalkulatorDialog(route().art === 'firma' ? route().id : ''); return; }
-  if (e.target.closest('[data-buchhaltung]')) { const zr = zeitraum('LETZTER_MONAT'); dialog(`<form method="dialog" id="bh-form"><h2>📒 Buchhaltungs-Export</h2><p class="leise">Rechnungsausgangsbuch als CSV für Steuerberater / DATEV-Import. Konten unter ⚙ → Buchhaltung.</p>
+  if (e.target.closest('[data-buchhaltung]')) { const zr = zeitraum('LETZTER_MONAT'); dialog(`<form method="dialog" id="bh-form"><h2>📒 Buchhaltungs-Export</h2><p class="leise">Rechnungsausgangsbuch als CSV für Steuerberater / DATEV-Import. Konten unter ⚙ → Buchhaltung. Das Paket (ZIP) enthält zusätzlich Eingangsrechnungen und Tankbelege als Liste und die Belegdateien.</p>
     <div class="zeile"><label class="feld fuell">Von<input type="date" name="von" value="${zr.von}"></label><label class="feld fuell">Bis<input type="date" name="bis" value="${zr.bis}"></label></div>
-    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button class="knopf voll">Exportieren</button></div></form>`);
+    <div class="dialog-knoepfe"><button type="button" class="knopf text" data-zu>Abbrechen</button><button type="button" class="knopf" id="bh-zip">📦 Paket für Steuerberater (ZIP)</button><button class="knopf voll">Exportieren</button></div></form>`);
+    $('#bh-zip').onclick = () => { const w = Object.fromEntries(new FormData($('#bh-form'))); $('#dialog').close(); steuerberaterPaket(w.von, w.bis); };
     $('#bh-form').onsubmit = ev => { ev.preventDefault(); const w = Object.fromEntries(new FormData(ev.target)); $('#dialog').close(); ladeHerunter(`Rechnungsausgangsbuch_${w.von}_${w.bis}.csv`, buchhaltungCsv(w.von, w.bis)); }; }
 });
 document.addEventListener('change', async e => {
