@@ -48,6 +48,8 @@ input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;border-r
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
 #senden{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 #mFehler{color:var(--acc);font-weight:600}
+#mFoto{font:inherit;font-size:15px;width:100%}
+#mVorschau{display:block;max-width:100%;max-height:200px;margin-top:8px;border-radius:8px}
 </style>
 <dialog id="dlg">
 <form id="form" method="dialog">
@@ -57,6 +59,9 @@ input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;border-r
 <input id="mLage" type="text" maxlength="120" required placeholder="Straße und Hausnummer">
 <label for="mHinweis">Hinweis (freiwillig)</label>
 <input id="mHinweis" type="text" maxlength="300" placeholder="z. B. an der Hauswand neben der Bäckerei">
+<label for="mFoto">Foto des Automaten</label>
+<input id="mFoto" type="file" accept="image/*" required>
+<img id="mVorschau" alt="Vorschau des Fotos" hidden>
 <label class="chk"><input id="mGesehen" type="checkbox" required> Ich habe den Automaten selbst gesehen. Er ist ein echter Automat, kein Kiosk.</label>
 <p id="mFehler" role="alert"></p>
 <div class="row"><button id="abbr" type="button">Abbrechen</button><button id="senden" type="submit">Melden</button></div>
@@ -145,12 +150,20 @@ $("melden").addEventListener("click",()=>{
   $("senden").disabled=!pos;$("dlg").showModal();
 });
 $("abbr").addEventListener("click",()=>$("dlg").close());
+let foto="";
+// Foto verkleinern: längste Seite 1280 px, JPEG – spart Datenvolumen und bleibt gut erkennbar
+$("mFoto").addEventListener("change",async e=>{
+  foto="";$("mVorschau").hidden=true;const f=e.target.files[0];if(!f)return;
+  try{const bild=await createImageBitmap(f);const s=Math.min(1,1280/Math.max(bild.width,bild.height));const c=document.createElement("canvas");c.width=Math.round(bild.width*s);c.height=Math.round(bild.height*s);c.getContext("2d").drawImage(bild,0,0,c.width,c.height);foto=c.toDataURL("image/jpeg",0.8);$("mVorschau").src=foto;$("mVorschau").hidden=false;$("mFehler").textContent=""}
+  catch{$("mFehler").textContent="Das Foto konnte nicht gelesen werden. Bitte ein anderes wählen."}
+});
 $("form").addEventListener("submit",e=>{
   e.preventDefault();if(!pos)return;
   $("senden").disabled=true;$("mFehler").textContent="Wird gesendet …";
-  post("melden",[{lat:pos[0],lon:pos[1],lage:$("mLage").value,hinweis:$("mHinweis").value}]).then(d=>{
+  if(!foto){$("mFehler").textContent="Bitte ein Foto des Automaten auswählen.";$("senden").disabled=false;return}
+  post("melden",[{lat:pos[0],lon:pos[1],lage:$("mLage").value,hinweis:$("mHinweis").value,foto}]).then(d=>{
     if(d.error)throw new Error(d.error);
-    $("form").reset();$("dlg").close();$("status").textContent="Danke! Deine Meldung wird geprüft und erscheint nach der Freigabe in der Liste.";
+    $("form").reset();foto="";$("mVorschau").hidden=true;$("dlg").close();$("status").textContent="Danke! Deine Meldung wird geprüft und erscheint nach der Freigabe in der Liste.";
   }).catch(err=>{$("mFehler").textContent=err.message||"Senden hat nicht geklappt. Bitte später noch einmal versuchen."}).finally(()=>{$("senden").disabled=false});
 });
 }

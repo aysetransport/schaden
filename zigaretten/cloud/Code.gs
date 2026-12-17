@@ -11,12 +11,15 @@
  * Prüfen: In der Tabelle steht jede Meldung mit Status NEU.
  * Status auf FREIGEGEBEN setzen, dann erscheint der Automat in der App. ABGELEHNT blendet ihn aus.
  * Lage und Koordinaten darfst du vor der Freigabe korrigieren.
+ * Das Foto jeder Meldung liegt im Drive-Ordner „Zigarettenautomaten Fotos“ (nur für dich sichtbar), der Link steht in Spalte „Foto“.
  */
 
 var BLATT = 'Meldungen';
-var KOPF = ['Eingang', 'Status', 'Lage', 'Hinweis', 'Breite', 'Länge', 'Karte', 'Kennung'];
+var KOPF = ['Eingang', 'Status', 'Lage', 'Hinweis', 'Breite', 'Länge', 'Karte', 'Kennung', 'Foto'];
+var FOTO_ORDNER = 'Zigarettenautomaten Fotos';
+var MAX_FOTO_BYTES = 3 * 1024 * 1024;
 var MAX_PRO_STUNDE = 40; // alle Nutzer zusammen, gegen Spam
-var BOX = { s: 51.10, n: 51.26, w: 7.10, o: 7.35 }; // grob Remscheid mit Rand
+var BOX = { s: 50.32, n: 52.53, w: 5.86, o: 9.46 }; // Rechteck um NRW (schließt kleine Randstücke von NL, BE, NI, HE, RP ein)
 
 function einrichten() {
   var props = PropertiesService.getScriptProperties();
@@ -27,7 +30,7 @@ function einrichten() {
   if (sh.getLastRow() === 0) {
     sh.appendRow(KOPF);
     sh.setFrozenRows(1);
-    sh.getRange('A1:H1').setFontWeight('bold');
+    sh.getRange('A1:I1').setFontWeight('bold');
   }
   var regel = SpreadsheetApp.newDataValidation().requireValueInList(['NEU', 'FREIGEGEBEN', 'ABGELEHNT'], true).build();
   sh.getRange('B2:B').setDataValidation(regel);
@@ -62,7 +65,15 @@ function doGet() {
   }
 }
 
-// Neue Meldung: {"fn":"melden","args":[{"lat":…,"lon":…,"lage":"…","hinweis":"…"}]}
+function fotoOrdner_() {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty('FOTOS');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  var ordner = DriveApp.createFolder(FOTO_ORDNER);
+  props.setProperty('FOTOS', ordner.getId());
+  return ordner;
+}
+
+// Neue Meldung: {"fn":"melden","args":[{"lat":…,"lon":…,"lage":"…","hinweis":"…","foto":"data:image/jpeg;base64,…"}]}
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
@@ -71,17 +82,22 @@ function doPost(e) {
     if (anfrage.fn !== 'melden') throw new Error('Unbekannter Aufruf.');
     var m = anfrage.args && anfrage.args[0] || {};
     var lat = Number(m.lat), lon = Number(m.lon), lage = text_(m.lage, 120), hinweis = text_(m.hinweis, 300);
-    if (!isFinite(lat) || !isFinite(lon) || lat < BOX.s || lat > BOX.n || lon < BOX.w || lon > BOX.o) throw new Error('Der Ort liegt nicht in Remscheid.');
+    if (!isFinite(lat) || !isFinite(lon) || lat < BOX.s || lat > BOX.n || lon < BOX.w || lon > BOX.o) throw new Error('Der Ort liegt nicht in Nordrhein-Westfalen.');
     if (lage.length < 3) throw new Error('Bitte die Lage angeben, zum Beispiel Straße und Hausnummer.');
     var cache = CacheService.getScriptCache(), stunde = 'Z_' + new Date().toISOString().slice(0, 13);
     var anzahl = Number(cache.get(stunde) || 0);
     if (anzahl >= MAX_PRO_STUNDE) throw new Error('Gerade gehen zu viele Meldungen ein. Bitte später noch einmal versuchen.');
     cache.put(stunde, String(anzahl + 1), 3700);
+    var foto = String(m.foto || ''), treffer = foto.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+\/=]+)$/);
+    if (!treffer) throw new Error('Bitte ein Foto des Automaten mitschicken.');
+    var bytes = Utilities.base64Decode(treffer[2]);
+    if (bytes.length > MAX_FOTO_BYTES) throw new Error('Das Foto ist zu groß.');
     var kennung = Utilities.getUuid().slice(0, 8);
+    var datei = fotoOrdner_().createFile(Utilities.newBlob(bytes, 'image/' + treffer[1], 'meldung-' + kennung + '.' + (treffer[1] === 'jpeg' ? 'jpg' : treffer[1])));
     // Ein führendes = + - @ würde die Tabelle als Formel lesen
     var sicher = function (s) { return /^[=+\-@]/.test(s) ? "'" + s : s; };
     blatt_().appendRow([new Date(), 'NEU', sicher(lage), sicher(hinweis), lat, lon,
-      'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=19/' + lat + '/' + lon, kennung]);
+      'https://www.openstreetmap.org/?mlat=' + lat + '&mlon=' + lon + '#map=19/' + lat + '/' + lon, kennung, datei.getUrl()]);
     return antwort_({ ok: kennung });
   } catch (err) {
     return antwort_({ error: String(err.message || err) });
