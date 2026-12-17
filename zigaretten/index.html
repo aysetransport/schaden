@@ -26,6 +26,7 @@ h1{font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:800;margin:0 0 6p
 #status{margin:0;color:var(--mute)}
 #status b{color:var(--acc)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px;max-width:1240px;margin:0 auto}
+.nav{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:8px;background:var(--teal);color:#fff;font-weight:800;font-size:18px;text-decoration:none;padding:0 14px}
 #gps{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 </style>
 <header>
@@ -33,6 +34,7 @@ h1{font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:800;margin:0 0 6p
 <p id="status">Daten werden geladen …</p>
 </header>
 <div class="bar">
+<a id="nav" class="nav" href="#" role="button">Zum nächsten Automaten navigieren</a>
 <button id="gps" type="button">Meinen Standort verwenden</button>
 <select id="area" aria-label="Stadt wählen"><option value="">Stadt wählen</option></select>
 <button id="melden" type="button" hidden>Automat melden</button>
@@ -110,6 +112,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
 const fmt=k=>k<1?Math.round(k*100)*10+" m":k.toFixed(1).replace(".",",")+" km";
 const NAH=30;
+const navUrl=m=>`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}&dir_action=navigate`;
+let naechster=null;
 $("area").innerHTML+=ORTE.map((a,i)=>`<option value="${i}">${esc(a[0])}</option>`).join("");
 let M=[],map=null,cl=null,me=null,nah=[],pos=null,API="",weg=new Set(),gemeldet=new Set();
 const icon=(m,near)=>L.divIcon({className:"",html:`<div class="pin ${near?"near":m.u?"neu":m.b}"></div>`,iconSize:near?[24,24]:[18,18],iconAnchor:near?[12,12]:[9,9]});
@@ -132,7 +136,8 @@ function render(){
   const rows=M.map((m,i)=>({m,i,k:km(pos[0],pos[1],m.lat,m.lon)})).filter(r=>!weg.has(r.m.k)).sort((a,b)=>a.k-b.k).slice(0,NAH);
   nah=rows.slice(0,3).map(r=>r.i);nah.forEach(i=>M[i].mk&&M[i].mk.setIcon(icon(M[i],true)));
   $("list").innerHTML=rows.map(({m,i,k})=>`<li data-i="${i}"><span class="addr">${titel(m)}</span><span class="dist">${fmt(k)}</span><span class="meta">${m.u?'<span class="tag neu">gemeldet</span>Von Nutzern gemeldet, geprüft':`<span class="tag ${m.b==="hoch"?"":m.b}">${m.b}</span>${esc(m.o||"Betreiber unbekannt")}${m.d?" · bestätigt "+esc(m.d):""}`}</span><span class="go"><a href="https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}&travelmode=walking" target="_blank" rel="noopener">Route zu Fuß</a>${API&&!m.u?(gemeldet.has(m.k)?'<span>Danke für die Rückmeldung</span>':`<button type="button" data-r="DA" data-k="${esc(m.k)}">Steht noch</button><button type="button" data-r="WEG" data-k="${esc(m.k)}">Ist weg</button>`):""}</span></li>`).join("");
-  const r=rows[0];$("status").innerHTML=r?`Nächster Automat: <b>${titel(r.m)}</b>, ${fmt(r.k)} entfernt. Die Liste zeigt die ${rows.length} nächsten.`:"Keine Automaten gefunden.";
+  const r=rows[0];naechster=r?r.m:null;if(r){$("nav").href=navUrl(r.m);$("nav").target="_blank";$("nav").rel="noopener"}
+  $("status").innerHTML=r?`Nächster Automat: <b>${titel(r.m)}</b>, ${fmt(r.k)} entfernt. Die Liste zeigt die ${rows.length} nächsten.`:"Keine Automaten gefunden.";
 }
 $("list").addEventListener("click",e=>{
   const b=e.target.closest("button[data-r]");
@@ -147,6 +152,16 @@ function setPos(lat,lon,msg){
     const n=M.filter(m=>!weg.has(m.k)).map(m=>[m.lat,m.lon]).sort((a,b)=>km(lat,lon,a[0],a[1])-km(lat,lon,b[0],b[1])).slice(0,3);map.fitBounds([pos,...n],{padding:[40,40],maxZoom:17})}
   render();$("hint").textContent=msg+". Tipp auf die Karte, um ihn zu ändern.";
 }
+// Ohne Standort: erst GPS holen, dann direkt die Navigation starten
+$("nav").addEventListener("click",e=>{
+  if(naechster)return;
+  e.preventDefault();
+  if(!M.length){$("status").textContent="Die Daten laden noch, bitte kurz warten.";return}
+  if(!navigator.geolocation){$("status").textContent="Dein Browser gibt keinen Standort heraus. Tipp auf die Karte, dann noch einmal navigieren.";return}
+  $("status").textContent="Standort wird gesucht …";
+  navigator.geolocation.getCurrentPosition(p=>{setPos(p.coords.latitude,p.coords.longitude,"Standort per GPS gesetzt");if(naechster)location.href=navUrl(naechster)},
+    ()=>{$("status").textContent="Standort nicht verfügbar. Tipp auf die Karte oder wähl eine Stadt, dann noch einmal navigieren."},{enableHighAccuracy:true,timeout:10000});
+});
 $("gps").addEventListener("click",()=>{
   if(!navigator.geolocation){$("status").textContent="Dein Browser gibt keinen Standort heraus. Tipp auf die Karte oder wähl eine Stadt.";return}
   $("status").textContent="Standort wird gesucht …";
