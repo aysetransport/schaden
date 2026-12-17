@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zigarettenautomaten Remscheid</title>
+<meta name="claude:search" content="Karte und Liste der Zigarettenautomaten in Remscheid, sortiert nach Entfernung zum eigenen Standort. Man setzt seinen Standort per GPS, per Tipp auf die Karte oder über einen Stadtteil und bekommt die nächsten Automaten mit Routen-Link. Kartenansicht mit Markern und Liste darunter, ähnlich einer Automaten-Finder-App.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16120f);--ink:light-dark(#1a1817,#f3ece7);--mute:light-dark(#6b625c,#b3a8a0);--line:light-dark(#eadfd9,#3a302a);--acc:#990f3d;--teal:#0d7680;--card:light-dark(#fbf5f2,#211a16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:16px 16px 8px;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,6vw,40px);line-height:1.05;font-weight:800;margin:0 0 6px}
+#status{margin:0;color:var(--mute)}
+#status b{color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px;max-width:1240px;margin:0 auto}
+#gps{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+</style>
+<header>
+<h1>Zigarettenautomaten in Remscheid</h1>
+<p id="status">Standort setzen, dann zeigt die Liste die nächsten Automaten.</p>
+</header>
+<div class="bar">
+<button id="gps" type="button">Meinen Standort verwenden</button>
+<select id="area" aria-label="Stadtteil wählen"><option value="">Stadtteil wählen</option></select>
+<button id="melden" type="button" hidden>Automat melden</button>
+</div>
+<style>
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:min(520px,94vw);padding:18px}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0 0 6px;font-size:22px}
+dialog p{margin:0 0 12px;color:var(--mute);font-size:15px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text]{width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#senden{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+#mFehler{color:var(--acc);font-weight:600}
+</style>
+<dialog id="dlg">
+<form id="form" method="dialog">
+<h2>Automat melden</h2>
+<p id="mOrt">Der Automat wird an deinem gesetzten Standort eingetragen. Tipp vorher auf die Karte, um den Ort genau zu setzen.</p>
+<label for="mLage">Lage</label>
+<input id="mLage" type="text" maxlength="120" required placeholder="Straße und Hausnummer">
+<label for="mHinweis">Hinweis (freiwillig)</label>
+<input id="mHinweis" type="text" maxlength="300" placeholder="z. B. an der Hauswand neben der Bäckerei">
+<label class="chk"><input id="mGesehen" type="checkbox" required> Ich habe den Automaten selbst gesehen. Er ist ein echter Automat, kein Kiosk.</label>
+<p id="mFehler" role="alert"></p>
+<div class="row"><button id="abbr" type="button">Abbrechen</button><button id="senden" type="submit">Melden</button></div>
+</form>
+</dialog>
+<style>
+#map{height:52vh;min-height:300px;max-width:1240px;margin:8px auto 0;background:light-dark(#eef3f1,#1f2a28);border-block:1px solid var(--line)}
+.pin{width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 1px 4px #0006}
+.pin.neu{background:#b36b00}
+.pin.near{background:var(--teal);width:24px;height:24px}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 0 0 6px #1a73e855}
+.lbl{font:600 12px "Libre Franklin",sans-serif;color:var(--mute);white-space:nowrap;text-shadow:0 0 3px var(--bg)}
+#hint{max-width:1240px;margin:6px auto 0;padding:0 16px;font-size:13px;color:var(--mute)}
+</style>
+<div id="map" role="application" aria-label="Karte mit Zigarettenautomaten"></div>
+<p id="hint">Tipp auf die Karte, um deinen Standort dort zu setzen.</p>
+<style>
+main{max-width:1240px;margin:0 auto;padding:12px 16px 32px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+li.sel{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.dist{font-weight:800;font-size:20px;color:var(--acc)}
+.addr{font-weight:600;font-size:17px}
+.meta{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.go{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px}
+.go a{color:var(--teal);font-weight:600}
+footer{max-width:1240px;margin:0 auto;padding:0 16px 32px;font-size:13px;color:var(--mute)}
+</style>
+<main><ol id="list"></ol></main>
+<footer><a href="zigaretten.apk" style="color:var(--teal);font-weight:600">Android-App herunterladen</a><br>Daten: OpenStreetMap-Mitwirkende (ODbL) und geprüfte Meldungen von Nutzern, Stand 17.12.2026, abgeglichen mit Google Maps. Ohne Prüfdatum ist ein Eintrag nie vor Ort bestätigt worden, der Automat kann inzwischen weg sein.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const M=[{"a": "Adolfstraße 1", "o": "Tobaccoland", "d": "09.06.2024", "h": "", "lat": 51.1831385, "lon": 7.1814587}, {"a": "Alexanderstraße 44", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1761344, "lon": 7.1852363}, {"a": "Burger Straße 10", "o": "Tobaccoland", "d": "15.05.2019", "h": "", "lat": 51.1733651, "lon": 7.208254}, {"a": "Burger Straße 218", "o": "Tobaccoland", "d": "01.09.2024", "h": "", "lat": 51.1620176, "lon": 7.1871178}, {"a": "Burger Straße 82", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1683341, "lon": 7.2032413}, {"a": "Eberhardstraße 17", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1881643, "lon": 7.1824919}, {"a": "Fontanestraße 21", "o": "Tobaccoland", "d": "06.02.2026", "h": "", "lat": 51.1931247, "lon": 7.2700404}, {"a": "Franckestraße 2", "o": "Tobaccoland", "d": "21.08.2021", "h": "", "lat": 51.2002548, "lon": 7.2813015}, {"a": "Güldenwerther Bahnhofstraße 21", "o": "Tobaccoland", "d": "08.10.2021", "h": "", "lat": 51.1691911, "lon": 7.1632227}, {"a": "Hackenberger Straße 2b", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1984242, "lon": 7.2738575}, {"a": "Haddenbacher Straße 163", "o": "", "d": "29.07.2025", "h": "", "lat": 51.1967381, "lon": 7.1926543}, {"a": "Ronsdorfer Straße (Nähe Haddenbacher Straße)", "o": "", "d": "01.08.2024", "h": "", "lat": 51.1984813, "lon": 7.1932223}, {"a": "Ecke Erdelenstraße / Hägener Straße", "o": "", "d": "03.12.2026", "h": "", "lat": 51.1921183, "lon": 7.1921799}, {"a": "Honsberger Straße 11", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1760034, "lon": 7.186698}, {"a": "Intzestraße 64", "o": "Tobaccoland", "d": "18.02.2025", "h": "", "lat": 51.1690933, "lon": 7.2197317}, {"a": "Kölner Straße 79", "o": "Tobaccoland", "d": "28.07.2023", "h": "Steht bei einem Kiosk, ist aber als eigener Automat eingetragen", "lat": 51.187234, "lon": 7.2554383}, {"a": "Kölner Straße 82a", "o": "Tobaccoland", "d": "28.07.2023", "h": "auch bei Google Maps (Kreishaus Lennep); Steht bei einem Kiosk, ist aber als eigener Automat eingetragen", "lat": 51.1874215, "lon": 7.2556879}, {"a": "Kölner Straße 90", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1863488, "lon": 7.2553588}, {"a": "Kölner Straße 95", "o": "", "d": "", "h": "", "lat": 51.1860833, "lon": 7.2547196}, {"a": "Lenneper Straße 188", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.180272, "lon": 7.2319332}, {"a": "Lenneper Straße 6", "o": "Tobaccoland", "d": "29.04.2023", "h": "", "lat": 51.1736421, "lon": 7.2096826}, {"a": "Lobachstraße 3", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1726941, "lon": 7.1848413}, {"a": "Lockfinker Straße 12", "o": "", "d": "17.11.2025", "h": "", "lat": 51.2157538, "lon": 7.2265094}, {"a": "Hans-Böckler-Straße (westlicher Teil)", "o": "", "d": "01.10.2026", "h": "", "lat": 51.2172689, "lon": 7.2253899}, {"a": "Hans-Böckler-Straße (östlicher Teil)", "o": "", "d": "", "h": "", "lat": 51.2176409, "lon": 7.2300342}, {"a": "Lockfinker Straße / Ecke Zur Eiche", "o": "", "d": "", "h": "", "lat": 51.2141143, "lon": 7.2313483}, {"a": "Lüttringhauser Straße 73", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1993902, "lon": 7.2520461}, {"a": "Markt 13", "o": "Hall Tabakwaren", "d": "", "h": "", "lat": 51.1797186, "lon": 7.1949714}, {"a": "Markt 6", "o": "Hall Tabakwaren", "d": "", "h": "auch bei Google Maps; Steht bei einem Kiosk, ist aber als eigener Automat eingetragen", "lat": 51.1795168, "lon": 7.1940617}, {"a": "Mattheystraße 4", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1823943, "lon": 7.181791}, {"a": "Max-von-Laue-Straße 30", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.200315, "lon": 7.2717328}, {"a": "Max-von-Laue-Straße 48", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.2014519, "lon": 7.274232}, {"a": "Mollplatz 1", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1935369, "lon": 7.2556513}, {"a": "Neumeyerstraße 2", "o": "", "d": "", "h": "", "lat": 51.1848066, "lon": 7.1730784}, {"a": "Otto-Hahn-Straße 7", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.2011855, "lon": 7.272689}, {"a": "Poststraße 8", "o": "", "d": "", "h": "", "lat": 51.1932785, "lon": 7.2554599}, {"a": "Reinshagener Straße 41", "o": "Tobaccoland", "d": "05.03.2026", "h": "", "lat": 51.1638617, "lon": 7.1560703}, {"a": "Rospattstraße 18", "o": "Tobaccoland", "d": "25.03.2021", "h": "auch bei Google Maps (Sauerbronnstraße 3)", "lat": 51.1888389, "lon": 7.2612022}, {"a": "Schwelmer Straße 27", "o": "", "d": "", "h": "Nur unvollständig eingetragen, Bestand unsicher", "lat": 51.193447, "lon": 7.2590268}, {"a": "Stephanstraße 2", "o": "Tobaccoland", "d": "15.05.2019", "h": "", "lat": 51.1729118, "lon": 7.2026059}, {"a": "Strucker Straße 11", "o": "", "d": "", "h": "", "lat": 51.1729079, "lon": 7.2188879}, {"a": "Strucker Straße 2a", "o": "", "d": "", "h": "", "lat": 51.1736, "lon": 7.2185119}, {"a": "Theodor-Körner-Straße 24", "o": "Hall Tabakwaren", "d": "", "h": "", "lat": 51.186534, "lon": 7.1811971}, {"a": "Wallstraße 38", "o": "", "d": "", "h": "Nur unvollständig eingetragen, Bestand unsicher", "lat": 51.1910134, "lon": 7.2580564}, {"a": "Wilhelm-Schuy-Straße 3", "o": "Tobaccoland", "d": "", "h": "", "lat": 51.1809799, "lon": 7.1902007}];let API="";
+const AREAS=[["Mitte (Markt)",51.1795,7.1945],["Hasten",51.1950,7.1725],["Honsberg",51.1760,7.1870],["Süd (Burger Straße)",51.1705,7.2030],["Reinshagen",51.1640,7.1560],["Lennep",51.1870,7.2560],["Lüttringhausen",51.2000,7.2725],["Klausen",51.2160,7.2280]];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const km=(a,b,c,d)=>{const r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return 6371*Math.hypot(x,y)};
+const fmt=k=>k<1?Math.round(k*1000/10)*10+" m":k.toFixed(1).replace(".",",")+" km";
+$("area").innerHTML+=AREAS.map((a,i)=>`<option value="${i}">${esc(a[0])}</option>`).join("");
+let map=null,me=null,marks=[],pos=null;
+if(window.L){
+  map=L.map("map",{zoomControl:true}).setView([51.188,7.22],12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);
+  AREAS.forEach(a=>L.marker([a[1],a[2]],{interactive:false,icon:L.divIcon({className:"",html:`<span class="lbl">${esc(a[0])}</span>`,iconSize:null})}).addTo(map));
+  marks=M.map((m,i)=>mark(m,i));
+  map.on("click",e=>setPos(e.latlng.lat,e.latlng.lng,"Standort auf der Karte gesetzt"));
+}else $("map").textContent="Die Karte konnte nicht geladen werden. Die Liste funktioniert trotzdem.";
+function mark(m,i){return L.marker([m.lat,m.lon],{icon:L.divIcon({className:"",html:'<div class="pin"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map).bindPopup(`<b>${esc(m.a)}</b><br>${esc(m.o||"Betreiber unbekannt")}`).on("click",()=>sel(i))}
+function sel(i){document.querySelectorAll("#list li").forEach(li=>li.classList.toggle("sel",+li.dataset.i===i));const li=document.querySelector(`#list li[data-i="${i}"]`);li&&li.scrollIntoView({block:"nearest",behavior:"smooth"})}
+function render(){
+  const rows=M.map((m,i)=>({...m,i,k:pos?km(pos[0],pos[1],m.lat,m.lon):null}));
+  if(pos)rows.sort((a,b)=>a.k-b.k);else rows.sort((a,b)=>a.a.localeCompare(b.a,"de"));
+  const near=new Set(pos?rows.slice(0,3).map(r=>r.i):[]);
+  marks.forEach((mk,i)=>mk.setIcon(L.divIcon({className:"",html:`<div class="pin${near.has(i)?" near":M[i].u?" neu":""}"></div>`,iconSize:near.has(i)?[24,24]:[18,18],iconAnchor:near.has(i)?[12,12]:[9,9]})));
+  $("list").innerHTML=rows.map(r=>`<li data-i="${r.i}"><span class="addr">${esc(r.a)}</span><span class="dist">${r.k==null?"":fmt(r.k)}</span><span class="meta">${r.u?"Von Nutzern gemeldet, von uns geprüft":esc(r.o||"Betreiber unbekannt")+(r.d?" · geprüft "+esc(r.d):" · nie vor Ort bestätigt")}${r.h?" · "+esc(r.h):""}</span><span class="go"><a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}&travelmode=walking" target="_blank" rel="noopener">Route zu Fuß</a><a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=19/${r.lat}/${r.lon}" target="_blank" rel="noopener">In OpenStreetMap</a></span></li>`).join("");
+  document.querySelectorAll("#list li").forEach(li=>li.addEventListener("click",e=>{if(e.target.tagName==="A"||!map)return;const m=M[+li.dataset.i];map.setView([m.lat,m.lon],17);marks[+li.dataset.i].openPopup();sel(+li.dataset.i)}));
+  if(pos){const r=rows[0];$("status").innerHTML=`Nächster Automat: <b>${esc(r.a)}</b>, ${fmt(r.k)} entfernt.`}
+}
+function setPos(lat,lon,msg){
+  pos=[lat,lon];
+  if(map){me?me.setLatLng(pos):me=L.marker(pos,{interactive:false,icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map);
+    const n=M.map(m=>[m.lat,m.lon]).sort((a,b)=>km(lat,lon,a[0],a[1])-km(lat,lon,b[0],b[1])).slice(0,3);map.fitBounds([pos,...n],{padding:[40,40],maxZoom:16})}
+  render();
+  $("hint").textContent=msg+". Tipp auf die Karte, um ihn zu ändern.";
+}
+$("gps").addEventListener("click",()=>{
+  if(!navigator.geolocation){$("status").textContent="Dein Browser gibt keinen Standort heraus. Tipp auf die Karte oder wähl einen Stadtteil.";return}
+  $("status").textContent="Standort wird gesucht …";
+  navigator.geolocation.getCurrentPosition(p=>setPos(p.coords.latitude,p.coords.longitude,"Standort per GPS gesetzt"),
+    ()=>{$("status").textContent="Standort nicht verfügbar. Tipp auf die Karte oder wähl einen Stadtteil."},{enableHighAccuracy:true,timeout:10000});
+});
+$("area").addEventListener("change",e=>{const a=AREAS[e.target.value];if(a)setPos(a[1],a[2],"Stadtteil "+a[0]+" als Standort gesetzt")});
+render();
+const post=(fn,args)=>fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn,args})}).then(r=>r.json());
+fetch("config.json",{cache:"no-cache"}).then(r=>r.json()).then(c=>{
+  if(!c.meldungen)return;API=c.meldungen;$("melden").hidden=false;
+  return fetch(API).then(r=>r.json()).then(d=>{
+    (d.ok||[]).forEach(m=>{if(!isFinite(m.lat)||M.some(x=>km(x.lat,x.lon,m.lat,m.lon)<0.015))return;const n={a:m.a,o:"",d:"",h:m.h||"",lat:m.lat,lon:m.lon,u:1};M.push(n);if(map)marks.push(mark(n,M.length-1))});
+    render();
+  });
+}).catch(()=>{});
+$("melden").addEventListener("click",()=>{
+  $("mFehler").textContent="";
+  $("mOrt").textContent=pos?"Der Automat wird an dem Punkt eingetragen, den du als Standort gesetzt hast. Stimmt er nicht genau, tipp vorher auf die Karte, direkt auf den Automaten.":"Setz zuerst deinen Standort oder tipp auf der Karte genau auf die Stelle des Automaten.";
+  $("senden").disabled=!pos;$("dlg").showModal();
+});
+$("abbr").addEventListener("click",()=>$("dlg").close());
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();if(!pos)return;
+  $("senden").disabled=true;$("mFehler").textContent="Wird gesendet …";
+  post("melden",[{lat:pos[0],lon:pos[1],lage:$("mLage").value,hinweis:$("mHinweis").value}]).then(d=>{
+    if(d.error)throw new Error(d.error);
+    $("form").reset();$("dlg").close();$("status").textContent="Danke! Deine Meldung wird geprüft und erscheint nach der Freigabe in der Liste.";
+  }).catch(err=>{$("mFehler").textContent=err.message||"Senden hat nicht geklappt. Bitte später noch einmal versuchen."}).finally(()=>{$("senden").disabled=false});
+});
+}
+</script>
+</body>
+</html>
