@@ -22,8 +22,8 @@ h1{font-size:22px;font-weight:600;margin:0}.leise{color:var(--leise);font-size:1
 <main>
   <h1>🚚 Tour bestätigen</h1>
   <div id="inhalt" class="karte" aria-live="polite">
-    <p>Bitte bestätige, dass du deine Tour gelesen hast.</p>
-    <button class="knopf" id="ok">✓ Gelesen – Tour bestätigen</button>
+    <p>Tour wird bestätigt …</p>
+    <button class="knopf" id="ok" hidden>✓ Gelesen – Tour bestätigen</button>
     <p id="meldung" class="fehler" hidden></p>
   </div>
 </main>
@@ -41,15 +41,16 @@ h1{font-size:22px;font-weight:600;margin:0}.leise{color:var(--leise);font-size:1
   ok.onclick = async () => {
     ok.disabled = true; ok.textContent = 'Wird gesendet …'; meldung.hidden = true;
     try {
-      const j = await (await fetch(url, { method: 'POST', body: JSON.stringify({ fn: 'tourBestaetigen', args: [code] }) })).json();
+      const j = await (await fetch(url, { method: 'POST', body: JSON.stringify({ fn: 'tourBestaetigen', args: [code, p.get('m') || ''] }) })).json();
       if (j.error) throw new Error(j.error);
       const t = j.ok;
       inhalt.innerHTML = `<div class="status">✓ Bestätigt</div><p>${esc([datum(t.datum), t.uhrzeit && 'ab ' + t.uhrzeit, t.kennzeichen].filter(Boolean).join(' · '))}</p><p class="leise">Danke! Das Büro sieht jetzt, dass du die Tour gelesen hast.</p>`;
     } catch (x) {
-      ok.disabled = false; ok.textContent = '✓ Gelesen – Tour bestätigen';
+      ok.disabled = false; ok.hidden = false; ok.textContent = '✓ Erneut versuchen';
       zeige(x.message === 'Failed to fetch' ? 'Keine Verbindung – bitte gleich noch einmal tippen.' : x.message);
     }
   };
+  ok.onclick(); // Öffnen des Links = gelesen; der Knopf erscheint nur bei einem Fehler zum erneuten Versuch.
 })();
 </script>
 </body>

@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1797603688; window.WEB_VERSION = '4.25.4';
+window.WEB_STAND = 1797610229; window.WEB_VERSION = '4.25.5';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -2759,7 +2759,7 @@ function weitereVorschlaege(l, t) {
   const std = new Date().getHours(), mt = tourenAm(m).filter(x => x.status !== 'STORNIERT' && x.kennzeichen && teamVon(x).length);
   const ungesendet = mt.filter(x => !x.gesendetAm || geaendertNachVersand(x)), unbestaetigt = mt.filter(x => x.gesendetAm && x.fahrerCode && !x.bestaetigtAm && !geaendertNachVersand(x));
   if (std >= 14 && ungesendet.length) l.push({ art: '', bezugId: '', titel: `Morgen ${ungesendet.length} Tour(en) noch nicht gesendet`, datum: t, text: ungesendet.slice(0, 3).map(x => tourText(x) || x.kennzeichen).join(' · ') + ' – Tourenplanung → 💬', tage: 0 });
-  if (std >= 18 && mitCloud() && unbestaetigt.length) l.push({ art: '', bezugId: '', titel: `Morgen ${unbestaetigt.length} Tour(en) nicht bestätigt`, datum: t, text: unbestaetigt.map(x => `${maName(x.fahrerId) || 'ohne Fahrer'} (${x.kennzeichen})`).join(', ') + ' – bitte anrufen', tage: 0 });
+  if (std >= 18 && mitCloud() && unbestaetigt.length) l.push({ art: '', bezugId: '', titel: `Morgen ${unbestaetigt.length} Tour(en) nicht bestätigt`, datum: t, text: unbestaetigt.map(x => `${offenBestaetigt(x).join(', ') || 'ohne Fahrer'} (${x.kennzeichen})`).join(', ') + ' – bitte anrufen', tage: 0 });
   for (const b of alle('belege').filter(b => b.art === 'ANGEBOT' && b.status === 'OFFEN' && b.datum && b.datum <= plusTage(t, -30) && S.auftraggeber[b.firmaId]))
     l.push({ art: 'firma', bezugId: b.firmaId, titel: `Angebot ${b.nummer} abgelaufen: ${firmaName(S.auftraggeber[b.firmaId])}`, datum: plusTage(b.datum, 30), text: 'Neu anbieten oder als abgelehnt markieren', tage: tageZwischen(t, plusTage(b.datum, 30)) });
 }
@@ -6671,7 +6671,7 @@ function zeichneTouren() {
       <label class="tf fahrer"><span>Fahrer</span><input data-feld="fahrer" list="tp-fahrer" value="${name(t.fahrerId)}" autocomplete="off"></label>
       <div class="tf team"><span>Beifahrer</span><div class="bf">${Array.from({ length: plaetze }, (_, k) => `<input data-feld="beifahrer" data-index="${k}" list="tp-bf" value="${name(bf[k])}" aria-label="Beifahrer ${k + 1}" autocomplete="off">`).join('')}</div></div>
       <div class="tour-hinweise">${t.status && t.status !== 'GEPLANT' ? `<button class="marke ${tourStatus(t)[1]}" data-tour-akt="details">${esc(tourStatus(t)[0])}${t.beginn ? ' ' + esc(t.beginn) : ''}${t.ende ? '–' + esc(t.ende) : ''}${tourKm(t) != null ? ' · ' + tourKm(t) + ' km' : ''}</button>` : ''}
-        ${anlagenVon(t.id).length ? `<span class="marke grau">📎 ${anlagenVon(t.id).length}${anlagenVon(t.id).some(a => /^Unterschrift/.test(a.anzeigename)) ? ' ✍' : ''}</span>` : ''}${h.map(([f, x]) => `<span class="marke ${f}">${esc(x)}</span>`).join('')}${t.gesendetAm && !geaendertNachVersand(t) ? `<span class="marke ${t.bestaetigtAm ? 'gruen' : 'grau'}" title="${esc(versandText(t))}">${t.bestaetigtAm ? '✓ bestätigt' : '📨 gesendet'}</span>` : ''}
+        ${anlagenVon(t.id).length ? `<span class="marke grau">📎 ${anlagenVon(t.id).length}${anlagenVon(t.id).some(a => /^Unterschrift/.test(a.anzeigename)) ? ' ✍' : ''}</span>` : ''}${h.map(([f, x]) => `<span class="marke ${f}">${esc(x)}</span>`).join('')}${t.gesendetAm && !geaendertNachVersand(t) ? `<span class="marke ${t.bestaetigtAm ? 'gruen' : 'grau'}" title="${esc(versandText(t))}">${t.bestaetigtAm ? '✓ bestätigt' : Object.keys(bestaetigtVon(t)).length ? `✓ ${Object.keys(bestaetigtVon(t)).length}/${teamVon(t).length} bestätigt` : '📨 gesendet'}</span>` : ''}
         ${schaeden.map(f => `<button class="marke rot" data-fall-oeffnen="${f.id}">⚠ Fall ${esc(f.fallnummer)}</button>`).join('')}
         ${beleg ? `<button class="marke gruen" data-beleg-oeffnen="${beleg.id}">€ ${esc(beleg.nummer)}</button>` : ''}</div>
       <div class="tour-knoepfe">
@@ -7136,7 +7136,7 @@ const tourWhatsapp = t0 => {
 /** Tour an das Team senden (SMS/WhatsApp/Mail). */
 function tourSenden(t) {
   t = tourCode(t);
-  const bitte = bestaetigText(t), text0 = aenderungKopf(t) + tourNachricht(t), team = teamVon(t).map(maVon).filter(Boolean), text = mitBitte(text0, kartenBitteGruppe(team), bitte), fuer = m => mitBitte(text0, kartenBitte(m), bitte);
+  const bitte = bestaetigText(t), text0 = aenderungKopf(t) + tourNachricht(t), team = teamVon(t).map(maVon).filter(Boolean), text = mitBitte(text0, kartenBitteGruppe(team), bitte), fuer = m => mitBitte(text0, kartenBitte(m), bestaetigText(t, m.id));
   const alleGesendet = () => versandMerken(t, team.map(m => m.name));
   const mitNr = team.filter(m => m.telefon);
   dialog(`<h2>Tour senden</h2><pre class="vorschau">${esc(text)}</pre>
@@ -7199,7 +7199,7 @@ function waReihe(eintraege, nachricht, gewaehlt = () => true) {
 function alleSenden(tag) {
   const eintraege = tourenAm(tag).filter(t => t.kennzeichen).map(tourCode).flatMap(t => teamVon(t).map(id => ({ m: maVon(id), t }))).filter(x => x.m);
   const smsMassen = window.desktop && window.desktop.sms && window.desktop.sms.massen, mitNr = eintraege.filter(x => x.m.telefon);
-  const nachricht = x => mitBitte(`Hallo ${x.m.name.split(' ')[0]},\n${aenderungKopf(x.t)}${tourNachricht(x.t)}`, kartenBitte(x.m), bestaetigText(x.t));
+  const nachricht = x => mitBitte(`Hallo ${x.m.name.split(' ')[0]},\n${aenderungKopf(x.t)}${tourNachricht(x.t)}`, kartenBitte(x.m), bestaetigText(x.t, x.m.id));
   dialog(`<h2>Touren ${esc(datumText(tag))} an alle</h2><p class="leise">Je Person die eigene Tour. ${smsMassen ? 'Per SMS an alle auf einmal; wo die SMS nicht rausgeht, bitte per WhatsApp kontaktieren.' : 'WhatsApp öffnet sich für jede Person einzeln.'}</p>
     <div id="tp-alle">${eintraege.map((x, i) => `<div class="zeile eng" style="margin:6px 0"><span class="fuell"><b>${esc(x.m.name)}</b><br><span class="leise">${esc(x.t.kennzeichen)} · ${esc(tourText(x.t))}</span><span data-alle-sms="${i}"></span></span>
       ${x.m.telefon ? `<button class="knopf tonal" data-alle-wa="${i}" aria-label="${esc(x.m.name)} per WhatsApp">💬</button>` : '<span class="leise">keine Nr.</span>'}</div>`).join('') || '<p class="leise">Noch kein Team eingeplant.</p>'}</div>
@@ -9775,17 +9775,26 @@ function geaendertNachVersand(t) { return !!t.gesendetHash && t.gesendetHash !==
 const aenderungKopf = t => (geaendertNachVersand(t) ? '⚠ ÄNDERUNG – bitte nur noch diese Fassung beachten:\n' : '');
 /** Code für den Bestätigungslink – nur mit Cloud ab API 20 (sie nimmt die Bestätigung an). */
 function tourCode(t) { return t.fahrerCode || !mitCloud() || !api20() ? t : merke('touren', { ...(S.touren[t.id] || t), fahrerCode: neuerStatusCode(), geaendertAm: jetztIso() }); }
-function bestaetigText(t) { return t.fahrerCode && mitCloud() ? `Bitte kurz bestätigen, dass du die Tour gelesen hast: ${new URL('bestaetigen.html', appAdresse()).href}?b=${t.fahrerCode}&c=${encodeURIComponent(apiUrl() || '')}` : ''; }
+/** Bestätigungslink je Mitarbeiter: Öffnen = gelesen. Ohne mId (Gruppennachricht) ein Link je Teammitglied mit Namen. */
+const bestaetigLink = (t, mId) => `${new URL('bestaetigen.html', appAdresse()).href}?b=${t.fahrerCode}&m=${encodeURIComponent(mId)}&c=${encodeURIComponent(apiUrl() || '')}`;
+function bestaetigText(t, mId) {
+  if (!t.fahrerCode || !mitCloud()) return '';
+  if (mId) return `Bitte kurz bestätigen, dass du die Tour gelesen hast (Link antippen genügt): ${bestaetigLink(t, mId)}`;
+  return `Bitte kurz bestätigen, dass ihr die Tour gelesen habt – jeder seinen Link antippen:\n${teamVon(t).map(id => `${maName(id).split(' ')[0]}: ${bestaetigLink(t, id)}`).join('\n')}`;
+}
+const bestaetigtVon = t => { try { return JSON.parse(t.bestaetigtVon || '{}') || {}; } catch { return {}; } };
+/** Wer im Team noch nicht bestätigt hat (Namen); leer, wenn die ganze Tour bestätigt ist. */
+const offenBestaetigt = t => (t.bestaetigtAm ? [] : teamVon(t).filter(id => !bestaetigtVon(t)[id]).map(maName));
 /** Versand-Nachweis: wann, an wen, welche Fassung. Eine neue Fassung braucht eine neue Bestätigung. */
 function versandMerken(t, namen, spaeter) {
   const x = t && S.touren[t.id]; if (!x) return; // Rundnachricht (waReihe ohne Tour): nichts zu vermerken
   const hash = tourHash(x), gleich = x.gesendetHash === hash;
   const an = [...new Set([...(gleich && x.gesendetAn ? x.gesendetAn.split(', ') : []), ...namen.filter(Boolean)])].join(', ');
-  merke('touren', { ...x, gesendetAm: jetztIso(), gesendetAn: an, gesendetHash: hash, bestaetigtAm: gleich ? x.bestaetigtAm || '' : '', geaendertAm: jetztIso() });
+  merke('touren', { ...x, gesendetAm: jetztIso(), gesendetAn: an, gesendetHash: hash, bestaetigtAm: gleich ? x.bestaetigtAm || '' : '', bestaetigtVon: gleich ? x.bestaetigtVon || '' : '', geaendertAm: jetztIso() });
   if (!spaeter) nachAenderung();
 }
 function versandText(t) {
-  return `Gesendet ${zeitText(t.gesendetAm)}${t.gesendetAn ? ' an ' + t.gesendetAn : ''}${t.bestaetigtAm ? ' · ✓ bestätigt ' + zeitText(t.bestaetigtAm) : t.fahrerCode ? ' · noch nicht bestätigt' : ''}${geaendertNachVersand(t) ? ' · danach geändert' : ''}`;
+  return `Gesendet ${zeitText(t.gesendetAm)}${t.gesendetAn ? ' an ' + t.gesendetAn : ''}${t.fahrerCode ? teamVon(t).map(id => { const am = bestaetigtVon(t)[id]; return ` · ${maName(id)}: ${am ? '✓ bestätigt ' + zeitText(am) : t.bestaetigtAm ? '✓ bestätigt' : 'noch nicht bestätigt'}`; }).join('') : ''}${geaendertNachVersand(t) ? ' · danach geändert' : ''}`;
 }
 /** Wochenplan einer Person: die nächsten 7 Tage ab morgen. */
 function wochenplanText(m, ab = plusTage(heute(), 1)) {

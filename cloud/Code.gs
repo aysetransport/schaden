@@ -76,7 +76,7 @@ var CRM_TABELLEN = {
     kundeName: 'text', kundeTelefon: 'text', kundeEmail: 'text', kundeAdresse: 'text', zeitfenster: 'text', statusCode: 'text',
     bewertung: 'cent', bewertungText: 'text', bewertetAm: 'text',
     // Versand der Tournachricht (Zeitpunkt, Empfänger, Prüfsumme des Textes) und Bestätigung durch den Fahrer über seinen Link
-    fahrerCode: 'text', gesendetAm: 'text', gesendetAn: 'text', gesendetHash: 'text', bestaetigtAm: 'text' },
+    fahrerCode: 'text', gesendetAm: 'text', gesendetAn: 'text', gesendetHash: 'text', bestaetigtAm: 'text', bestaetigtVon: 'text' },
   // Arbeitszeit je Mitarbeiter und Tag (Uhrzeiten als HH:MM, Pause in Minuten)
   // quelle: ERFASST (von Hand), STEMPEL (Fahrer-Modus), PLAN (Entwurf aus dem Tourenplan – bis zur Bestätigung kein Nachweis)
   zeiten: { mitarbeiterId: 'text', datum: 'datum', beginn: 'text', ende: 'text', pauseMin: 'cent', art: 'wort:ARBEIT', notiz: 'text', quelle: 'wort:ERFASST', bestaetigt: 'bool', bestaetigtAm: 'text' },
@@ -430,16 +430,25 @@ function bewerten(code, sterne, text) {
 }
 
 /** Fahrer bestätigt seine Tour über den Link aus der Tournachricht (ohne Anmeldung, nur mit dem Code der Tour). */
-function tourBestaetigen(code) {
-  code = String(code || '');
+function tourBestaetigen(code, mitarbeiterId) {
+  code = String(code || ''); mitarbeiterId = String(mitarbeiterId || '');
   if (!/^[A-Za-z0-9]{16,40}$/.test(code)) throw new Error('Link ungültig');
   var sperre = LockService.getScriptLock(); sperre.waitLock(20000);
   try {
     var d = ladeDaten_(), t = null;
     Object.keys(d.touren).some(function (k) { var x = d.touren[k]; if (!x.geloescht && x.fahrerCode === code) { t = x; return true; } return false; });
     if (!t) throw new Error('Link ungültig oder abgelaufen');
-    if (!t.bestaetigtAm) { t.bestaetigtAm = new Date().toISOString(); t.geaendertAm = t.bestaetigtAm; t.rev = ++d.rev; speichereDaten_(d); }
-    return { datum: t.datum, uhrzeit: t.uhrzeit || '', kennzeichen: t.kennzeichen || '', bestaetigtAm: t.bestaetigtAm };
+    // Je Mitarbeiter (bestaetigtVon = JSON {id: Zeitpunkt}); bestaetigtAm erst, wenn das ganze Team bestätigt hat.
+    // Alte Links ohne Mitarbeiter bestätigen die ganze Tour.
+    var team = [t.fahrerId].concat(String(t.beifahrerIds || '').split(',')).filter(Boolean), jetzt = new Date().toISOString(), von = {};
+    try { von = JSON.parse(t.bestaetigtVon || '{}') || {}; } catch (e) { von = {}; }
+    if (mitarbeiterId && team.indexOf(mitarbeiterId) < 0) throw new Error('Link ungültig oder abgelaufen');
+    if (mitarbeiterId ? !von[mitarbeiterId] : !t.bestaetigtAm) {
+      if (mitarbeiterId) { von[mitarbeiterId] = jetzt; t.bestaetigtVon = JSON.stringify(von); }
+      if (!mitarbeiterId || team.every(function (id) { return von[id]; })) t.bestaetigtAm = t.bestaetigtAm || jetzt;
+      t.geaendertAm = jetzt; t.rev = ++d.rev; speichereDaten_(d);
+    }
+    return { datum: t.datum, uhrzeit: t.uhrzeit || '', kennzeichen: t.kennzeichen || '', bestaetigtAm: mitarbeiterId ? von[mitarbeiterId] : t.bestaetigtAm };
   } finally { sperre.releaseLock(); }
 }
 
