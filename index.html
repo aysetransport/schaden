@@ -18,7 +18,7 @@ window.API_URL = "https://script.google.com/macros/s/AKfycbw_wOlZk2pXCaHAVOOCjwh
 })();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 // Stand dieser Oberfläche (von tools/app-update.js gesetzt) – für das In-App-Update der Windows- und Android-App.
-window.WEB_STAND = 1797353806; window.WEB_VERSION = '4.25.3';
+window.WEB_STAND = 1797603688; window.WEB_VERSION = '4.25.4';
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -2081,7 +2081,8 @@ async function benutzerVerwaltung() {
       ${neu.map(x => `<div class="k"><b>${esc(x.m.name)}</b><br>Adresse: ${esc(appAdresse())}<br>Benutzername: <b>${esc(x.b.login)}</b><br>Passwort: <b>${esc(x.pw)}</b></div>`).join('')}</body></html>`);
   };
 }
-const appAdresse = () => (location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://aysetransport.github.io/schaden/');
+// Android-App läuft unter appassets.androidplatform.net (nur im Gerät erreichbar) – Links nach außen brauchen die öffentliche Adresse.
+const appAdresse = () => (location.protocol.startsWith('http') && location.hostname !== 'appassets.androidplatform.net' ? location.origin + location.pathname : 'https://aysetransport.github.io/schaden/');
 /** Nachricht mit Zugangsdaten für einen neuen Benutzer. */
 const zugangText = (name, login, pw) => `Hallo ${name.split(' ')[0]}, dein Zugang zur Ayse-CRM-App:\n\nDein persönlicher Anmeldelink (einmal antippen, dann bist du angemeldet):\n${zugangLink(login, pw)}\n\nOder von Hand: ${appAdresse()}\nBenutzername: ${login}\nPasswort: ${pw}\n\n(iPhone: Link in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Android: in Chrome öffnen → ⋮ → „Zum Startbildschirm“.)`;
 /** Vorschlag für einen Benutzernamen aus dem Namen (ohne Umlaute, eindeutig). */
